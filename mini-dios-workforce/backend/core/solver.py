@@ -131,6 +131,7 @@ from .ontology import (
     validate_plant_data,
 )
 from .risk_radar import compute_risk_radar
+from .solver_config import build_solve_metadata, configure_cp_solver
 from .verify import verify_hard_constraints
 from .workforce_solver import solve_workforce
 
@@ -827,11 +828,7 @@ def _solve_cpsat_model(
                 model.AddHint(wait_var, max(0, min(horizon_mins, ship_hint - end_hints[i])))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(config.max_solve_seconds)
-    solver.parameters.num_search_workers = int(config.num_workers)
-    solver.parameters.random_seed = int(config.random_seed)
-    solver.parameters.relative_gap_limit = 0.001
-    solver.parameters.log_search_progress = False
+    applied_params = configure_cp_solver(solver, float(config.max_solve_seconds), int(config.random_seed))
 
     status_code = solver.Solve(model)
     solve_ms = max(1, int((time.perf_counter() - t0) * 1000))
@@ -845,13 +842,14 @@ def _solve_cpsat_model(
     }
     status_str = status_map.get(status_code, "UNKNOWN")
 
+    has_solution = status_code in (cp_model.OPTIMAL, cp_model.FEASIBLE)
     solver_params = {
-        "max_time_in_seconds": config.max_solve_seconds,
-        "num_search_workers": config.num_workers,
+        **applied_params,
         "random_seed": config.random_seed,
         "horizon_hrs": ph.horizon_hrs,
         "horizon_mins": horizon_mins,
         "scarce_resins": sorted(scarce_resins),
+        **build_solve_metadata(solver, status_str, has_solution, solve_ms, applied_params["max_time_in_seconds"]),
     }
 
     if status_code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

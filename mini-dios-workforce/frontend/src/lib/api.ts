@@ -12,6 +12,7 @@ import type {
   CTPQuoteResult,
   Currency,
   DecisionCheckpoint,
+  DIBlueprintResponse,
   EngineOverrideInput,
   FinancialReport,
   GuidedSetupRequest,
@@ -21,6 +22,7 @@ import type {
   PlantWorkspace,
   ProductionOrder,
   RiskRadarReport,
+  SolveMode,
   SolveResult,
   SolverConfig,
   ValidationReport,
@@ -179,15 +181,34 @@ export async function validateExcelFile(
   return handleJson(res);
 }
 
+// Client-side ceiling for CP-SAT solve requests (Deep Optimal tier + workforce + cold-start headroom)
+export const SOLVE_FETCH_TIMEOUT_MS = 90_000;
+
+async function fetchWithSolveTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOLVE_FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(`Optimization request timed out after ${SOLVE_FETCH_TIMEOUT_MS / 1000} seconds. Please try Fast Demo mode or retry.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function solvePlantScheduleApi(
   dataset: PlantDataset | null,
-  config: SolverConfig
+  config: SolverConfig,
+  solveMode: SolveMode = "deep_optimal"
 ): Promise<SolveResult> {
-  const res = await fetch(`${API_BASE}/api/solve`, {
+  const res = await fetchWithSolveTimeout(`${API_BASE}/api/optimize`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ dataset, config }),
+    body: JSON.stringify({ dataset, config, solve_mode: solveMode }),
   });
   return handleJson(res);
 }
@@ -535,8 +556,9 @@ export async function switchAdminEngineModeApi(payload: {
   dataset?: PlantDataset | null;
   config?: SolverConfig | null;
   workspace_id?: string;
+  solve_mode?: SolveMode;
 }): Promise<AdminEngineModeSwitchResponse> {
-  const res = await fetch(`${API_BASE}/api/admin/engine-mode`, {
+  const res = await fetchWithSolveTimeout(`${API_BASE}/api/admin/engine-mode`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -545,8 +567,36 @@ export async function switchAdminEngineModeApi(payload: {
   return handleJson<AdminEngineModeSwitchResponse>(res);
 }
 
-export function getDiBlueprintUrl(format: "json" | "bpmn_xml" | "dmn_xml" = "json"): string {
-  return `${API_BASE}/api/di/blueprint?format=${format}`;
+export function getDiBlueprintUrl(
+  format: "json" | "bpmn_xml" | "dmn_xml" = "json",
+  opts?: { includeSolvedCausal?: boolean; workspaceId?: string }
+): string {
+  const params = new URLSearchParams();
+  params.set("format", format);
+  if (opts?.includeSolvedCausal) {
+    params.set("include_solved_causal", "true");
+  }
+  if (opts?.workspaceId) {
+    params.set("workspace_id", opts.workspaceId);
+  }
+  return `${API_BASE}/api/di/blueprint?${params.toString()}`;
+}
+
+export async function fetchDiBlueprintJsonApi(opts?: {
+  includeSolvedCausal?: boolean;
+  workspaceId?: string;
+}): Promise<DIBlueprintResponse> {
+  const res = await fetch(
+    getDiBlueprintUrl("json", {
+      includeSolvedCausal: opts?.includeSolvedCausal ?? false,
+      workspaceId: opts?.workspaceId,
+    }),
+    {
+      cache: "no-store",
+      credentials: "include",
+    }
+  );
+  return handleJson<DIBlueprintResponse>(res);
 }
 
 export async function downloadDiBlueprintArtifact(

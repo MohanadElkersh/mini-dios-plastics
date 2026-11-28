@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+// Allow long-running CP-SAT solves (Deep Optimal tier + workforce coupling) on serverless hosts
+export const maxDuration = 90;
+
+const MIN_PROXY_TIMEOUT_MS = 90_000;
+
+function resolveProxyTimeoutMs(): number {
+  const raw = Number(process.env.PROXY_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > MIN_PROXY_TIMEOUT_MS ? raw : MIN_PROXY_TIMEOUT_MS;
+}
 
 const ALLOWED_OUTBOUND_HEADERS = [
   "cookie",
@@ -86,8 +95,10 @@ async function proxyToBackend(
   const body = hasBody ? await req.arrayBuffer() : undefined;
 
   const maxAttempts = method === "GET" ? 2 : 1;
+  const proxyTimeoutMs = resolveProxyTimeoutMs();
   let upstream: Response | null = null;
   let lastError: unknown = null;
+  let timedOut = false;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -97,6 +108,7 @@ async function proxyToBackend(
         body: body && body.byteLength > 0 ? body : undefined,
         redirect: "manual",
         cache: "no-store",
+        signal: AbortSignal.timeout(proxyTimeoutMs),
       });
 
       if (
@@ -115,11 +127,24 @@ async function proxyToBackend(
       break;
     } catch (err) {
       lastError = err;
+      if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+        timedOut = true;
+        break;
+      }
       if (attempt < maxAttempts) {
         await sleep(750 * attempt);
         continue;
       }
     }
+  }
+
+  if (!upstream && timedOut) {
+    return NextResponse.json(
+      {
+        detail: `Backend did not respond within ${Math.round(proxyTimeoutMs / 1000)} seconds. Try Fast Demo mode or retry.`,
+      },
+      { status: 504 }
+    );
   }
 
   if (!upstream) {

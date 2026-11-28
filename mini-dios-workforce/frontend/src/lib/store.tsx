@@ -13,6 +13,7 @@ import {
   fetchAuthMe,
   fetchCheckpointsApi,
   fetchDemoData,
+  fetchDiBlueprintJsonApi,
   fetchWorkspaces,
   getWorkspaceApi,
   loginInstantDemoApi,
@@ -34,6 +35,8 @@ import type {
   BacktestReplayReport,
   Currency,
   DecisionCheckpoint,
+  DIBlueprintResponse,
+  DIBlueprintTab,
   EngineMode,
   EngineOverrideInput,
   FactoryWorker,
@@ -54,6 +57,7 @@ import type {
   ResinShortage,
   ResinStock,
   ScenarioDisruptions,
+  SolveMode,
   SolveResult,
   SolverConfig,
   ValidationReport,
@@ -67,6 +71,7 @@ export type StudioSubTab = "presses" | "molds" | "resins" | "orders" | "physics"
 
 const STUDIO_STORAGE_KEY = "mini_dios_plastics_studio_v1";
 const PINNED_STORAGE_KEY = "mini_dios_plastics_pinned_v1";
+const SOLVE_MODE_STORAGE_KEY = "mini_dios_plastics_solve_mode_v1";
 const PIN_SLOTS: PinnedSlotId[] = ["A", "B", "C"];
 
 function storageKeyForSession(base: string, sessionId?: string | null): string {
@@ -492,6 +497,20 @@ interface AppState {
   adminPanelOpen: boolean;
   setAdminPanelOpen: (open: boolean) => void;
   switchOptimizationEngine: (target: EngineOverrideInput) => Promise<void>;
+  // Tiered CP-SAT solve budget (Deep Optimal 25s / Fast Demo 5s)
+  solveMode: SolveMode;
+  setSolveMode: (mode: SolveMode) => void;
+  // v1.9 Visual Decision Intelligence Blueprint & Causal Trace Inspector
+  diBlueprintModalOpen: boolean;
+  setDiBlueprintModalOpen: (open: boolean) => void;
+  diBlueprintTab: DIBlueprintTab;
+  setDiBlueprintTab: (tab: DIBlueprintTab) => void;
+  openDiBlueprintInspector: (tab?: DIBlueprintTab) => void;
+  diBlueprintData: DIBlueprintResponse | null;
+  diBlueprintLoading: boolean;
+  diBlueprintError: string | null;
+  diBlueprintStale: boolean;
+  refreshDiBlueprint: (force?: boolean) => Promise<void>;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -560,6 +579,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [engineSwitching, setEngineSwitching] = useState<boolean>(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState<boolean>(false);
+  const [diBlueprintModalOpen, setDiBlueprintModalOpen] = useState<boolean>(false);
+  const [diBlueprintTab, setDiBlueprintTab] = useState<DIBlueprintTab>("causal");
+  const [diBlueprintData, setDiBlueprintData] = useState<DIBlueprintResponse | null>(null);
+  const [diBlueprintLoading, setDiBlueprintLoading] = useState<boolean>(false);
+  const [diBlueprintError, setDiBlueprintError] = useState<string | null>(null);
+  const [diBlueprintStale, setDiBlueprintStale] = useState<boolean>(true);
 
   const triggerExecutivePdfPrint = useCallback(
     (mode: "brief_owner" | "brief_manager" | "backtest") => {
@@ -587,6 +612,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const lastFullSigRef = useRef<string>("");
   const lastProdSigRef = useRef<string>("");
   const solveSeqRef = useRef<number>(0);
+  const [solveMode, setSolveModeState] = useState<SolveMode>("deep_optimal");
+  const solveModeRef = useRef<SolveMode>("deep_optimal");
+  const setSolveMode = useCallback((mode: SolveMode) => {
+    const next: SolveMode = mode === "fast" ? "fast" : "deep_optimal";
+    solveModeRef.current = next;
+    setSolveModeState(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(SOLVE_MODE_STORAGE_KEY, next);
+      } catch {
+        // Non-fatal (private mode / storage quota)
+      }
+    }
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(SOLVE_MODE_STORAGE_KEY);
+      if (saved === "fast" || saved === "deep_optimal") {
+        solveModeRef.current = saved;
+        setSolveModeState(saved);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
 
   useEffect(() => {
     datasetRef.current = dataset;
@@ -599,7 +650,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (result?.active_engine) {
       setActiveEngine(result.active_engine);
     }
+    if (result) {
+      setDiBlueprintStale(true);
+    }
   }, [result]);
+
+  const refreshDiBlueprint = useCallback(
+    async (force = true) => {
+      if (!force && diBlueprintData && !diBlueprintStale) return;
+      setDiBlueprintLoading(true);
+      setDiBlueprintError(null);
+      try {
+        const bp = await fetchDiBlueprintJsonApi({
+          includeSolvedCausal: false,
+          workspaceId: activeWorkspaceId || "default",
+        });
+        setDiBlueprintData(bp);
+        if (bp.optimization_engine) {
+          setActiveEngine(bp.optimization_engine);
+        }
+        setDiBlueprintStale(false);
+      } catch (err) {
+        setDiBlueprintError(
+          err instanceof Error ? err.message : "Failed to load Decision Intelligence blueprint"
+        );
+      } finally {
+        setDiBlueprintLoading(false);
+      }
+    },
+    [activeWorkspaceId, diBlueprintData, diBlueprintStale]
+  );
+
+  const openDiBlueprintInspector = useCallback((tab?: DIBlueprintTab) => {
+    if (tab) {
+      setDiBlueprintTab(tab);
+    }
+    setDiBlueprintModalOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (diBlueprintModalOpen && (diBlueprintStale || !diBlueprintData)) {
+      void refreshDiBlueprint(true);
+    }
+  }, [diBlueprintModalOpen, diBlueprintStale, diBlueprintData, refreshDiBlueprint]);
 
   const syncEngineStatusFromAuth = useCallback(async (status: AuthStatus) => {
     if (status.active_engine) setActiveEngine(status.active_engine);
@@ -694,7 +787,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       setError(null);
       try {
-        const res = await solvePlantScheduleApi(ds, cfg);
+        const res = await solvePlantScheduleApi(ds, cfg, solveModeRef.current);
         if (seq === solveSeqRef.current) {
           setResult(res);
           setValidation(res.validation);
@@ -731,7 +824,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAppliedDelta(null);
         if (autoSolve) {
           markSolvedSignature(demoDs, nextCfg);
-          const solved = await solvePlantScheduleApi(demoDs, nextCfg);
+          const solved = await solvePlantScheduleApi(demoDs, nextCfg, solveModeRef.current);
           setResult(solved);
           setValidation(solved.validation);
         } else {
@@ -816,7 +909,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setValidation(report);
         if (report.ready) {
           markSolvedSignature(restoredDs, saved.config);
-          const solved = await solvePlantScheduleApi(restoredDs, saved.config);
+          const solved = await solvePlantScheduleApi(restoredDs, saved.config, solveModeRef.current);
           setResult(solved);
           setValidation(solved.validation);
         }
@@ -921,7 +1014,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         markSolvedSignature(dataset, cfg);
-        const res = await solvePlantScheduleApi(dataset, cfg);
+        const res = await solvePlantScheduleApi(dataset, cfg, solveModeRef.current);
         setResult(res);
         setValidation(res.validation);
         setActiveView(targetView);
@@ -1471,7 +1564,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         if (!activeResult) {
           markSolvedSignature(ds, cfg);
-          const solved = await solvePlantScheduleApi(ds, cfg);
+          const solved = await solvePlantScheduleApi(ds, cfg, solveModeRef.current);
           setResult(solved);
           setValidation(solved.validation);
           return;
@@ -1625,7 +1718,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const { report } = await validatePlantJson(ws.dataset, nextCfg);
         setValidation(report);
         if (report.ready) {
-          const solved = await solvePlantScheduleApi(ws.dataset, nextCfg);
+          const solved = await solvePlantScheduleApi(ws.dataset, nextCfg, solveModeRef.current);
           setResult(solved);
           setValidation(solved.validation);
         } else {
@@ -1860,6 +1953,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCopilotOpen(false);
     setBriefModalOpen(false);
     setAdminPanelOpen(false);
+    setDiBlueprintModalOpen(false);
+    setDiBlueprintData(null);
+    setDiBlueprintStale(true);
     setActiveView("scope");
     setAuth((prev) => ({
       ...prev,
@@ -1887,7 +1983,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setBaselineSnapshot({ dataset: res.dataset, config: nextCfg });
       setActiveWorkspaceId("default");
       setAppliedDelta(null);
-      const solved = await solvePlantScheduleApi(res.dataset, nextCfg);
+      const solved = await solvePlantScheduleApi(res.dataset, nextCfg, solveModeRef.current);
       setResult(solved);
       setValidation(solved.validation);
       readyForPersistRef.current = true;
@@ -2007,6 +2103,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           dataset: datasetRef.current,
           config: configRef.current,
           workspace_id: activeWorkspaceId || "default",
+          solve_mode: solveModeRef.current,
         });
         setActiveEngine(switched.active_engine);
         setEnvDefaultEngine(switched.env_default_engine);
@@ -2184,6 +2281,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         adminPanelOpen,
         setAdminPanelOpen,
         switchOptimizationEngine,
+        solveMode,
+        setSolveMode,
+        diBlueprintModalOpen,
+        setDiBlueprintModalOpen,
+        diBlueprintTab,
+        setDiBlueprintTab,
+        openDiBlueprintInspector,
+        diBlueprintData,
+        diBlueprintLoading,
+        diBlueprintError,
+        diBlueprintStale,
+        refreshDiBlueprint,
       }}
     >
       {children}

@@ -31,6 +31,7 @@ from .ontology import (
 )
 from .seed import default_config, demo_dataset
 from .solver import DatasetValidationError, solve_plant_schedule
+from .solver_config import get_tier_time_limit
 
 CTPVerdict = Literal["ON_TIME", "LATE", "INFEASIBLE"]
 
@@ -227,11 +228,11 @@ def evaluate_ctp_rush_order(
     est_run_hrs = round(order_duration_mins(candidate_order, mold) / 60.0, 2)
     gross_kg = order_gross_weight_kg(candidate_order, mold)
 
-    # Keep CP-SAT tightly bounded (<= 2.2s per solve) for Render Free-Tier 0.1 CPU / 512MB RAM budget
-    bounded_solve_secs = min(float(base_cfg.max_solve_seconds), 2.2)
+    # Env-driven CTP tier (`SOLVER_CTP_TIME_LIMIT_SECONDS`, default 15s), shared by both engines
+    bounded_solve_secs = get_tier_time_limit("ctp")
     quote_base_cfg = copy.deepcopy(base_cfg)
     quote_base_cfg.max_solve_seconds = bounded_solve_secs
-    quote_base_cfg.physics.max_solve_seconds = bounded_solve_secs
+    quote_base_cfg.physics.max_solve_seconds = min(30.0, max(1.0, bounded_solve_secs))
 
     # 1. Baseline ("Before") solve
     if (

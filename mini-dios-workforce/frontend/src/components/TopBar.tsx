@@ -9,6 +9,7 @@ import {
   Download,
   Factory,
   GanttChartSquare,
+  GitBranch,
   Globe,
   Layers,
   Loader2,
@@ -31,6 +32,7 @@ import { downloadDiBlueprintArtifact } from "@/lib/api";
 import { COPY, STATUS_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { ViewTab } from "@/lib/types";
+import { SolveModeToggle } from "./SolveModeToggle";
 
 export function TopBar() {
   const {
@@ -61,6 +63,7 @@ export function TopBar() {
     adminPanelOpen,
     setAdminPanelOpen,
     switchOptimizationEngine,
+    openDiBlueprintInspector,
   } = useApp();
 
   const t = COPY[lang];
@@ -74,6 +77,16 @@ export function TopBar() {
       (auth.client_label && auth.client_label.toLowerCase() === "admin")
   );
   const isUemActive = activeEngine === "uem_di_v1";
+
+  // Show the CP-SAT optimality gap (BestObjectiveBound vs. ObjectiveValue) only when the solve stopped at FEASIBLE
+  const rawGapPct = result?.audit?.solver_params?.["optimality_gap_pct"];
+  const feasibleGapPct: number | null =
+    result?.status === "FEASIBLE"
+      ? typeof rawGapPct === "number"
+        ? rawGapPct
+        : result.gap_pct ?? null
+      : null;
+  const gapLabel = feasibleGapPct !== null ? `${t.solveGapLabel} ${feasibleGapPct.toFixed(2)}%` : null;
 
   const handleDownloadBlueprint = async (fmt: "json" | "bpmn_xml" | "dmn_xml") => {
     if (downloadingArtifact) return;
@@ -452,6 +465,14 @@ export function TopBar() {
                   <span dir="ltr" className="font-mono">
                     {result.solve_time_ms} ms
                   </span>
+                  {gapLabel && (
+                    <>
+                      <span className="text-slate-500">•</span>
+                      <span data-testid="status-pill-gap" dir="ltr" className="font-mono text-amber-300">
+                        {gapLabel}
+                      </span>
+                    </>
+                  )}
                   <span className="text-slate-500">•</span>
                   <span dir="ltr" className="font-mono text-slate-400">
                     {result.run_id}
@@ -526,7 +547,7 @@ export function TopBar() {
                     </span>
                   </div>
                   <div dir="ltr" className="font-mono text-[11px] text-slate-400">
-                    {result.solve_time_ms} ms • {result.run_id}
+                    {result.solve_time_ms} ms{gapLabel ? ` • ${gapLabel}` : ""} • {result.run_id}
                   </div>
                 </div>
               )}
@@ -863,6 +884,12 @@ export function TopBar() {
                   </button>
                 </div>
 
+                {/* Tiered CP-SAT Solve Budget Toggle (Deep Optimal / Fast Demo) */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-400">{t.solveModeLabel}</span>
+                  <SolveModeToggle testId="admin-solve-mode" />
+                </div>
+
                 {/* Inline Re-solving Spinner */}
                 {engineSwitching && (
                   <div
@@ -886,6 +913,20 @@ export function TopBar() {
                     </span>
                   ))}
                 </div>
+
+                {/* Open Visual DI Blueprint Inspector Trigger */}
+                <button
+                  type="button"
+                  data-testid="btn-admin-open-di-inspector"
+                  onClick={() => {
+                    setAdminPanelOpen(false);
+                    openDiBlueprintInspector("causal");
+                  }}
+                  className="mt-3.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/45 bg-cyan-500/15 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25 hover:text-white"
+                >
+                  <GitBranch className="h-4 w-4 text-cyan-300" />
+                  <span>{t.adminOpenDiInspectorBtn}</span>
+                </button>
               </div>
 
               {/* 1-Click 5-Layer DI Standards Export Buttons */}

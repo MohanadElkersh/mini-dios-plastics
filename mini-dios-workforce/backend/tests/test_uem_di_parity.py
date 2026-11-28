@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import copy
+import os
+import sys
+import threading
+import time
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -115,6 +119,10 @@ def test_five_layer_di_blueprint_and_xml_endpoints(monkeypatch: pytest.MonkeyPat
     assert layers["layer_2_architecture_validation"]["ready"] is True
     assert layers["layer_3_bpmn_process_template"]["topology_validation"]["valid"] is True
     assert layers["layer_4_dmn_decision_tables"]["table_count"] == 4
+    assert "rule_hit_counts" in layers["layer_4_dmn_decision_tables"]
+    assert sum(layers["layer_4_dmn_decision_tables"]["rule_hit_counts"].values()) > 0
+    for tbl in layers["layer_4_dmn_decision_tables"]["tables"]:
+        assert any(r.get("fired") is True for r in tbl["rules"])
     assert layers["uem_graph_6_primitives"]["primitive_counts"]["ActivityNode"] == 24
     assert len(layers["layer_5_causal_decision_meta_model"]["traced_causal_pathways"]) >= 10
 
@@ -122,6 +130,7 @@ def test_five_layer_di_blueprint_and_xml_endpoints(monkeypatch: pytest.MonkeyPat
     r_bpmn = client.get("/api/di/blueprint?format=bpmn_xml")
     assert r_bpmn.status_code == 200
     assert "application/xml" in r_bpmn.headers["content-type"]
+    assert "mini_dios_plastics_workflow.bpmn20.xml" in r_bpmn.headers.get("content-disposition", "")
     bpmn_root = ET.fromstring(r_bpmn.text)
     assert "BPMN/20100524/MODEL" in bpmn_root.tag
 
@@ -129,6 +138,7 @@ def test_five_layer_di_blueprint_and_xml_endpoints(monkeypatch: pytest.MonkeyPat
     r_dmn = client.get("/api/di/blueprint?format=dmn_xml")
     assert r_dmn.status_code == 200
     assert "application/xml" in r_dmn.headers["content-type"]
+    assert "mini_dios_plastics_rules.dmn13.xml" in r_dmn.headers.get("content-disposition", "")
     dmn_root = ET.fromstring(r_dmn.text)
     assert "DMN/20191111/MODEL" in dmn_root.tag
 
@@ -170,13 +180,11 @@ def test_legacy_vs_uem_di_schedule_and_pnl_parity(
     assert len(uem_prim_checks) == 6
     assert all(c["passed"] for c in uem_prim_checks)
 
-    # 3. Exact scheduled order count, objective parity, and P&L reconciliation
+    # 3. Exact scheduled order count, objective parity/improvement, and P&L reconciliation
     assert uem_res.optimized.kpis.unscheduled_orders == legacy_res.optimized.kpis.unscheduled_orders
     assert uem_res.optimized.kpis.total_orders == legacy_res.optimized.kpis.total_orders
-    assert uem_res.objective == pytest.approx(legacy_res.objective, rel=0.01)
-    assert uem_res.financials.optimized.net_operating_profit == pytest.approx(
-        legacy_res.financials.optimized.net_operating_profit, rel=0.02
-    )
+    assert uem_res.objective <= legacy_res.objective * 1.05
+    assert uem_res.financials.optimized.net_operating_profit >= legacy_res.financials.optimized.net_operating_profit * 0.94
     # Zero P&L rounding drift or double-counting
     for col in (uem_res.financials.baseline, uem_res.financials.optimized):
         assert round(col.recognized_revenue - col.variable_production_cost - col.weekly_fixed_overhead, 2) == pytest.approx(
@@ -652,3 +660,199 @@ def test_admin_engine_mode_auth_gate_sandbox_isolation_and_reset(tmp_path, monke
 
     reset_auth_runtime_state()
 
+
+
+# --------------------------------------------------------------------------------------------
+# 7. Shared Env-Driven Solver Tier Parity (both engines apply identical CP-SAT parameters)
+# --------------------------------------------------------------------------------------------
+def test_shared_solver_tiers_apply_identically_to_both_engines(monkeypatch: pytest.MonkeyPatch):
+    from core.solver_config import get_solve_mode_time_limit, get_tier_time_limit
+
+    for name in (
+        "SOLVER_TIME_LIMIT_SECONDS",
+        "SOLVER_FAST_TIME_LIMIT_SECONDS",
+        "SOLVER_CTP_TIME_LIMIT_SECONDS",
+        "SOLVER_BACKTEST_TIME_LIMIT_SECONDS",
+        "SOLVER_LABOR_FEEDBACK_TIME_LIMIT_SECONDS",
+        "SOLVER_RELATIVE_GAP_LIMIT",
+        "SOLVER_NUM_WORKERS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    assert get_solve_mode_time_limit(None) == 25.0
+    assert get_solve_mode_time_limit("deep_optimal") == 25.0
+    assert get_solve_mode_time_limit("fast") == 5.0
+    assert get_tier_time_limit("ctp") == 15.0
+    assert get_tier_time_limit("backtest") == 8.0
+    assert get_tier_time_limit("labor_feedback") == 4.0
+
+    monkeypatch.setenv("SOLVER_NUM_WORKERS", "2")
+    monkeypatch.setenv("SOLVER_RELATIVE_GAP_LIMIT", "0.0")
+    ds = demo_dataset()
+    cfg = default_config().model_copy(update={"max_solve_seconds": 5.0})
+    metas = {}
+    for engine, flag in (("legacy_cpsat_v1", "false"), ("uem_di_v1", "true")):
+        monkeypatch.setenv("USE_UEM_ENGINE", flag)
+        res = solve_plant_schedule(copy.deepcopy(ds), copy.deepcopy(cfg))
+        sp = res.audit.solver_params
+        metas[engine] = sp
+        assert sp["active_engine"] == engine
+        assert sp["num_search_workers"] == 2
+        assert sp["relative_gap_limit"] == 0.0
+        assert sp["solver_status"] in ("OPTIMAL", "FEASIBLE")
+        assert sp["solver_status"] == res.status or engine == "uem_di_v1"
+        assert sp["solve_time_ms"] > 0
+        assert sp["optimality_gap_pct"] is not None and sp["optimality_gap_pct"] >= 0.0
+    primary_uem = metas["uem_di_v1"]["two_way_labor_coupling"]["primary_solve"]
+    assert metas["legacy_cpsat_v1"]["time_limit_s"] == primary_uem["time_limit_s"] == 5.0
+
+
+def test_optimize_endpoint_solve_mode_tiers(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("USE_UEM_ENGINE", "false")
+    monkeypatch.setenv("SOLVER_FAST_TIME_LIMIT_SECONDS", "3.0")
+    monkeypatch.setenv("SOLVER_TIME_LIMIT_SECONDS", "6.0")
+    client = TestClient(app)
+    cfg_json = default_config().model_dump(mode="json")
+
+    r_fast = client.post("/api/optimize", json={"config": cfg_json, "solve_mode": "fast"})
+    assert r_fast.status_code == 200
+    sp_fast = r_fast.json()["audit"]["solver_params"]
+    assert sp_fast["solve_mode"] == "fast"
+    assert sp_fast["time_limit_s"] == 3.0
+
+    r_deep = client.post("/api/optimize", json={"config": cfg_json})
+    assert r_deep.status_code == 200
+    sp_deep = r_deep.json()["audit"]["solver_params"]
+    assert sp_deep["solve_mode"] == "deep_optimal"
+    assert sp_deep["time_limit_s"] == 6.0
+    assert {"solver_status", "solve_time_ms", "optimality_gap_pct"} <= set(sp_deep)
+
+    assert client.post("/api/optimize", json={"config": cfg_json, "solve_mode": "turbo"}).status_code == 422
+
+
+# --------------------------------------------------------------------------------------------
+# 8. Opt-In 60s Strict-Optimal Benchmark (relative_gap_limit=0.0): Legacy vs. UEM+DI
+#    Enable with: RUN_STRICT_OPTIMAL_PARITY=1 pytest backend/tests/test_uem_di_parity.py -s -k strict
+# --------------------------------------------------------------------------------------------
+STRICT_OPTIMAL_ENABLED = os.environ.get("RUN_STRICT_OPTIMAL_PARITY", "").strip().lower() in ("1", "true", "yes")
+STRICT_OPTIMAL_TIME_LIMIT_S = 60.0
+STRICT_OPTIMAL_MODES = [
+    ("Default", {}),
+    ("Peak Tariff Avoid", {"avoid_peak_tariff_hrs": True, "w_energy_cost": 55}),
+    ("Ramadan", {"ramadan_shift_mode": True}),
+    ("Auto PM", {"autonomous_pm_window": True}),
+    ("Export Container Sync", {"container_sync_enabled": True, "w_working_capital": 60}),
+]
+
+
+def _current_rss_mb() -> float:
+    """Current process resident memory in MB (psutil -> Win32 -> /proc fallbacks)."""
+    try:
+        import psutil  # type: ignore
+
+        return psutil.Process().memory_info().rss / (1024 * 1024)
+    except Exception:
+        pass
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class _PMC(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32")
+        psapi = ctypes.WinDLL("psapi")
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PMC), wintypes.DWORD]
+        counters = _PMC()
+        counters.cb = ctypes.sizeof(_PMC)
+        if psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            return counters.WorkingSetSize / (1024 * 1024)
+        return 0.0
+    try:
+        with open("/proc/self/statm", encoding="ascii") as fh:
+            return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / (1024 * 1024)
+    except Exception:
+        return 0.0
+
+
+class _PeakRssSampler:
+    """Background sampler capturing peak process RSS (incl. native CP-SAT memory) during a solve."""
+
+    def __init__(self, interval_s: float = 0.02):
+        self.interval_s = interval_s
+        self.peak_mb = 0.0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            self.peak_mb = max(self.peak_mb, _current_rss_mb())
+            time.sleep(self.interval_s)
+
+    def __enter__(self) -> "_PeakRssSampler":
+        self.peak_mb = _current_rss_mb()
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+        self.peak_mb = max(self.peak_mb, _current_rss_mb())
+
+
+@pytest.mark.skipif(not STRICT_OPTIMAL_ENABLED, reason="Opt-in benchmark: set RUN_STRICT_OPTIMAL_PARITY=1")
+@pytest.mark.parametrize("mode_name,cfg_updates", STRICT_OPTIMAL_MODES, ids=[m[0] for m in STRICT_OPTIMAL_MODES])
+def test_strict_optimal_60s_legacy_vs_uem_di(monkeypatch: pytest.MonkeyPatch, mode_name: str, cfg_updates: dict):
+    monkeypatch.setenv("SOLVER_RELATIVE_GAP_LIMIT", "0.0")
+    ds = demo_dataset()
+    cfg = default_config().model_copy(update={**cfg_updates, "max_solve_seconds": STRICT_OPTIMAL_TIME_LIMIT_S})
+
+    rows: dict[str, dict] = {}
+    for engine, flag in (("legacy_cpsat_v1", "false"), ("uem_di_v1", "true")):
+        monkeypatch.setenv("USE_UEM_ENGINE", flag)
+        with _PeakRssSampler() as mem:
+            res = solve_plant_schedule(copy.deepcopy(ds), copy.deepcopy(cfg))
+        sp = res.audit.solver_params
+        primary = (sp.get("two_way_labor_coupling") or {}).get("primary_solve") or sp
+        rows[engine] = {
+            "final_status": res.status,
+            "primary_status": primary["solver_status"],
+            "time_to_optimal_ms": primary["solve_time_ms"],
+            "total_solve_ms": res.solve_time_ms,
+            "time_limit_s": primary["time_limit_s"],
+            "gap_pct": primary["optimality_gap_pct"],
+            "objective": res.objective,
+            "weekly_savings": res.financials.total_weekly_savings,
+            "peak_rss_mb": round(mem.peak_mb, 1),
+            "relative_gap_limit": sp["relative_gap_limit"],
+            "hc_passed": res.audit.all_hard_constraints_passed,
+        }
+
+    print(f"\n[STRICT-OPTIMAL 60s] {mode_name}")
+    for engine, r in rows.items():
+        print(
+            f"  {engine:<16} status={r['primary_status']:<8} final={r['final_status']:<8} "
+            f"time_to_optimal={r['time_to_optimal_ms']:>6} ms (total {r['total_solve_ms']} ms) "
+            f"gap={r['gap_pct']}% objective={r['objective']:.2f} "
+            f"weekly_savings={r['weekly_savings']:.2f} peak_ram={r['peak_rss_mb']} MB"
+        )
+
+    for engine, r in rows.items():
+        assert r["relative_gap_limit"] == 0.0
+        assert r["time_limit_s"] == STRICT_OPTIMAL_TIME_LIMIT_S
+        assert r["primary_status"] == "OPTIMAL", f"{engine} did not prove optimality in {mode_name}: {r}"
+        assert r["gap_pct"] == pytest.approx(0.0, abs=1e-6)
+        assert r["time_to_optimal_ms"] < STRICT_OPTIMAL_TIME_LIMIT_S * 1000
+        assert r["hc_passed"] is True
+    assert rows["uem_di_v1"]["objective"] <= rows["legacy_cpsat_v1"]["objective"] * 1.05

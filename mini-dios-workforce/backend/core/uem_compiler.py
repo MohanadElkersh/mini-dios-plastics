@@ -11,6 +11,7 @@ from typing import Optional
 
 from ortools.sat.python import cp_model
 
+from .solver_config import build_solve_metadata, configure_cp_solver
 from .uem import (
     ActivityNode,
     TransitionEntry,
@@ -520,11 +521,7 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
     # Execute CP-SAT Solver
     # ------------------------------------------------------------------
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(graph.max_solve_seconds)
-    solver.parameters.num_search_workers = int(graph.num_workers)
-    solver.parameters.random_seed = int(graph.random_seed)
-    solver.parameters.relative_gap_limit = 0.001
-    solver.parameters.log_search_progress = False
+    applied_params = configure_cp_solver(solver, float(graph.max_solve_seconds), int(graph.random_seed))
 
     status_code = solver.Solve(model)
     solve_ms = max(1, int((time.perf_counter() - t0) * 1000))
@@ -538,10 +535,11 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
     }
     status_str = status_map.get(status_code, "UNKNOWN")
 
+    has_solution = status_code in (cp_model.OPTIMAL, cp_model.FEASIBLE)
     solver_params = {
         "engine": "uem_cpsat_v1",
-        "max_time_in_seconds": graph.max_solve_seconds,
-        "num_search_workers": graph.num_workers,
+        **applied_params,
+        **build_solve_metadata(solver, status_str, has_solution, solve_ms, applied_params["max_time_in_seconds"]),
         "random_seed": graph.random_seed,
         "horizon_mins": horizon_mins,
         "base_horizon_mins": graph.base_horizon_mins,

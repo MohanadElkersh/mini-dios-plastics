@@ -9,6 +9,7 @@ import {
   Clock,
   DollarSign,
   Flame,
+  GitBranch,
   History,
   Play,
   Plus,
@@ -26,6 +27,7 @@ import { useApp } from "@/lib/store";
 import type { PlasticColor, ResinCode } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
 import { ScenarioComparisonMatrix } from "./ScenarioComparisonMatrix";
+import { SolveModeToggle } from "./SolveModeToggle";
 
 type ScenarioTab = "breakdown" | "resin" | "rush" | "pm";
 
@@ -57,6 +59,7 @@ export function TradeoffConsole() {
     setCopilotOpen,
     toggleContainerSyncMode,
     setCtpModalOpen,
+    openDiBlueprintInspector,
   } = useApp();
 
   const t = COPY[lang];
@@ -374,6 +377,15 @@ export function TradeoffConsole() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                data-testid="btn-console-di-trace"
+                onClick={() => openDiBlueprintInspector("causal")}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25 md:min-h-0"
+              >
+                <GitBranch className="h-3.5 w-3.5 text-cyan-300" />
+                <span>{t.consoleDiTraceBtn}</span>
+              </button>
+              <button
+                type="button"
                 data-testid="btn-open-ctp-console"
                 onClick={() => setCtpModalOpen(true)}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
@@ -392,6 +404,7 @@ export function TradeoffConsole() {
                   <span>{t.resetScenariosBtn}</span>
                 </button>
               )}
+              <SolveModeToggle testId="console-solve-mode" />
               <button
                 type="button"
                 data-testid="btn-run-scenario-solve"

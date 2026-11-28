@@ -81,6 +81,12 @@ from core.ontology import (
 )
 from core.risk_radar import compute_risk_radar
 from core.seed import default_config, demo_dataset
+from core.solver_config import (
+    DEFAULT_SOLVE_MODE,
+    SolveMode,
+    get_solve_mode_time_limit,
+    resolve_solve_mode,
+)
 from core.solver import (
     DatasetValidationError,
     EngineMode,
@@ -146,6 +152,24 @@ class ValidateResponse(BaseModel):
 class SolveRequest(BaseModel):
     dataset: Optional[PlantDataset] = None
     config: SolverConfig = Field(default_factory=SolverConfig)
+    solve_mode: SolveMode = Field(
+        DEFAULT_SOLVE_MODE,
+        description="'deep_optimal' (SOLVER_TIME_LIMIT_SECONDS) or 'fast' (SOLVER_FAST_TIME_LIMIT_SECONDS)",
+    )
+
+
+def _apply_solve_mode(config: SolverConfig, solve_mode: Optional[str]) -> SolverConfig:
+    """Return a copy of `config` whose CP-SAT time budget follows the env-driven solve-mode tier."""
+    limit_s = get_solve_mode_time_limit(solve_mode)
+    cfg = config.model_copy(deep=True)
+    cfg.max_solve_seconds = limit_s
+    cfg.physics.max_solve_seconds = min(30.0, max(1.0, limit_s))
+    return cfg
+
+
+def _stamp_solve_mode(result: SolveResult, solve_mode: Optional[str]) -> SolveResult:
+    result.audit.solver_params["solve_mode"] = resolve_solve_mode(solve_mode)
+    return result
 
 
 class ExportBriefRequest(BaseModel):
@@ -237,6 +261,7 @@ class AdminEngineModeRequest(BaseModel):
     dataset: Optional[PlantDataset] = None
     config: Optional[SolverConfig] = None
     workspace_id: str = "default"
+    solve_mode: SolveMode = DEFAULT_SOLVE_MODE
 
 
 class AdminEngineSwitchDelta(BaseModel):
@@ -298,6 +323,10 @@ def get_di_blueprint_endpoint(
         default=False,
         description="If true, runs a deterministic solve to populate live baseline vs. optimized causal deltas",
     ),
+    workspace_id: str = Query(
+        default="default",
+        description="Active workspace ID to load when building the live blueprint",
+    ),
 ):
     """Inspect the 5-Layer Decision Intelligence & 6-Primitive UEMGraph Blueprint (JSON, BPMN 2.0 XML, or DMN 1.3 XML)."""
     from adapters.plastics import (
@@ -309,10 +338,18 @@ def get_di_blueprint_endpoint(
     fmt = format.strip().lower()
     if fmt == "bpmn_xml":
         xml_str = build_plastics_bpmn_template().to_bpmn_xml()
-        return Response(content=xml_str, media_type="application/xml")
+        return Response(
+            content=xml_str,
+            media_type="application/xml",
+            headers={"Content-Disposition": 'attachment; filename="mini_dios_plastics_workflow.bpmn20.xml"'},
+        )
     if fmt == "dmn_xml":
         xml_str = build_plastics_dmn_registry().to_dmn_xml()
-        return Response(content=xml_str, media_type="application/xml")
+        return Response(
+            content=xml_str,
+            media_type="application/xml",
+            headers={"Content-Disposition": 'attachment; filename="mini_dios_plastics_rules.dmn13.xml"'},
+        )
     if fmt != "json":
         raise HTTPException(
             status_code=400,
@@ -321,11 +358,34 @@ def get_di_blueprint_endpoint(
 
     sess = get_optional_session(request)
     sid = sess.session_id if sess else "local"
-    ds = demo_dataset()
-    cfg = default_config()
-    with bind_sandbox_engine_context(sid):
-        solved_res = solve_plant_schedule(ds, cfg, sandbox_id=sid) if include_solved_causal else None
-    bp = build_plastics_blueprint(dataset=ds, config=cfg, result=solved_res)
+    access_label = sess.client_label if sess else None
+    store = get_audit_store()
+    ws = store.get_workspace(workspace_id, session_id=sid, access_code=access_label)
+    ds = (
+        PlantDataset.model_validate(ws["dataset"])
+        if ws and ws.get("dataset")
+        else demo_dataset()
+    )
+    cfg = (
+        SolverConfig.model_validate(ws["config"])
+        if ws and ws.get("config")
+        else default_config()
+    )
+    latest_res: Optional[SolveResult] = None
+    if include_solved_causal:
+        with bind_sandbox_engine_context(sid):
+            latest_res = solve_plant_schedule(ds, cfg, sandbox_id=sid)
+    else:
+        try:
+            recent_runs = store.list_runs(limit=1, session_id=sid)
+            if recent_runs:
+                raw_run = store.get_run(recent_runs[0]["run_id"], session_id=sid)
+                if raw_run:
+                    latest_res = SolveResult.model_validate(raw_run)
+        except Exception:
+            latest_res = None
+
+    bp = build_plastics_blueprint(dataset=ds, config=cfg, result=latest_res)
     bp["optimization_engine"] = get_effective_engine(sid)
     return bp
 
@@ -369,13 +429,14 @@ def set_admin_engine_mode_endpoint(
 
     try:
         with bind_sandbox_engine_context(sid):
-            result = solve_plant_schedule(ds, cfg, sandbox_id=sid)
+            result = solve_plant_schedule(ds, _apply_solve_mode(cfg, payload.solve_mode), sandbox_id=sid)
     except DatasetValidationError as exc:
         return JSONResponse(
             status_code=422,
             content={"detail": str(exc), "validation": exc.report.model_dump(mode="json")},
         )
 
+    _stamp_solve_mode(result, payload.solve_mode)
     store.save_run(result, dataset=ds, session_id=sid)
 
     return AdminEngineModeSwitchResponse(
@@ -624,14 +685,16 @@ def solve_endpoint(
     session: AuthSession = Depends(require_auth_session),
 ):
     dataset = payload.dataset or demo_dataset()
+    solve_cfg = _apply_solve_mode(payload.config, payload.solve_mode)
     try:
         with bind_sandbox_engine_context(session.session_id):
-            result = solve_plant_schedule(dataset, payload.config, sandbox_id=session.session_id)
+            result = solve_plant_schedule(dataset, solve_cfg, sandbox_id=session.session_id)
     except DatasetValidationError as exc:
         return JSONResponse(
             status_code=422,
             content={"detail": str(exc), "validation": exc.report.model_dump(mode="json")},
         )
+    _stamp_solve_mode(result, payload.solve_mode)
     get_audit_store().save_run(result, dataset=dataset, session_id=session.session_id)
     return result
 

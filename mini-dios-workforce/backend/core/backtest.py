@@ -32,6 +32,7 @@ from .ontology import (
 )
 from .seed import default_config, demo_dataset
 from .solver import solve_plant_schedule
+from .solver_config import get_tier_time_limit
 
 BACKTEST_TEMPLATE_COLUMNS = [
     "order_id",
@@ -262,9 +263,9 @@ def run_historical_backtest_replay(
     if not base_ds.presses or not base_ds.molds or not base_ds.resins:
         base_ds = demo_dataset()
     cfg = (config or default_config()).model_copy(deep=True)
-    # Tight solve budget for fast interactive backtest on Render Free tier
-    cfg.max_solve_seconds = min(cfg.max_solve_seconds, 2.0)
-    cfg.physics.max_solve_seconds = cfg.max_solve_seconds
+    # Env-driven backtest tier (`SOLVER_BACKTEST_TIME_LIMIT_SECONDS`, default 8s), shared by both engines
+    cfg.max_solve_seconds = get_tier_time_limit("backtest")
+    cfg.physics.max_solve_seconds = min(30.0, max(1.0, cfg.max_solve_seconds))
 
     log_rows = rows if rows else sample_30day_historical_rows()
     cur = cfg.currency
