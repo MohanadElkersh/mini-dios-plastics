@@ -1360,3 +1360,68 @@ export interface DIBlueprintResponse {
     };
   };
 }
+
+// --------------------------------------------------------------------------------------------
+// Pilot workspaces & plant CSV import
+// --------------------------------------------------------------------------------------------
+export interface PilotWorkspaceSummary {
+  workspace_id: string;
+  name: string;
+  currency: Currency;
+  source: string;
+  row_counts: { presses: number; molds: number; orders: number };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PilotWorkspaceList {
+  workspaces: PilotWorkspaceSummary[];
+  max_workspaces: number;
+}
+
+export interface PilotWorkspaceLoad {
+  workspace: PilotWorkspaceSummary;
+  dataset: PlantDataset;
+  config: SolverConfig;
+}
+
+export type CsvImportFile = "presses" | "molds" | "orders" | "general";
+
+export interface CsvImportIssue {
+  file: CsvImportFile;
+  row: number | null;
+  column: string | null;
+  code: string;
+  severity: "error" | "warning" | "info";
+  message_en: string;
+  message_ar: string;
+}
+
+export interface CsvImportCounts {
+  presses: { total: number; valid: number };
+  molds: { total: number; valid: number };
+  orders: { total: number; valid: number };
+}
+
+export interface CsvImportReport {
+  ok: boolean;
+  counts: CsvImportCounts;
+  errors: CsvImportIssue[];
+  warnings: CsvImportIssue[];
+  plan_start: string;
+}
+
+export interface CsvImportRequest {
+  presses_csv: string;
+  molds_csv: string;
+  orders_csv: string;
+  plan_start?: string;
+  currency?: Currency;
+}
+
+export interface PilotImportResponse {
+  workspace: PilotWorkspaceSummary;
+  dataset: PlantDataset;
+  config: SolverConfig;
+  report: CsvImportReport;
+}

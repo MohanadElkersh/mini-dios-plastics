@@ -5,6 +5,11 @@ import {
   commitCtpRushOrderApi,
   createCheckpointApi,
   deleteWorkspaceApi,
+  deletePilotWorkspaceApi,
+  getPilotWorkspaceApi,
+  listPilotWorkspacesApi,
+  renamePilotWorkspaceApi,
+  savePilotWorkspaceApi,
   exportBriefExcel,
   exportDatasetExcel,
   fetchAdminEngineModeApi,
@@ -28,8 +33,10 @@ import {
   validateExcelFile,
   validatePlantJson,
 } from "./api";
+import { COPY } from "./i18n";
 import type {
   AppliedScenarioDelta,
+  PilotWorkspaceSummary,
   AuditLogItem,
   AuthStatus,
   BacktestReplayReport,
@@ -470,6 +477,21 @@ interface AppState {
   loginInstantDemo: () => Promise<void>;
   logout: () => Promise<void>;
   resetHostedSandbox: () => Promise<void>;
+  // Pilot workspaces (persistent per access code; never auto-saved)
+  pilotWorkspaces: PilotWorkspaceSummary[];
+  pilotMaxWorkspaces: number;
+  activePilotId: string | null;
+  refreshPilotWorkspaces: () => Promise<void>;
+  loadPilotWorkspace: (workspaceId: string) => Promise<void>;
+  activatePilotPayload: (payload: {
+    workspace: PilotWorkspaceSummary;
+    dataset: PlantDataset;
+    config: SolverConfig;
+  }) => Promise<void>;
+  savePilotWorkspaceAs: (name: string) => Promise<PilotWorkspaceSummary>;
+  renamePilotWorkspace: (workspaceId: string, name: string) => Promise<void>;
+  deletePilotWorkspace: (workspaceId: string) => Promise<void>;
+  resetToDefaultPlant: () => Promise<void>;
   // v1.4 Decision Checkpoints, CTP Rush-Order Quoter, Executive PDF & WhatsApp Dispatch
   checkpoints: DecisionCheckpoint[];
   storageBackend: "postgres" | "sqlite_fallback";
@@ -550,6 +572,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
   ]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("default");
+  const [pilotWorkspaces, setPilotWorkspaces] = useState<PilotWorkspaceSummary[]>([]);
+  const [pilotMaxWorkspaces, setPilotMaxWorkspaces] = useState<number>(10);
+  const [activePilotId, setActivePilotId] = useState<string | null>(null);
   const [briefModalOpen, setBriefModalOpen] = useState(false);
   const [backtestModalOpen, setBacktestModalOpen] = useState(false);
   const [backtestReport, setBacktestReport] = useState<BacktestReplayReport | null>(null);
@@ -1735,6 +1760,105 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [markSolvedSignature, refreshAudit]
   );
 
+  // ---- Pilot workspaces (explicit save/load only; no auto-save) -------------------------------
+  const friendlySolveError = useCallback(
+    (err: unknown, fallback: string): string => {
+      const msg = err instanceof Error ? err.message : fallback;
+      if (/solver_busy|HTTP 429/i.test(msg)) return COPY[lang].solverBusyMsg;
+      return msg;
+    },
+    [lang]
+  );
+
+  const refreshPilotWorkspaces = useCallback(async () => {
+    try {
+      const res = await listPilotWorkspacesApi();
+      setPilotWorkspaces(res.workspaces ?? []);
+      if (typeof res.max_workspaces === "number") setPilotMaxWorkspaces(res.max_workspaces);
+    } catch {
+      // Shared guided-demo label (403) or backend warming up: keep list empty
+    }
+  }, []);
+
+  const activatePilotPayload = useCallback(
+    async (payload: { workspace: PilotWorkspaceSummary; dataset: PlantDataset; config: SolverConfig }) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const nextCfg = normalizeConfig(payload.config);
+        markSolvedSignature(payload.dataset, nextCfg);
+        setDataset(payload.dataset);
+        setConfig(nextCfg);
+        setCurrencyState(nextCfg.currency);
+        setActivePilotId(payload.workspace.workspace_id);
+        setAppliedDelta(null);
+        const { report } = await validatePlantJson(payload.dataset, nextCfg);
+        setValidation(report);
+        if (report.ready) {
+          const solved = await solvePlantScheduleApi(payload.dataset, nextCfg, solveModeRef.current);
+          setResult(solved);
+          setValidation(solved.validation);
+        } else {
+          setResult(null);
+        }
+        readyForPersistRef.current = true;
+        await refreshAudit();
+      } catch (err) {
+        setError(friendlySolveError(err, "Failed to load pilot workspace"));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [markSolvedSignature, refreshAudit, friendlySolveError]
+  );
+
+  const loadPilotWorkspace = useCallback(
+    async (workspaceId: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getPilotWorkspaceApi(workspaceId);
+        await activatePilotPayload(res);
+      } catch (err) {
+        setError(friendlySolveError(err, "Failed to load pilot workspace"));
+        setLoading(false);
+      }
+    },
+    [activatePilotPayload, friendlySolveError]
+  );
+
+  const savePilotWorkspaceAs = useCallback(
+    async (name: string): Promise<PilotWorkspaceSummary> => {
+      if (!datasetRef.current) throw new Error("No dataset loaded");
+      const summary = await savePilotWorkspaceApi({
+        name: name.trim(),
+        dataset: datasetRef.current,
+        config: configRef.current,
+      });
+      setActivePilotId(summary.workspace_id);
+      await refreshPilotWorkspaces();
+      return summary;
+    },
+    [refreshPilotWorkspaces]
+  );
+
+  const renamePilotWorkspace = useCallback(
+    async (workspaceId: string, name: string) => {
+      await renamePilotWorkspaceApi(workspaceId, name.trim());
+      await refreshPilotWorkspaces();
+    },
+    [refreshPilotWorkspaces]
+  );
+
+  const deletePilotWorkspace = useCallback(
+    async (workspaceId: string) => {
+      await deletePilotWorkspaceApi(workspaceId);
+      setActivePilotId((cur) => (cur === workspaceId ? null : cur));
+      await refreshPilotWorkspaces();
+    },
+    [refreshPilotWorkspaces]
+  );
+
   const saveCurrentWorkspaceAs = useCallback(
     async (name: string) => {
       if (!dataset) return;
@@ -1836,6 +1960,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setActiveWorkspaceId("default");
     await loadWorkspaces();
   }, [loadDemo, loadWorkspaces]);
+
+  const resetToDefaultPlant = useCallback(async () => {
+    setActivePilotId(null);
+    await resetCurrentPlantToDemo();
+  }, [resetCurrentPlantToDemo]);
 
   // ---- Part 1: Boardroom Pin & Compare (A / B / C) --------------------------------------
   const pinScenario = useCallback(
@@ -2256,6 +2385,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loginInstantDemo,
         logout,
         resetHostedSandbox,
+        pilotWorkspaces,
+        pilotMaxWorkspaces,
+        activePilotId,
+        refreshPilotWorkspaces,
+        loadPilotWorkspace,
+        activatePilotPayload,
+        savePilotWorkspaceAs,
+        renamePilotWorkspace,
+        deletePilotWorkspace,
+        resetToDefaultPlant,
         checkpoints,
         storageBackend,
         checkpointsDrawerOpen,

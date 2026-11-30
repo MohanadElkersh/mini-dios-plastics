@@ -17,7 +17,13 @@ import type {
   FinancialReport,
   GuidedSetupRequest,
   GuidedSetupResponse,
+  CsvImportReport,
+  CsvImportRequest,
   Lang,
+  PilotImportResponse,
+  PilotWorkspaceList,
+  PilotWorkspaceLoad,
+  PilotWorkspaceSummary,
   PlantDataset,
   PlantWorkspace,
   ProductionOrder,
@@ -620,6 +626,129 @@ export async function downloadDiBlueprintArtifact(
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+// --------------------------------------------------------------------------------------------
+// Pilot Workspaces (persistent per access-code owner) & Plant CSV Import
+// --------------------------------------------------------------------------------------------
+export class PilotApiError extends Error {
+  status: number;
+  report: CsvImportReport | null;
+  constructor(message: string, status: number, report: CsvImportReport | null = null) {
+    super(message);
+    this.name = "PilotApiError";
+    this.status = status;
+    this.report = report;
+  }
+}
+
+async function handlePilot<T>(res: Response): Promise<T> {
+  if (res.ok) return handleJson<T>(res);
+  const raw = await res.text();
+  let parsed: unknown;
+  try {
+    parsed = raw ? JSON.parse(raw) : undefined;
+  } catch {
+    parsed = undefined;
+  }
+  let message = `HTTP ${res.status}`;
+  let report: CsvImportReport | null = null;
+  const detail =
+    parsed && typeof parsed === "object" ? (parsed as { detail?: unknown }).detail : undefined;
+  if (typeof detail === "string") {
+    message = detail;
+  } else if (detail && typeof detail === "object") {
+    const d = detail as { message?: unknown; report?: CsvImportReport };
+    if (typeof d.message === "string") message = d.message;
+    if (d.report && typeof d.report === "object") report = d.report;
+  }
+  throw new PilotApiError(message, res.status, report);
+}
+
+export async function listPilotWorkspacesApi(): Promise<PilotWorkspaceList> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces`, { cache: "no-store", credentials: "include" });
+  return handlePilot<PilotWorkspaceList>(res);
+}
+
+export async function getPilotWorkspaceApi(id: string): Promise<PilotWorkspaceLoad> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  return handlePilot<PilotWorkspaceLoad>(res);
+}
+
+export async function savePilotWorkspaceApi(body: {
+  name: string;
+  dataset: PlantDataset;
+  config?: SolverConfig;
+}): Promise<PilotWorkspaceSummary> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  return handlePilot<PilotWorkspaceSummary>(res);
+}
+
+export async function renamePilotWorkspaceApi(id: string, name: string): Promise<PilotWorkspaceSummary> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ name }),
+  });
+  return handlePilot<PilotWorkspaceSummary>(res);
+}
+
+export async function deletePilotWorkspaceApi(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  await handlePilot<{ deleted: boolean }>(res);
+}
+
+export async function validatePlantCsvApi(body: CsvImportRequest): Promise<CsvImportReport> {
+  const res = await fetch(`${API_BASE}/api/workspaces/import/validate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  return handlePilot<CsvImportReport>(res);
+}
+
+export async function importPilotWorkspaceApi(
+  body: CsvImportRequest & { name: string }
+): Promise<PilotImportResponse> {
+  const res = await fetch(`${API_BASE}/api/pilot-workspaces/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  return handlePilot<PilotImportResponse>(res);
+}
+
+export async function downloadPlantCsvTemplate(kind: "presses" | "molds" | "orders"): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/workspaces/templates/${kind}.csv`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new PilotApiError(`HTTP ${res.status}`, res.status);
+  }
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mini-dios-${kind}-template.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

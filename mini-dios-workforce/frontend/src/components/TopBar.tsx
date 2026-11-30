@@ -33,6 +33,7 @@ import { COPY, STATUS_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { ViewTab } from "@/lib/types";
 import { SolveModeToggle } from "./SolveModeToggle";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 export function TopBar() {
   const {
@@ -413,6 +414,7 @@ export function TopBar() {
 
           {/* Row 3: Horizontally Scrollable 6-Tab Strip on Mobile, Full Wrapping Row on Desktop */}
           <div className="flex min-w-0 items-center justify-between gap-2 border-t border-slate-800/70 py-1.5 lg:flex-wrap lg:py-2">
+            <WorkspaceSwitcher />
             <div className="relative min-w-0 flex-1">
               <nav
                 className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x snap-mandatory whitespace-nowrap pe-4 lg:flex-wrap lg:overflow-visible lg:pe-0"

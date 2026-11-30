@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import Optional
+from typing import Literal, Optional
 
 import ortools
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from core.audit import AuditStore
 from core.auth import (
@@ -29,6 +29,20 @@ from core.auth import (
     set_session_cookie,
     sign_session_token,
     verify_passcode,
+)
+from adapters.plastics_csv import (
+    COLUMNS as PLANT_CSV_COLUMNS,
+    CsvTooLargeError,
+    build_import as build_plant_csv_import,
+    build_template_csv as build_plant_csv_template,
+)
+from core.pilot_workspaces import (
+    PilotLimitError,
+    PilotTooLargeError,
+    PilotWorkspaceStore,
+    MAX_PILOT_WORKSPACES,
+    is_shared_demo_label,
+    owner_key_for,
 )
 from core.copilot import CopilotResult, run_plastics_copilot
 from core.default_snapshot import serve_default_snapshot
@@ -858,6 +872,186 @@ def get_audit_run(
     if res is None:
         raise HTTPException(status_code=404, detail=f"Audit run '{run_id}' not found.")
     return res
+
+
+# --------------------------------------------------------------------------------------------
+# Plant CSV import + persistent pilot workspaces (owner-scoped; survive logout)
+# Registered before `/workspaces/{workspace_id}` so the literal sub-paths always win.
+# --------------------------------------------------------------------------------------------
+class PlantCsvValidateRequest(BaseModel):
+    presses_csv: str
+    molds_csv: str
+    orders_csv: str
+    plan_start: Optional[str] = None
+    currency: Literal["SAR", "EGP"] = "SAR"
+
+
+class PlantCsvImportRequest(PlantCsvValidateRequest):
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("name must not be blank")
+        return v
+
+
+class PilotWorkspaceCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    dataset: PlantDataset
+    config: Optional[SolverConfig] = None
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("name must not be blank")
+        return v
+
+
+class PilotWorkspaceRenameRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("name must not be blank")
+        return v
+
+
+def _pilot_store() -> PilotWorkspaceStore:
+    return PilotWorkspaceStore(get_audit_store())
+
+
+def require_pilot_owner(session: AuthSession = Depends(require_auth_session)) -> str:
+    """Resolve the persistent owner key; the shared Guided Demo label may not own workspaces."""
+    if is_shared_demo_label(session.client_label):
+        raise HTTPException(
+            status_code=403,
+            detail="Saved workspaces are not available in the shared Guided Demo. Sign in with your access code.",
+        )
+    return owner_key_for(session.client_label)
+
+
+def _run_plant_csv_import(payload: PlantCsvValidateRequest, name: str = "Imported Plant"):
+    try:
+        return build_plant_csv_import(
+            payload.presses_csv,
+            payload.molds_csv,
+            payload.orders_csv,
+            plan_start=payload.plan_start,
+            currency=payload.currency,
+            dataset_name=name,
+        )
+    except CsvTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
+
+
+@router.get("/workspaces/templates/{kind}.csv")
+def download_plant_csv_template(
+    kind: str,
+    session: AuthSession = Depends(require_auth_session),
+) -> Response:
+    if kind not in PLANT_CSV_COLUMNS:
+        raise HTTPException(status_code=404, detail=f"Unknown template '{kind}'.")
+    return Response(
+        content=build_plant_csv_template(kind),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="mini-dios-{kind}-template.csv"'},
+    )
+
+
+@router.post("/workspaces/import/validate")
+def validate_plant_csv_endpoint(
+    payload: PlantCsvValidateRequest,
+    session: AuthSession = Depends(require_auth_session),
+) -> dict:
+    """Dry-run validation of the three plant CSVs. Never writes to the database."""
+    return _run_plant_csv_import(payload).report
+
+
+@router.get("/pilot-workspaces")
+def list_pilot_workspaces(owner: str = Depends(require_pilot_owner)) -> dict:
+    return {"workspaces": _pilot_store().list(owner), "max_workspaces": MAX_PILOT_WORKSPACES}
+
+
+def _create_pilot(owner: str, name: str, dataset: PlantDataset, config: SolverConfig, source: str) -> dict:
+    counts = {"presses": len(dataset.presses), "molds": len(dataset.molds), "orders": len(dataset.orders)}
+    try:
+        return _pilot_store().create(
+            owner,
+            name,
+            dataset.model_dump(mode="json"),
+            config.model_dump(mode="json"),
+            currency=config.currency,
+            source=source,
+            row_counts=counts,
+        )
+    except PilotLimitError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except PilotTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
+
+
+@router.post("/pilot-workspaces", status_code=201)
+def create_pilot_workspace(
+    payload: PilotWorkspaceCreateRequest,
+    owner: str = Depends(require_pilot_owner),
+) -> dict:
+    return _create_pilot(owner, payload.name, payload.dataset, payload.config or default_config(), "saved")
+
+
+@router.post("/pilot-workspaces/import", status_code=201)
+def import_pilot_workspace(
+    payload: PlantCsvImportRequest,
+    owner: str = Depends(require_pilot_owner),
+) -> dict:
+    """Re-validate server-side; on success persist and return the dataset (no solve here)."""
+    result = _run_plant_csv_import(payload, name=payload.name)
+    if not result.report["ok"] or result.dataset is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "CSV validation failed. Fix the listed errors and try again.", "report": result.report},
+        )
+    summary = _create_pilot(owner, payload.name, result.dataset, result.config, "csv_import")
+    return {
+        "workspace": summary,
+        "dataset": result.dataset.model_dump(mode="json"),
+        "config": result.config.model_dump(mode="json"),
+        "report": result.report,
+    }
+
+
+@router.get("/pilot-workspaces/{workspace_id}")
+def get_pilot_workspace(workspace_id: str, owner: str = Depends(require_pilot_owner)) -> dict:
+    found = _pilot_store().get(owner, workspace_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    return found
+
+
+@router.patch("/pilot-workspaces/{workspace_id}")
+def rename_pilot_workspace(
+    workspace_id: str,
+    payload: PilotWorkspaceRenameRequest,
+    owner: str = Depends(require_pilot_owner),
+) -> dict:
+    updated = _pilot_store().rename(owner, workspace_id, payload.name)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    return updated
+
+
+@router.delete("/pilot-workspaces/{workspace_id}")
+def delete_pilot_workspace(workspace_id: str, owner: str = Depends(require_pilot_owner)) -> dict:
+    if not _pilot_store().delete(owner, workspace_id):
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    return {"deleted": True, "workspace_id": workspace_id}
 
 
 @router.get("/workspaces")

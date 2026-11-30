@@ -28,6 +28,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from .neon_services import load_neon_env
 from .ontology import PlantDataset, SolveResult, SolverConfig
+from .pilot_workspaces import init_pilot_schema
 from .seed import default_config, demo_dataset
 
 load_neon_env()
@@ -446,6 +447,9 @@ class AuditStore:
                 "CREATE INDEX IF NOT EXISTS idx_decision_checkpoints_sandbox "
                 "ON decision_checkpoints (sandbox_id, created_at DESC)"
             )
+
+            # 6. Persistent pilot workspaces (owner-scoped, survive logout)
+            init_pilot_schema(db)
 
             self._ensure_default_workspace(db, DEFAULT_SESSION_ID, DEFAULT_ACCESS_CODE)
 
