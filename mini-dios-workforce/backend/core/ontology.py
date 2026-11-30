@@ -102,6 +102,11 @@ class Mold(BaseModel):
     current_shots: int = Field(ge=0)
     maintenance_interval_shots: int = Field(gt=0)
     pm_duration_hrs: float = Field(gt=0, le=72)
+    required_tonnage: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="Minimum press clamp force in metric tons for injection presses (None = not checked)",
+    )
 
     @property
     def shot_utilization_pct(self) -> float:
@@ -205,6 +210,15 @@ class PlantPhysicsConfig(BaseModel):
     )
     wip_holding_cost_per_ton_day: float = Field(
         85.0, ge=0.0, le=50000.0, description="Warehouse & working-capital holding cost per metric ton per day in SAR"
+    )
+    setup_downtime_cost_sar_per_hr: float = Field(
+        250.0, ge=0.0, le=100000.0, description="Cost of one press-hour lost to changeover/setup in SAR"
+    )
+    export_late_multiplier: float = Field(
+        1.5, ge=1.0, le=10.0, description="Late-penalty multiplier applied to export orders"
+    )
+    safety_buffer_penalty_factor: float = Field(
+        0.35, ge=0.0, le=5.0, description="Export port cut-off safety-buffer penalty as a fraction of the late penalty"
     )
 
     @model_validator(mode="after")
@@ -371,19 +385,80 @@ def effective_order_max_regrind_pct(order: ProductionOrder, override_pct: Option
     return min(40.0, max(order.max_regrind_pct, float(override_pct)))
 
 
+def press_ineligibility_reason(mold: Mold, press: PressMachine) -> Optional[str]:
+    """Return a human-readable reason why `press` cannot run `mold`, or None when eligible."""
+    if press.status != "active":
+        return f"press '{press.machine_id}' is not active"
+    if mold.is_hot_runner and not press.supports_hot_runner:
+        return f"press '{press.machine_id}' lacks hot-runner support"
+    if (
+        press.process_type == "Injection"
+        and mold.required_tonnage is not None
+        and press.tonnage < mold.required_tonnage
+    ):
+        return (
+            f"press '{press.machine_id}' clamp tonnage below required "
+            f"{mold.required_tonnage:g} t ({press.tonnage} t available)"
+        )
+    return None
+
+
 def compatible_active_presses(
     mold: Mold, presses_by_id: dict[str, PressMachine]
 ) -> list[PressMachine]:
-    """Return presses that are active, listed on `mold.compatible_machines`, and support hot-runner if needed."""
+    """Return presses that are active, listed on `mold.compatible_machines`, support hot-runner if needed,
+    and (for injection presses) have enough clamp tonnage for `mold.required_tonnage`."""
     out: list[PressMachine] = []
     for mid in mold.compatible_machines:
         p = presses_by_id.get(mid)
-        if p is None or p.status != "active":
+        if p is None:
             continue
-        if mold.is_hot_runner and not p.supports_hot_runner:
+        if press_ineligibility_reason(mold, p) is not None:
             continue
         out.append(p)
     return out
+
+
+def pm_display_press_id(
+    mold: Mold, presses_by_id: dict[str, PressMachine], fallback_presses: list[PressMachine]
+) -> str:
+    """Press id shown for a mold PM block: first eligible active press, else legacy `compatible_machines[0]`."""
+    elig = compatible_active_presses(mold, presses_by_id)
+    if elig:
+        return elig[0].machine_id
+    if mold.compatible_machines:
+        return mold.compatible_machines[0]
+    return fallback_presses[0].machine_id
+
+
+# --------------------------------------------------------------------------------------------
+# Shared penalty calibration helpers (single source of truth for legacy CP-SAT and UEM adapter)
+# --------------------------------------------------------------------------------------------
+def order_value_sar(order: ProductionOrder) -> float:
+    """Net order revenue in SAR (quantity x unit price x (1 - discount))."""
+    return float(order.quantity_pcs) * float(order.unit_selling_price) * (1.0 - float(order.discount_pct) / 100.0)
+
+
+def _late_export_mult(order: ProductionOrder, ph: PlantPhysicsConfig) -> float:
+    return float(ph.export_late_multiplier) if order.is_export else 1.0
+
+
+def late_penalty_cents_per_min(order: ProductionOrder, ph: PlantPhysicsConfig) -> int:
+    return max(1, int(round((order.late_penalty_per_hr * _late_export_mult(order, ph) / 60.0) * 100)))
+
+
+def safety_buffer_penalty_cents_per_min(order: ProductionOrder, ph: PlantPhysicsConfig) -> int:
+    return max(1, int(round((order.late_penalty_per_hr * ph.safety_buffer_penalty_factor / 60.0) * 100)))
+
+
+def unscheduled_penalty_cents(order: ProductionOrder, ph: PlantPhysicsConfig, horizon_hrs: float) -> int:
+    """Drop penalty: a full horizon (+24 h) of lateness plus the lost order value, in cents."""
+    late_per_hr = order.late_penalty_per_hr * _late_export_mult(order, ph)
+    return int(round(100.0 * (late_per_hr * (float(horizon_hrs) + 24.0) + order_value_sar(order))))
+
+
+def setup_downtime_cents_per_min(ph: PlantPhysicsConfig) -> int:
+    return int(round((ph.setup_downtime_cost_sar_per_hr / 60.0) * 100))
 
 
 def ramadan_labor_multiplier(physics: Optional[PlantPhysicsConfig] = None) -> float:
@@ -652,11 +727,25 @@ def validate_plant_data(
 
         compat = compatible_active_presses(mold, presses_by_id)
         if not compat:
+            reasons = [
+                r
+                for mid in mold.compatible_machines
+                if (pp := presses_by_id.get(mid)) is not None
+                for r in [press_ineligibility_reason(mold, pp)]
+                if r
+            ]
+            reason_txt = f" Reasons: {'; '.join(reasons)}." if reasons else ""
             add(
                 "ORDER_NO_COMPATIBLE_PRESS",
                 "error",
                 f"Order '{o.order_id}' ({o.sku_name}) uses mold '{o.mold_id}' which has ZERO active compatible presses "
-                f"(check machine status and hot-runner compatibility).",
+                f"(check machine status, hot-runner compatibility"
+                + (
+                    f" and clamp tonnage below required {mold.required_tonnage:g} t"
+                    if mold.required_tonnage is not None
+                    else ""
+                )
+                + f").{reason_txt}",
                 "order",
                 o.order_id,
             )

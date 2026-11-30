@@ -26,8 +26,8 @@ from core.solver import SolverBusyError, solve_plant_schedule, solver_slot
 from core.solver_config import configure_cp_solver
 from main import app
 
-DEFAULT_FACTORY_WEEKLY_SAVINGS_SAR = 23819.24
-DEFAULT_FACTORY_SCHEDULE_SHA_PREFIX = "05c14175d61f"
+DEFAULT_FACTORY_WEEKLY_SAVINGS_SAR = 16527.84
+DEFAULT_FACTORY_SCHEDULE_SHA_PREFIX = "4693ff2dd0d0"
 ENGINES = (("legacy_cpsat_v1", "false"), ("uem_di_v1", "true"))
 
 

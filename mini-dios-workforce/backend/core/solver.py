@@ -123,11 +123,16 @@ from .ontology import (
     SolverConfig,
     ValidationReport,
     compatible_active_presses,
+    late_penalty_cents_per_min,
     order_duration_mins,
     order_gross_weight_kg,
     order_shots,
+    pm_display_press_id,
     ramadan_labor_multiplier,
+    safety_buffer_penalty_cents_per_min,
+    setup_downtime_cents_per_min,
     transition_penalty,
+    unscheduled_penalty_cents,
     validate_plant_data,
 )
 from .risk_radar import compute_risk_radar
@@ -647,7 +652,7 @@ def _solve_cpsat_model(
     # 1. Changeover & Purge Scrap term (purge resin cost + changeover downtime cost @ ~250 SAR/hr)
     changeover_scrap_expr = (
         sum(total_purge_cost_cents_terms)
-        + sum(int(round((250.0 / 60.0) * 100)) * t for t in total_setup_mins_terms)
+        + sum(setup_downtime_cents_per_min(ph) * t for t in total_setup_mins_terms)
     )
 
     # 2. OTIF / Late Export Penalty term (+ massive penalty for any unscheduled order)
@@ -655,8 +660,7 @@ def _solve_cpsat_model(
     otif_terms = []
     unscheduled_terms = []
     for i, o in enumerate(orders):
-        export_mult = 1.5 if o.is_export else 1.0
-        pen_per_min_cents = max(1, int(round((o.late_penalty_per_hr * export_mult / 60.0) * 100)))
+        pen_per_min_cents = late_penalty_cents_per_min(o, ph)
         otif_terms.append(pen_per_min_cents * tardiness_vars[i])
         if o.is_export and config.w_otif >= 50:
             due_min_i = int(round(o.due_hr * 60))
@@ -664,11 +668,11 @@ def _solve_cpsat_model(
             if safe_due_min < due_min_i:
                 buf_short = model.NewIntVar(0, 390, f"exp_buf_{i}")
                 model.Add(buf_short >= end_vars[i] - safe_due_min).OnlyEnforceIf(scheduled[i])
-                buf_pen_cents = max(1, int(round((o.late_penalty_per_hr * 0.35 / 60.0) * 100)))
+                buf_pen_cents = safety_buffer_penalty_cents_per_min(o, ph)
                 otif_terms.append(buf_pen_cents * buf_short)
         if o.resin_code in scarce_resins:
             # High priority to keep export & high-penalty orders scheduled
-            drop_pen = int(round(48.0 * o.late_penalty_per_hr * export_mult * 100 * 4))
+            drop_pen = unscheduled_penalty_cents(o, ph, ph.horizon_hrs)
             unscheduled_terms.append(drop_pen * (1 - scheduled[i]))
     otif_expr = sum(otif_terms) + sum(unscheduled_terms)
 
@@ -893,7 +897,7 @@ def _solve_cpsat_model(
                 ScheduledMoldPm(
                     mold_id=mid_mold,
                     mold_name=mold.name,
-                    machine_id=mold.compatible_machines[0] if mold.compatible_machines else presses[0].machine_id,
+                    machine_id=pm_display_press_id(mold, presses_by_id, presses),
                     start_min=int(solver.Value(pm_s)),
                     end_min=int(solver.Value(pm_e)),
                     duration_hrs=pm_hrs,

@@ -10,6 +10,8 @@ from .ontology import (
     KpiBlock,
     MetricCompare,
     PlantDataset,
+    PlantPhysicsConfig,
+    PressMachine,
     PressSummary,
     ResinUsageSummary,
     ScheduledJob,
@@ -26,6 +28,16 @@ from .ontology import (
 )
 
 WIP_HOLDING_RATE_PER_HR = 0.0004  # ~0.04% of order resin value per hour of early WIP holding
+
+
+def peak_surcharge_energy_sar(start_min: int, end_min: int, press: PressMachine, ph: PlantPhysicsConfig) -> float:
+    """TOU peak surcharge (SAR) for a run interval: peak overlap h x kWh x (multiplier - 1) x tariff.
+
+    Shared by the KPI evaluator (always billed) and the CTP quoter so both cost peak energy identically.
+    """
+    pk_mins = peak_overlap_mins(int(start_min), int(end_min), ph.peak_start_hr, ph.peak_end_hr)
+    surcharge = max(0.0, ph.peak_tariff_multiplier - 1.0)
+    return (pk_mins / 60.0) * press.hourly_energy_kwh * surcharge * ph.energy_tariff_per_kwh
 
 
 def build_schedule_plan(
@@ -143,17 +155,14 @@ def build_schedule_plan(
             job_kwh = kwh_run + kwh_setup
 
             pk_mins = peak_overlap_mins(start_min, end_min, ph.peak_start_hr, ph.peak_end_hr)
-            peak_surcharge = max(0.0, ph.peak_tariff_multiplier - 1.0)
-            pk_surcharge_kwh = (pk_mins / 60.0) * press.hourly_energy_kwh * (
-                peak_surcharge if config.avoid_peak_tariff_hrs else 0.0
-            )
-            energy_sar = (job_kwh + pk_surcharge_kwh) * ph.energy_tariff_per_kwh
+            # TOU peak surcharge is always billed; `avoid_peak_tariff_hrs` only steers the solver objective.
+            energy_sar = job_kwh * ph.energy_tariff_per_kwh + peak_surcharge_energy_sar(start_min, end_min, press, ph)
             oper_sar = (run_hrs + setup_hrs) * press.hourly_operating_cost * labor_mult
 
             due_min = int(round(order.due_hr * 60))
             tard_hrs = max(0.0, (end_min - due_min) / 60.0)
             early_hrs = max(0.0, (due_min - end_min) / 60.0)
-            export_mult = 1.5 if order.is_export else 1.0
+            export_mult = ph.export_late_multiplier if order.is_export else 1.0
             late_sar = tard_hrs * order.late_penalty_per_hr * export_mult
             wip_sar = early_hrs * gross_kg * (ph.holding_cost_per_kg_per_day / 24.0)
 
@@ -270,7 +279,7 @@ def build_schedule_plan(
         mold = molds_by_id[order.mold_id]
         unscheduled_ids.append(order.order_id)
         # Unscheduled orders incur a flat 48h equivalent late penalty for fair financial comparison
-        export_mult = 1.5 if order.is_export else 1.0
+        export_mult = ph.export_late_multiplier if order.is_export else 1.0
         unsched_pen_sar = 48.0 * order.late_penalty_per_hr * export_mult
         tot_late_sar += unsched_pen_sar
         scheduled_jobs.append(

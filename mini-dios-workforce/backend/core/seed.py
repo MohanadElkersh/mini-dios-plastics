@@ -185,6 +185,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=215_000,
             maintenance_interval_shots=500_000,
             pm_duration_hrs=5.0,
+            required_tonnage=106.0,  # t = area x cavities x bar x 0.0010197 x safety: 7.1 cm2/cav x 32 cav, CLOSURE 400 bar, x1.15
         ),
         Mold(
             mold_id="M-02",
@@ -197,6 +198,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=180_000,
             maintenance_interval_shots=400_000,
             pm_duration_hrs=4.0,
+            required_tonnage=104.0,  # t = area x cavities x bar x 0.0010197 x safety: 13.9 cm2/cav x 16 cav, CLOSURE 400 bar, x1.15
         ),
         Mold(
             mold_id="M-03",
@@ -209,6 +211,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=290_000,
             maintenance_interval_shots=450_000,
             pm_duration_hrs=5.0,
+            required_tonnage=333.0,  # t = area x cavities x bar x 0.0010197 x safety: 71 cm2/cav x 8 cav, THIN_WALL 500 bar, x1.15
         ),
         Mold(
             mold_id="M-04",
@@ -221,6 +224,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=482_000,  # 96.4% of 500k shot limit -> triggers HC6 PM alert & block!
             maintenance_interval_shots=500_000,
             pm_duration_hrs=6.0,
+            required_tonnage=257.0,  # t = area x cavities x bar x 0.0010197 x safety: 183 cm2/cav x 4 cav, POLYOLEFIN_GENERAL 300 bar, x1.15
         ),
         Mold(
             mold_id="M-05",
@@ -233,6 +237,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=310_000,
             maintenance_interval_shots=600_000,
             pm_duration_hrs=6.0,
+            required_tonnage=112.0,  # t = area x cavities x bar x 0.0010197 x safety: PET preform floor 7 t/cav x 16 cav
         ),
         Mold(
             mold_id="M-06",
@@ -245,18 +250,20 @@ def demo_dataset() -> PlantDataset:
             current_shots=112_000,
             maintenance_interval_shots=250_000,
             pm_duration_hrs=5.0,
+            required_tonnage=452.0,  # t = area x cavities x bar x 0.0010197 x safety: 551 cm2/cav x 2 cav, PS_ABS 350 bar, x1.15
         ),
         Mold(
             mold_id="M-07",
-            name="20L Industrial Paint Pail (2-Cav CR)",
+            name="20L Industrial Paint Pail (1-Cav CR)",
             compatible_machines=["P-500T", "P-650T"],
-            cavities=2,
-            cycle_time_sec=27.0,
+            cavities=1,
+            cycle_time_sec=32.0,
             is_hot_runner=False,
             base_changeover_mins=90,
             current_shots=145_000,
             maintenance_interval_shots=300_000,
             pm_duration_hrs=4.0,
+            required_tonnage=373.0,  # t = area x cavities x bar x 0.0010197 x safety: 707 cm2 (30 cm dia) x 1 cav, POLYOLEFIN_DEEP_DRAW 450 bar, x1.15; a 2-cav pail would need ~746 t (> any press)
         ),
         Mold(
             mold_id="M-08",
@@ -269,6 +276,7 @@ def demo_dataset() -> PlantDataset:
             current_shots=98_000,
             maintenance_interval_shots=200_000,
             pm_duration_hrs=5.0,
+            required_tonnage=528.0,  # t = area x cavities x bar x 0.0010197 x safety: 2001 cm2 x 1 cav, POLYOLEFIN_CRATE_GRID 225 bar, x1.15
         ),
         Mold(
             mold_id="M-09",
@@ -630,7 +638,7 @@ def demo_dataset() -> PlantDataset:
             late_penalty_per_hr=440.0,
             is_export=True,
             container_group_id="CNT-AUTO-03",
-            unit_selling_price=6.80,
+            unit_selling_price=9.30,  # re-priced with 1-cav M-07 (2x conversion cost per pail)
         ),
         ProductionOrder(
             order_id="ORD-19",
@@ -645,7 +653,7 @@ def demo_dataset() -> PlantDataset:
             due_hr=112.0,
             late_penalty_per_hr=360.0,
             is_export=False,
-            unit_selling_price=6.65,
+            unit_selling_price=9.20,  # re-priced with 1-cav M-07 (2x conversion cost per pail)
         ),
         ProductionOrder(
             order_id="ORD-20",

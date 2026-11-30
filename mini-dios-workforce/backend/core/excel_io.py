@@ -82,6 +82,7 @@ _MOLDS_COLS = [
     "current_shots",
     "maintenance_interval_shots",
     "pm_duration_hrs",
+    "required_tonnage",
 ]
 _RESIN_COLS = [
     "resin_code",
@@ -218,6 +219,7 @@ def build_template_workbook(sample: bool = True, dataset: Optional[PlantDataset]
                     m.current_shots,
                     m.maintenance_interval_shots,
                     m.pm_duration_hrs,
+                    m.required_tonnage,
                 ]
             )
     dv_hr = DataValidation(type="list", formula1='"TRUE,FALSE"', allow_blank=False)
@@ -387,6 +389,11 @@ def parse_workbook_bytes(
                         current_shots=int(float(_get(row, cols, "current_shots", 0))),
                         maintenance_interval_shots=int(float(_get(row, cols, "maintenance_interval_shots", 500_000))),
                         pm_duration_hrs=float(_get(row, cols, "pm_duration_hrs", 4.0)),
+                        required_tonnage=(
+                            float(_get(row, cols, "required_tonnage", None))
+                            if _get(row, cols, "required_tonnage", None) is not None
+                            else None
+                        ),
                     )
                 )
             except Exception as exc:

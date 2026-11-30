@@ -208,3 +208,82 @@ def test_whatsapp_shift_dispatch_en_and_ar(tmp_path: Path) -> None:
     assert "طاقم الوردية المكلف حسب الدور الوظيفي" in ar_data["message_text"]
     assert ar_data["whatsapp_url"].startswith("https://wa.me/?text=")
     assert ar_data["jobs_included"] >= 10
+
+
+# --------------------------------------------------------------------------------------------
+# CTP price floor & TOU peak costing (v1.5)
+# --------------------------------------------------------------------------------------------
+def _ctp_payload(**overrides):
+    payload = {
+        "customer": "Floor Test Export",
+        "sku_name": "28mm White Dairy Cap Rush",
+        "mold_id": "M-01",
+        "qty_units": 40000,
+        "resin": "HDPE",
+        "color": "White",
+        "target_due_hour": 108.0,
+        "unit_price": 0.08,
+        "is_export": True,
+        "max_regrind_pct": 0.0,
+        "allow_peak_or_overtime": True,
+        "currency": "SAR",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_ctp_price_clamped_to_floor(tmp_path: Path) -> None:
+    from core.ctp import CTPFinancialImpact
+
+    set_audit_store(AuditStore(db_path=tmp_path / "ctp_floor.db"))
+    client = TestClient(app)
+
+    low = client.post("/api/quote/ctp", json=_ctp_payload(unit_price=0.001)).json()
+    fl = low["financial_impact"]
+    assert low["floor_applied"] is True and fl["floor_applied"] is True
+    assert low["floor_price"] is not None and low["floor_price"] == fl["floor_price"] > 0.001
+    assert fl["offered_unit_price"] >= fl["floor_price"] - 1e-9
+    assert fl["gross_revenue"] >= fl["total_marginal_cost"] - 0.05
+    assert abs(fl["net_profit_contribution"] - (fl["gross_revenue"] - fl["total_marginal_cost"])) < 0.05
+    assert fl["margin_flag"] in (None, "thin_margin", "below_break_even")
+    assert fl["min_breakeven_unit_price"] == fl["floor_price"]
+    assert "سعر التعادل" in low["tradeoff_summary_ar"]
+    assert "floor" in low["tradeoff_summary_en"].lower()
+
+    high = client.post("/api/quote/ctp", json=_ctp_payload(unit_price=5.0)).json()
+    assert high["floor_applied"] is False
+    assert high["floor_price"] is not None and high["floor_price"] < 5.0
+    assert high["financial_impact"]["offered_unit_price"] == 5.0
+    assert high["financial_impact"]["margin_flag"] is None
+
+    # Old payloads (no floor fields) still parse
+    old = {k: v for k, v in fl.items() if k not in ("floor_price", "floor_applied", "margin_flag")}
+    parsed = CTPFinancialImpact.model_validate(old)
+    assert parsed.floor_price is None and parsed.floor_applied is False and parsed.margin_flag is None
+
+
+def test_ctp_peak_cost_equals_kpi_peak_cost(tmp_path: Path) -> None:
+    from core.ctp import CTPQuoteRequest, evaluate_ctp_rush_order
+    from core.kpi import peak_surcharge_energy_sar
+
+    set_audit_store(AuditStore(db_path=tmp_path / "ctp_peak.db"))
+    for mult, ps, pe in ((1.4, 13, 17), (2.0, 10, 20)):
+        ds = demo_dataset()
+        cfg = default_config()
+        cfg.physics.peak_tariff_multiplier = mult
+        cfg.physics.peak_start_hr = ps
+        cfg.physics.peak_end_hr = pe
+        # Long rush job so the run is guaranteed to overlap a daily peak window
+        req = CTPQuoteRequest(
+            mold_id="M-01", qty_units=400_000, resin="HDPE", color="White", target_due_hour=160.0, unit_price=0.08,
+            currency="SAR", dataset=ds, config=cfg,
+        )
+        q = evaluate_ctp_rush_order(req)
+        assert q.assigned_press_id is not None
+        press = next(p for p in ds.presses if p.machine_id == q.assigned_press_id)
+        expected = peak_surcharge_energy_sar(
+            int(round(q.scheduled_start_hr * 60)), int(round(q.scheduled_end_hr * 60)), press, cfg.physics
+        )
+        assert expected > 0
+        assert abs(q.financial_impact.extra_peak_surcharge_cost - expected) <= 0.01
+        assert q.financial_impact.extra_electricity_cost + q.financial_impact.extra_changeover_cost >= expected - 0.01

@@ -203,3 +203,126 @@ def test_plant_physics_config_deterministically_changes_kpis_and_edited_entities
     assert edited_res.audit.solver_params["horizon_hrs"] == 240
     assert any(p.machine_id == "P-400T" for p in edited_res.optimized.press_summaries)
     assert any(j.order_id == "ORD-25" and j.scheduled for j in edited_res.optimized.jobs)
+
+
+# --------------------------------------------------------------------------------------------
+# Press tonnage eligibility & penalty calibration (v1.5)
+# --------------------------------------------------------------------------------------------
+def test_undersized_press_never_eligible(monkeypatch):
+    import copy
+
+    from core.ontology import Mold, compatible_active_presses, press_ineligibility_reason
+
+    ds = demo_dataset()
+    presses_by_id = {p.machine_id: p for p in ds.presses}
+    m01 = next(m for m in ds.molds if m.mold_id == "M-01")
+    assert {p.machine_id for p in compatible_active_presses(m01, presses_by_id)} == {"P-150T", "P-250T"}
+
+    ds.molds[[m.mold_id for m in ds.molds].index("M-01")].required_tonnage = 200.0
+    m01 = next(m for m in ds.molds if m.mold_id == "M-01")
+    assert [p.machine_id for p in compatible_active_presses(m01, presses_by_id)] == ["P-250T"]
+    assert "clamp tonnage below required 200 t" in (press_ineligibility_reason(m01, presses_by_id["P-150T"]) or "")
+    # Blow-molding presses skip the tonnage check
+    m09 = next(m for m in ds.molds if m.mold_id == "M-09")
+    assert m09.required_tonnage is None
+    assert compatible_active_presses(m09, presses_by_id)
+
+    # Both engines place no job on the undersized press
+    for flag in ("false", "true"):
+        monkeypatch.setenv("USE_UEM_ENGINE", flag)
+        cfg = default_config()
+        cfg.max_solve_seconds = 4.0
+        cfg.physics.max_solve_seconds = 4.0
+        res = solve_plant_schedule(copy.deepcopy(ds), cfg)
+        assert res.audit.all_hard_constraints_passed is True
+        m01_jobs = [j for j in res.optimized.jobs if j.mold_id == "M-01" and j.scheduled]
+        assert m01_jobs and all(j.machine_id == "P-250T" for j in m01_jobs)
+
+    # Legacy Mold JSON without the field still loads
+    legacy_json = {
+        "mold_id": "M-X",
+        "name": "Legacy Mold",
+        "compatible_machines": ["P-150T"],
+        "cavities": 4,
+        "cycle_time_sec": 12.0,
+        "base_changeover_mins": 60,
+        "current_shots": 0,
+        "maintenance_interval_shots": 100000,
+        "pm_duration_hrs": 4.0,
+    }
+    assert Mold.model_validate(legacy_json).required_tonnage is None
+
+
+def test_seed_required_tonnage_matches_adapter_derivation():
+    from adapters.plastics import required_clamp_tons
+
+    # (area cm2 per cavity, cavities, class) used to derive each seed literal
+    derivation = {
+        "M-01": (7.1, 32, "CLOSURE"),
+        "M-02": (13.9, 16, "CLOSURE"),
+        "M-03": (71.0, 8, "THIN_WALL"),
+        "M-04": (183.0, 4, "POLYOLEFIN_GENERAL"),
+        "M-05": (3.0, 16, "PET_PREFORM"),
+        "M-06": (551.0, 2, "PS_ABS"),
+        "M-07": (707.0, 1, "POLYOLEFIN_DEEP_DRAW"),
+        "M-08": (2001.0, 1, "POLYOLEFIN_CRATE_GRID"),
+    }
+    molds = {m.mold_id: m for m in demo_dataset().molds}
+    for mid, (area, cav, klass) in derivation.items():
+        assert molds[mid].cavities == cav
+        assert molds[mid].required_tonnage == __import__("pytest").approx(required_clamp_tons(area, cav, klass), abs=1.0)
+    assert molds["M-09"].required_tonnage is None and molds["M-10"].required_tonnage is None
+    # Every seed order keeps at least one eligible press
+    ds = demo_dataset()
+    from core.ontology import compatible_active_presses
+
+    pbi = {p.machine_id: p for p in ds.presses}
+    mbi = {m.mold_id: m for m in ds.molds}
+    for o in ds.orders:
+        assert compatible_active_presses(mbi[o.mold_id], pbi), o.order_id
+
+
+def test_late_weight_scales_proportionally_vs_scrap():
+    from adapters.plastics import compile_plastics_to_uem_graph
+    from core.ontology import (
+        late_penalty_cents_per_min,
+        safety_buffer_penalty_cents_per_min,
+        setup_downtime_cents_per_min,
+        unscheduled_penalty_cents,
+    )
+
+    base = demo_dataset()
+    cfg = default_config()
+    ph = cfg.physics
+    big = [o for o in base.orders if o.late_penalty_per_hr >= 300]
+    assert big
+    horizon_mins = ph.horizon_hrs * 60
+
+    def graph_for(k: float):
+        ds = demo_dataset()
+        for o in ds.orders:
+            o.late_penalty_per_hr = o.late_penalty_per_hr * k
+        return ds, compile_plastics_to_uem_graph(ds, cfg, {}, {}, horizon_mins)
+
+    ds1, g1 = graph_for(1.0)
+    ds3, g3 = graph_for(3.0)
+    by1 = {a.activity_id: a for a in g1.activities}
+    by3 = {a.activity_id: a for a in g3.activities}
+    for o1, o3 in zip(ds1.orders, ds3.orders):
+        c1 = late_penalty_cents_per_min(o1, ph)
+        c3 = late_penalty_cents_per_min(o3, ph)
+        assert c3 == 3 * c1 or abs(c3 - 3 * c1) <= 2  # integer rounding only
+        # Legacy helper and adapter activity carry identical values
+        assert by1[o1.order_id].tardiness_penalty_cents_per_min == c1
+        assert by3[o3.order_id].tardiness_penalty_cents_per_min == c3
+        if o1.is_export:
+            assert safety_buffer_penalty_cents_per_min(o3, ph) >= safety_buffer_penalty_cents_per_min(o1, ph)
+    # Setup/purge (scrap) term does not move with the lateness weight
+    assert g1.transitions.setup_downtime_cost_cents_per_min == g3.transitions.setup_downtime_cost_cents_per_min
+    assert g1.transitions.setup_downtime_cost_cents_per_min == setup_downtime_cents_per_min(ph)
+    assert setup_downtime_cents_per_min(ph) == int(round(250.0 / 60.0 * 100))
+    # Drop penalty includes the order value on top of the lateness horizon
+    o = ds1.orders[0]
+    assert unscheduled_penalty_cents(o, ph, ph.horizon_hrs) > int(
+        round(100 * o.late_penalty_per_hr * (ph.horizon_hrs + 24.0))
+    )

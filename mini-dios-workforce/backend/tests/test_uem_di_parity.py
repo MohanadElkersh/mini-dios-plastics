@@ -874,3 +874,27 @@ def test_strict_optimal_60s_legacy_vs_uem_di(monkeypatch: pytest.MonkeyPatch, mo
         assert uem_obj == pytest.approx(legacy_obj, rel=1e-9)
     else:
         assert abs(uem_obj - legacy_obj) <= abs(legacy_obj) * STRICT_PARITY_MAX_GAP_PCT / 100.0
+
+
+def test_tonnage_limited_mold_parity_between_engines(monkeypatch: pytest.MonkeyPatch):
+    """Both engines must honour `Mold.required_tonnage` identically (shared `compatible_active_presses`)."""
+    ds = demo_dataset()
+    m03 = next(m for m in ds.molds if m.mold_id == "M-03")
+    assert m03.required_tonnage == pytest.approx(333.0)  # seed: only the 350T press qualifies
+    cfg = default_config()
+    cfg.max_solve_seconds = 5.0
+    cfg.physics.max_solve_seconds = 5.0
+
+    results = {}
+    for flag in ("false", "true"):
+        monkeypatch.setenv("USE_UEM_ENGINE", flag)
+        results[flag] = solve_plant_schedule(copy.deepcopy(ds), copy.deepcopy(cfg))
+
+    for flag, res in results.items():
+        assert res.audit.all_hard_constraints_passed is True, flag
+        for job in res.optimized.jobs:
+            if job.scheduled and job.mold_id in ("M-03", "M-04"):
+                assert job.machine_id == "P-350T", (flag, job.order_id, job.machine_id)
+            if job.scheduled and job.mold_id == "M-08":
+                assert job.machine_id == "P-650T", (flag, job.order_id, job.machine_id)
+    assert results["true"].optimized.kpis.unscheduled_orders == results["false"].optimized.kpis.unscheduled_orders

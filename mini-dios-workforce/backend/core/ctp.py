@@ -15,6 +15,13 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+from adapters.plastics import (
+    EXPORT_PALLET_SAR,  # noqa: F401  (pallet count is not derivable from a quote request; term skipped)
+    PACKAGING_SAR_PER_KG_PRODUCT,
+    masterbatch_cost_sar_per_kg_part,
+    run_scrap_pct,
+    thin_margin_threshold_pct,
+)
 from .ontology import (
      COLOR_RANKS,
     Currency,
@@ -28,7 +35,9 @@ from .ontology import (
     convert_sar_to_currency,
     order_duration_mins,
     order_gross_weight_kg,
+    ramadan_labor_multiplier,
 )
+from .kpi import peak_surcharge_energy_sar
 from .seed import default_config, demo_dataset
 from .solver import DatasetValidationError, solve_plant_schedule
 from .solver_config import get_tier_time_limit
@@ -91,6 +100,14 @@ class CTPFinancialImpact(BaseModel):
     net_profit_contribution: float
     margin_pct: float
     min_breakeven_unit_price: float
+    # Optional additive fields (safe defaults keep old payloads parseable)
+    floor_price: Optional[float] = None
+    floor_applied: bool = False
+    margin_flag: Optional[str] = None
+    masterbatch_cost: float = 0.0
+    packaging_cost: float = 0.0
+    run_scrap_cost: float = 0.0
+    extra_peak_surcharge_cost: float = 0.0
 
 
 class CTPBumpedOrder(BaseModel):
@@ -134,6 +151,9 @@ class CTPQuoteResult(BaseModel):
     tradeoff_summary_en: str
     tradeoff_summary_ar: str
     candidate_order: ProductionOrder
+    floor_price: Optional[float] = None
+    floor_applied: bool = False
+    margin_flag: Optional[str] = None
 
 
 def _infer_mold_defaults(
@@ -193,11 +213,12 @@ def evaluate_ctp_rush_order(
         unit_price_sar = def_price_sar
         offered_unit_price_cur = round(to_cur(unit_price_sar), 4)
 
-    late_pen_sar = (
-        to_sar(req.late_penalty_per_hr)
-        if req.late_penalty_per_hr is not None
-        else (750.0 if req.is_export else 420.0)
-    )
+    if req.late_penalty_per_hr is not None:
+        late_pen_sar = to_sar(req.late_penalty_per_hr)
+    else:
+        # 5% of order value per hour, clamped to 280-700 SAR/h; the solver applies the export multiplier itself.
+        order_value_sar = float(req.qty_units) * float(unit_price_sar)
+        late_pen_sar = min(700.0, max(280.0, order_value_sar * 0.05))
 
     # Generate a non-colliding rush order ID
     existing_ids = {o.order_id for o in base_ds.orders} | {o.order_id for o in base_cfg.scenarios.rush_orders}
@@ -300,6 +321,9 @@ def evaluate_ctp_rush_order(
             net_profit_contribution=round(gross_rev_cur - est_resin_cost_cur, 2),
             margin_pct=0.0,
             min_breakeven_unit_price=min_be_price,
+            floor_price=min_be_price,
+            floor_applied=False,
+            margin_flag=None,
         )
         return CTPQuoteResult(
             verdict="INFEASIBLE",
@@ -327,9 +351,12 @@ def evaluate_ctp_rush_order(
             risk_score_after=after_result.risk_radar.overall_risk_score if (after_result and after_result.risk_radar) else risk_before,
             solve_time_ms=after_result.solve_time_ms if after_result else 0,
             active_engine=after_result.active_engine if after_result else before_result.active_engine,
-            tradeoff_summary_en=f"CANNOT PROMISE: {reason_en} Replenish {chosen_resin} silo stock or enable non-food regrind override first.",
-            tradeoff_summary_ar=f"تعذر الوعد بالتسليم: مخزون خام {chosen_resin} البكر أو سعة المكابس المتوافقة مع القالب {mold.mold_id} لا يكفي. عزز مخزون الصوامع أو ارفع نسبة الريجريند الصناعي أولاً.",
+            tradeoff_summary_en=f"CANNOT PROMISE: {reason_en} Replenish {chosen_resin} silo stock or enable non-food regrind override first. (Price floor {cur} {min_be_price:.4f}/pc is resin-only.)",
+            tradeoff_summary_ar=f"تعذر الوعد بالتسليم: مخزون خام {chosen_resin} البكر أو سعة المكابس المتوافقة مع القالب {mold.mold_id} لا يكفي. عزز مخزون الصوامع أو ارفع نسبة الريجريند الصناعي أولاً. (سعر التعادل {min_be_price:.4f} {cur}/قطعة يشمل الخام فقط.)",
             candidate_order=candidate_order,
+            floor_price=min_be_price,
+            floor_applied=False,
+            margin_flag=None,
         )
 
     # Scheduled rush job details
@@ -397,10 +424,20 @@ def evaluate_ctp_rush_order(
         max(0.0, after_result.optimized.kpis.changeover_hours - before_result.optimized.kpis.changeover_hours),
         2,
     )
+    ph = cand_cfg.physics
+    labor_mult = ramadan_labor_multiplier(ph) if cand_cfg.ramadan_shift_mode else 1.0
     press_oper_rate_sar = assigned_press.hourly_operating_cost if assigned_press else 200.0
-    extra_changeover_cost_cur = round(to_cur(extra_co_hrs * press_oper_rate_sar), 2)
+    changeover_oper_cur = round(to_cur(extra_co_hrs * press_oper_rate_sar * labor_mult), 2)
 
-    # Total energy + press operating delta minus changeover operating portion to prevent any overlap
+    # Slot energy of the rush job incl. the TOU peak surcharge (identical helper to the KPI evaluator).
+    peak_surcharge_cur = (
+        round(to_cur(peak_surcharge_energy_sar(rush_job.start_min, rush_job.end_min, assigned_press, ph)), 2)
+        if assigned_press is not None
+        else 0.0
+    )
+
+    # Energy + press operating delta already contains the setup/changeover operating hours, so the changeover
+    # portion is carved OUT of the energy line (never added on top) to prevent double counting.
     raw_energy_oper_delta_cur = round(
         max(
             0.0,
@@ -409,10 +446,10 @@ def evaluate_ctp_rush_order(
         ),
         2,
     )
-    extra_electricity_cost_cur = round(
-        max(round(rush_job.energy_cost + rush_job.operating_cost, 2), raw_energy_oper_delta_cur),
-        2,
-    )
+    rush_slot_cur = round(rush_job.energy_cost + rush_job.operating_cost, 2)
+    energy_oper_total_cur = round(max(rush_slot_cur, raw_energy_oper_delta_cur), 2)
+    extra_changeover_cost_cur = round(min(changeover_oper_cur, energy_oper_total_cur), 2)
+    extra_electricity_cost_cur = round(energy_oper_total_cur - extra_changeover_cost_cur, 2)
 
     extra_ot_labor_cur = round(
         max(
@@ -432,17 +469,22 @@ def evaluate_ctp_rush_order(
         2,
     )
 
-    extra_late_pen_cur = round(
-        max(
-            0.0,
-            after_result.financials.optimized.late_delivery_penalties
-            - before_result.financials.optimized.late_delivery_penalties,
-        ),
-        2,
-    )
+    # Displaced-order lateness: late-penalty delta over EXISTING orders only (rush order excluded).
+    after_existing_late = sum(j.late_penalty_cost for j in after_result.optimized.jobs if j.order_id != rush_order_id)
+    before_existing_late = sum(j.late_penalty_cost for j in before_result.optimized.jobs if j.order_id != rush_order_id)
+    extra_late_pen_cur = round(max(0.0, after_existing_late - before_existing_late), 2)
+
+    # Plastics bill-of-material extras not captured by the resin line
+    net_kg = candidate_order.quantity_pcs * candidate_order.part_weight_g / 1000.0
+    masterbatch_cur = round(to_cur(net_kg * masterbatch_cost_sar_per_kg_part(candidate_order.color)), 2)
+    packaging_cur = round(to_cur(net_kg * PACKAGING_SAR_PER_KG_PRODUCT), 2)  # pallet term skipped: count not derivable
+    run_scrap_cur = round(direct_resin_cur * run_scrap_pct(chosen_resin) / 100.0, 2)
 
     total_marginal_cost_cur = round(
         direct_resin_cur
+        + masterbatch_cur
+        + packaging_cur
+        + run_scrap_cur
         + extra_purge_cost_cur
         + extra_changeover_cost_cur
         + extra_electricity_cost_cur
@@ -452,9 +494,25 @@ def evaluate_ctp_rush_order(
         2,
     )
 
+    qty = max(1, candidate_order.quantity_pcs)
+    floor_price = round(total_marginal_cost_cur / qty, 4)
+    floor_applied = offered_unit_price_cur < floor_price
+    quoted_unit_price_cur = floor_price if floor_applied else offered_unit_price_cur
+    if floor_applied:
+        gross_rev_cur = round(quoted_unit_price_cur * qty, 2)
+
     net_profit_cur = round(gross_rev_cur - total_marginal_cost_cur, 2)
     margin_pct = round((net_profit_cur / gross_rev_cur) * 100.0, 1) if gross_rev_cur > 1e-6 else 0.0
-    min_breakeven_unit_price = round(total_marginal_cost_cur / max(1, candidate_order.quantity_pcs), 4)
+    min_breakeven_unit_price = floor_price
+    rounding_tol = 0.00005 * qty + 0.01  # price is rounded to 4 dp
+    thin_pct = thin_margin_threshold_pct(chosen_resin)
+    margin_flag: Optional[str]
+    if net_profit_cur < -rounding_tol:
+        margin_flag = "below_break_even"
+    elif margin_pct < thin_pct:
+        margin_flag = "thin_margin"
+    else:
+        margin_flag = None
 
     risk_after = after_result.risk_radar.overall_risk_score if after_result.risk_radar else risk_before
 
@@ -503,10 +561,24 @@ def evaluate_ctp_rush_order(
             f"(سعر التعادل الأدنى {min_breakeven_unit_price:.3f} {cur}/قطعة • الصافي {net_profit_cur:,.0f} {cur})."
         )
 
+    floor_en = f" Price floor (break-even): {cur} {floor_price:.4f}/pc."
+    floor_ar = f" سعر التعادل: {floor_price:.4f} {cur}/قطعة."
+    if floor_applied:
+        floor_en += f" The offered {cur} {offered_unit_price_cur:.4f}/pc was below the floor and was raised to {cur} {floor_price:.4f}/pc."
+        floor_ar += f" السعر المعروض {offered_unit_price_cur:.4f} {cur}/قطعة أقل من سعر التعادل وتم رفعه إلى {floor_price:.4f} {cur}/قطعة."
+    if margin_flag == "below_break_even":
+        floor_en += " WARNING: below break-even."
+        floor_ar += " تحذير: أقل من سعر التعادل."
+    elif margin_flag == "thin_margin":
+        floor_en += f" Thin margin (below {thin_pct:.0f}%)."
+        floor_ar += f" هامش ضعيف (أقل من {thin_pct:.0f}%)."
+    summary_en += floor_en
+    summary_ar += floor_ar
+
     fin_impact = CTPFinancialImpact(
         currency=cur,
         gross_revenue=gross_rev_cur,
-        offered_unit_price=offered_unit_price_cur,
+        offered_unit_price=quoted_unit_price_cur,
         direct_resin_cost=direct_resin_cur,
         extra_purge_scrap_kg=extra_purge_kg,
         extra_purge_cost=extra_purge_cost_cur,
@@ -520,6 +592,13 @@ def evaluate_ctp_rush_order(
         net_profit_contribution=net_profit_cur,
         margin_pct=margin_pct,
         min_breakeven_unit_price=min_breakeven_unit_price,
+        floor_price=floor_price,
+        floor_applied=floor_applied,
+        margin_flag=margin_flag,
+        masterbatch_cost=masterbatch_cur,
+        packaging_cost=packaging_cur,
+        run_scrap_cost=run_scrap_cur,
+        extra_peak_surcharge_cost=peak_surcharge_cur,
     )
 
     return CTPQuoteResult(
@@ -551,4 +630,7 @@ def evaluate_ctp_rush_order(
         tradeoff_summary_en=summary_en,
         tradeoff_summary_ar=summary_ar,
         candidate_order=candidate_order,
+        floor_price=floor_price,
+        floor_applied=floor_applied,
+        margin_flag=margin_flag,
     )

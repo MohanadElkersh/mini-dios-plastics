@@ -56,9 +56,14 @@ from core.ontology import (
     ValidationReport,
     compatible_active_presses,
     is_incompatible_resin_switch,
+    late_penalty_cents_per_min,
+    safety_buffer_penalty_cents_per_min,
+    setup_downtime_cents_per_min,
+    unscheduled_penalty_cents,
     order_duration_mins,
     order_gross_weight_kg,
     order_shots,
+    pm_display_press_id,
     ramadan_labor_multiplier,
     transition_penalty,
     validate_plant_data,
@@ -84,6 +89,76 @@ from core.uem_compiler import compile_and_solve_uem
 from core.uem_verify import verify_uem_solution
 from core.verify import verify_hard_constraints
 from core.workforce_solver import shift_layout, solve_workforce, worker_unavailable_label
+
+
+# --------------------------------------------------------------------------------------------
+# Plastics physics & costing constants (press clamp tonnage, masterbatch, packaging, run scrap)
+# --------------------------------------------------------------------------------------------
+CLAMP_SAFETY_FACTOR = 1.15
+T_PER_BAR_CM2 = 0.0010197  # metric tons of clamp force per (bar x cm2) of projected area
+CAVITY_PRESSURE_BAR: dict[str, int] = {
+    "POLYOLEFIN_GENERAL": 300,
+    "POLYOLEFIN_CRATE_GRID": 225,
+    "POLYOLEFIN_DEEP_DRAW": 450,
+    "CLOSURE": 400,
+    "THIN_WALL": 500,
+    "PET_PREFORM": 600,
+    "PS_ABS": 350,
+    "PC_PA": 450,
+}
+PREFORM_MIN_T_PER_CAVITY = 7.0
+
+# Masterbatch let-down (fraction of part weight) and price (SAR/kg)
+MASTERBATCH_LETDOWN_PCT: dict[str, float] = {"Natural": 0.0, "White": 3.0, "Black": 2.0}
+MASTERBATCH_LETDOWN_PCT_DEFAULT_COLOR = 2.0
+MASTERBATCH_PRICE_SAR_PER_KG: dict[str, float] = {"Black": 8.0, "White": 12.0}
+MASTERBATCH_PRICE_SAR_PER_KG_DEFAULT_COLOR = 12.0
+PACKAGING_SAR_PER_KG_PRODUCT = 0.25
+EXPORT_PALLET_SAR = 35.0
+RUN_SCRAP_PCT_PACKAGING = 1.5
+RUN_SCRAP_PCT_TECHNICAL = 3.0
+
+
+def required_clamp_tons(
+    area_cm2_per_cavity: float,
+    cavities: int,
+    mold_class: str,
+    sf: float = CLAMP_SAFETY_FACTOR,
+) -> float:
+    """Required press clamp force (metric t) = projected area x cavities x cavity pressure x 0.0010197 x safety.
+
+    PET preform molds use a floor of `PREFORM_MIN_T_PER_CAVITY` per cavity.
+    """
+    bar = CAVITY_PRESSURE_BAR[mold_class]
+    tons = float(area_cm2_per_cavity) * int(cavities) * bar * T_PER_BAR_CM2 * sf
+    if mold_class == "PET_PREFORM":
+        tons = max(tons, PREFORM_MIN_T_PER_CAVITY * int(cavities))
+    return tons
+
+
+TECHNICAL_RESINS: frozenset[str] = frozenset({"ABS", "PVC"})
+THIN_MARGIN_PCT_PACKAGING = 12.0
+THIN_MARGIN_PCT_TECHNICAL = 20.0
+
+
+def is_technical_part(resin_code: str) -> bool:
+    """Engineering resins (ABS/PVC) are priced as technical parts; commodity polyolefins/PET as packaging."""
+    return resin_code in TECHNICAL_RESINS
+
+
+def run_scrap_pct(resin_code: str) -> float:
+    return RUN_SCRAP_PCT_TECHNICAL if is_technical_part(resin_code) else RUN_SCRAP_PCT_PACKAGING
+
+
+def thin_margin_threshold_pct(resin_code: str) -> float:
+    return THIN_MARGIN_PCT_TECHNICAL if is_technical_part(resin_code) else THIN_MARGIN_PCT_PACKAGING
+
+
+def masterbatch_cost_sar_per_kg_part(color: str) -> float:
+    """Masterbatch SAR per kg of finished part for a colour (let-down % x price)."""
+    letdown = MASTERBATCH_LETDOWN_PCT.get(color, MASTERBATCH_LETDOWN_PCT_DEFAULT_COLOR) / 100.0
+    price = MASTERBATCH_PRICE_SAR_PER_KG.get(color, MASTERBATCH_PRICE_SAR_PER_KG_DEFAULT_COLOR)
+    return letdown * price
 
 
 # --------------------------------------------------------------------------------------------
@@ -888,19 +963,18 @@ def compile_plastics_to_uem_graph(
 
         due_min = int(round(o.due_hr * 60))
         early_ref_min = max(0, due_min - 420) if (o.is_export and config.w_otif >= 50) else due_min
-        export_mult = 1.5 if o.is_export else 1.0
-        pen_per_min_cents = max(1, int(round((o.late_penalty_per_hr * export_mult / 60.0) * 100)))
+        pen_per_min_cents = late_penalty_cents_per_min(o, ph)
 
         safety_buf_mins = 390 if (o.is_export and config.w_otif >= 50) else 0
         safety_buf_pen = (
-            max(1, int(round((o.late_penalty_per_hr * 0.35 / 60.0) * 100)))
+            safety_buffer_penalty_cents_per_min(o, ph)
             if safety_buf_mins > 0
             else 0
         )
 
         is_scarce = o.resin_code in scarce_resins
         drop_pen = (
-            int(round(48.0 * o.late_penalty_per_hr * export_mult * 100 * 4))
+            unscheduled_penalty_cents(o, ph, config.physics.horizon_hrs)
             if is_scarce
             else 0
         )
@@ -993,7 +1067,7 @@ def compile_plastics_to_uem_graph(
     transitions = TransitionMatrix(
         entries=trans_entries,
         max_possible_setup_mins=max_possible_setup,
-        setup_downtime_cost_cents_per_min=int(round((250.0 / 60.0) * 100)),
+        setup_downtime_cost_cents_per_min=setup_downtime_cents_per_min(ph),
         setup_blackout_windows=setup_blackouts,
     )
 
@@ -1242,7 +1316,7 @@ def _uem_solution_to_schedule_plan(
                 ScheduledMoldPm(
                     mold_id=mold.mold_id,
                     mold_name=mold.name,
-                    machine_id=mold.compatible_machines[0] if mold.compatible_machines else eff_ds.presses[0].machine_id,
+                    machine_id=pm_display_press_id(mold, {p.machine_id: p for p in eff_ds.presses}, eff_ds.presses),
                     start_min=mw.start_min,
                     end_min=mw.end_min,
                     duration_hrs=round(mw.duration_mins / 60.0, 2),
