@@ -37,7 +37,9 @@ CLIENT_SUBFOLDER_NAME = "Client Proposals & Emails"
 TECH_SUBFOLDER_NAME = "Technical Specs (For Engineers & IT)"
 GOOGLE_DOC_MIME = "application/vnd.google-apps.document"
 GOOGLE_FOLDER_MIME = "application/vnd.google-apps.folder"
-SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+# Full Drive scope: the master docs were originally created by the Antigravity `gdrive` CLI
+# (a different OAuth client), so the narrower `drive.file` scope cannot see them (404).
+SCOPES = ["https://www.googleapis.com/auth/drive"]
 
 MASTER_DOCS: list[dict[str, str]] = [
     {
@@ -188,7 +190,12 @@ class GoogleApiDriveBackend:
         token_path = project_root / "token.json"
         creds = None
         if token_path.exists():
-            creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+            # Load WITHOUT passing SCOPES: passing them makes google-auth report the requested
+            # scopes instead of the ones the saved token was actually granted.
+            creds = Credentials.from_authorized_user_file(str(token_path))
+            if not creds.has_scopes(SCOPES):
+                # Saved token was granted a narrower scope; force a fresh consent flow.
+                creds = None
         if not creds or not creds.valid:
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
