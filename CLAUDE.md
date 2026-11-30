@@ -31,20 +31,27 @@ App root: `mini-dios-workforce/` (backend = FastAPI + OR-Tools, frontend = Next.
 - Update both tracks and run `scripts/sync_docs_to_drive.py` only when documentation sync is requested or a feature milestone finishes. Never sync secrets.
 - Keep final summaries concise: modified files, test/build results, key metrics.
 
-## 7. 5-Agent Engineering Team (Routing Playbook)
+## 7. 6-Agent Engineering Team (Routing Playbook)
 Agents live in `.claude/agents/`. Invoke with `@<name>` or "Use the <name> agent to …".
 
 | Agent | Model / Tools | Role | Trigger |
 |---|---|---|---|
 | `@tech-lead-architect` | sonnet · read-only | File-by-file plan, one owner per file; guards core isolation, API contracts, parity, Render 512 MB / 0.1 CPU | Any change touching 2+ files, an API field/endpoint, solver config, or both backend and frontend |
 | `@industrial-engineer` | opus · read-only | Plastics/shop-floor realism review (`path:line`, ranges with units, EN/AR wording) | `adapters/plastics.py`, CP-SAT constraints/objective weights, seed/snapshots, CTP pricing, shift/Ramadan calendars, PM, Risk Radar, KPIs, WhatsApp dispatch, new shop-floor features |
+| `@operations-engineer` | sonnet · read-only | End-to-end operator flow, Theory of Constraints, failure recovery (FMEA), human-in-the-loop friction, KPI/incentive alignment, Delete → Simplify → Accelerate → Automate | Before adding or changing a user workflow, onboarding/CSV import, pilot workspace feature, alert, Copilot/Risk Radar action, Gantt interaction, WhatsApp dispatch, PDF brief or export; pre-pilot operational readiness audits |
 | `@backend-solver-engineer` | sonnet · edit/write/bash | Builds in `mini-dios-workforce/backend/` (FastAPI, Neon, CP-SAT, adapter, tests) | Backend files assigned by the plan |
 | `@frontend-ui-engineer` | sonnet · edit/write/bash | Builds in `mini-dios-workforce/frontend/` (React/Next.js, inline SVG, i18n, proxy allowlist) | Frontend files assigned by the plan |
 | `@qa-security-engineer` | sonnet · read + bash | Targeted `pytest`, `npm.cmd run build`, silent-failure hunt, auth/SSRF/lockout/staging checks, Playwright when available | After every build step and before every commit |
 
-**Order:** Plan (`tech-lead-architect` + `industrial-engineer` when plastics realism is involved) → Build (`backend-solver-engineer` / `frontend-ui-engineer`, in parallel only when their files don't overlap) → Verify (`qa-security-engineer`). A FAIL verdict goes back to the owning builder; re-verify before commit. Single-file, non-domain fixes may skip Plan.
+**Reviewer lanes (no overlap)**
+- `industrial-engineer`: is the plastics physics and solver math right (tonnage, purge scrap, cycle times, constraint/objective weights)?
+- `operations-engineer`: can a real plant team run it every day on a bad shift (journey flow, handoffs, recovery paths, decision latency, alert fatigue, adoption)?
+- `tech-lead-architect`: which files change, who owns them, and does it fit contracts, parity and Render limits? It turns the other two reviews into the plan.
+- A reviewer that spots an issue in another lane names it in one line and hands it to that owner.
+
+**Order:** Plan (`tech-lead-architect`, + `industrial-engineer` when plastics realism is involved, + `operations-engineer` when a user workflow, alert, dispatch/export output or pilot feature is involved) → Build (`backend-solver-engineer` / `frontend-ui-engineer`, in parallel only when their files don't overlap) → Verify (`qa-security-engineer`). Domain reviews run first or in parallel and feed the tech lead's plan. A FAIL verdict goes back to the owning builder; re-verify before commit. Single-file, non-domain fixes may skip Plan. Before a pilot goes live, run `operations-engineer` as a full operational readiness audit of the end-to-end journey.
 
 **Guardrails**
 - One owner per file per task, set in the plan. Builders edit only files assigned to them; backend never edits `frontend/`, frontend never edits `backend/`. Neither touches `.claude/`, `CLAUDE.md`, `docs/`, `scripts/demo_video/`, `exports/` or `probe5.py` unless the plan names them.
-- Reviewers (`tech-lead-architect`, `industrial-engineer`, `qa-security-engineer`) never edit source; QA uses Bash only for tests, builds and read-only git. Their output is advice; sections 1–5 still govern implementation.
+- Reviewers (`tech-lead-architect`, `industrial-engineer`, `operations-engineer`, `qa-security-engineer`) never edit source and never own a file in a plan; QA uses Bash only for tests, builds and read-only git. Their output is advice; sections 1–5 still govern implementation.
 - No agent reads or prints secrets (section 3). No agent commits or pushes; the user approves commits.
