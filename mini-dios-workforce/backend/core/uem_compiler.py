@@ -306,28 +306,6 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
                     <= env.secondary_cap_units_10
                 )
 
-        elif env.kind == "time_window_tariff" and env.window is not None:
-            ps = env.window.start_min
-            pe = env.window.end_min
-            win_len = max(60, pe - ps)
-            for i, act in enumerate(activities):
-                if pe <= start_lbs[i] or ps >= horizon_mins:
-                    continue
-                surcharge = env.activity_surcharge_cents_per_min.get(
-                    act.activity_id, env.surcharge_cents_per_min
-                )
-                if surcharge <= 0:
-                    continue
-                ps_const = model.NewConstant(ps)
-                pe_const = model.NewConstant(pe)
-                mx_s = model.NewIntVar(ps, horizon_mins, f"tws_{env.envelope_id}_{i}")
-                mn_e = model.NewIntVar(0, pe, f"twe_{env.envelope_id}_{i}")
-                model.AddMaxEquality(mx_s, [start_vars[i], ps_const])
-                model.AddMinEquality(mn_e, [end_vars[i], pe_const])
-                ov = model.NewIntVar(0, win_len, f"two_{env.envelope_id}_{i}")
-                model.Add(ov >= mn_e - mx_s)
-                tariff_overlap_terms.append(surcharge * ov)
-
         elif env.kind == "shift_capacity_cap" and env.window is not None:
             ws = env.window.start_min
             we = env.window.end_min
@@ -426,6 +404,35 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
         if act.optional and act.unscheduled_penalty_cents > 0:
             unscheduled_terms.append(act.unscheduled_penalty_cents * (1 - scheduled[i]))
     timeliness_expr = sum(timeliness_terms) + sum(unscheduled_terms)
+
+    # Primitive 4 (time-windowed tariff envelopes): emitted activity-outer / window-inner, right after
+    # the timeliness terms, so the CP-SAT model is built in the same variable/constraint order as the
+    # legacy engine. The two formulations are mathematically identical (same optimum); matching the
+    # emission order also gives both engines the same search trajectory under a bounded time budget.
+    tariff_envs = [
+        env
+        for env in graph.cumulative_envelopes
+        if env.kind == "time_window_tariff" and env.window is not None
+    ]
+    for i, act in enumerate(activities):
+        for env in tariff_envs:
+            ps = env.window.start_min
+            pe = env.window.end_min
+            if pe <= start_lbs[i] or ps >= horizon_mins:
+                continue
+            surcharge = env.activity_surcharge_cents_per_min.get(act.activity_id, env.surcharge_cents_per_min)
+            if surcharge <= 0:
+                continue
+            win_len = max(60, pe - ps)
+            ps_const = model.NewConstant(ps)
+            pe_const = model.NewConstant(pe)
+            mx_s = model.NewIntVar(ps, horizon_mins, f"tws_{env.envelope_id}_{i}")
+            mn_e = model.NewIntVar(0, pe, f"twe_{env.envelope_id}_{i}")
+            model.AddMaxEquality(mx_s, [start_vars[i], ps_const])
+            model.AddMinEquality(mn_e, [end_vars[i], pe_const])
+            ov = model.NewIntVar(0, win_len, f"two_{env.envelope_id}_{i}")
+            model.Add(ov >= mn_e - mx_s)
+            tariff_overlap_terms.append(surcharge * ov)
 
     oper_terms = []
     for i, act in enumerate(activities):

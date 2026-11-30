@@ -202,3 +202,69 @@ def test_copilot_risk_radar_mitigations_return_unified_bundle_and_drop_risks(cli
     assert exp_bundle["risk_radar"]["overall_risk_score"] <= 35
     assert exp_bundle["risk_radar"]["overall_risk_score"] < wf_bundle["risk_radar"]["overall_risk_score"]
 
+
+
+_SHOCK_PRESETS = [
+    (
+        "Press P-350T breaks down 8h on Tuesday",
+        "en",
+        lambda c: any(
+            b["machine_id"] == "P-350T" and b["duration_hrs"] == 8 and b["start_hr"] == 48
+            for b in c["scenarios"]["machine_breakdowns"]
+        ),
+    ),
+    (
+        "عطل ماكينة P-350T لمدة 8 ساعات يوم الثلاثاء",
+        "ar",
+        lambda c: any(
+            b["machine_id"] == "P-350T" and b["duration_hrs"] == 8 and b["start_hr"] == 48
+            for b in c["scenarios"]["machine_breakdowns"]
+        ),
+    ),
+    (
+        "PP resin supply cut 30% with 15% price spike",
+        "en",
+        lambda c: any(
+            r["resin_code"] == "PP"
+            and r["available_pct_reduction"] == 30
+            and r["virgin_price_spike_pct"] == 15
+            for r in c["scenarios"]["resin_shortages"]
+        ),
+    ),
+    (
+        "نقص خامة PP بنسبة 30% مع ارتفاع السعر 15%",
+        "ar",
+        lambda c: any(
+            r["resin_code"] == "PP"
+            and r["available_pct_reduction"] == 30
+            and r["virgin_price_spike_pct"] == 15
+            for r in c["scenarios"]["resin_shortages"]
+        ),
+    ),
+    ("Enable Ramadan shift mode", "en", lambda c: c["ramadan_shift_mode"] is True),
+    ("فعّل ورديات رمضان", "ar", lambda c: c["ramadan_shift_mode"] is True),
+    (
+        "Raise peak tariff by 25%",
+        "en",
+        lambda c: c["physics"]["peak_tariff_multiplier"] == 1.75 and c["avoid_peak_tariff_hrs"] is True,
+    ),
+    (
+        "ارفع تعريفة الذروة 25%",
+        "ar",
+        lambda c: c["physics"]["peak_tariff_multiplier"] == 1.75 and c["avoid_peak_tariff_hrs"] is True,
+    ),
+]
+
+
+@pytest.mark.parametrize("prompt,lang,check", _SHOCK_PRESETS)
+def test_copilot_offline_shop_floor_shock_presets(client: TestClient, monkeypatch, prompt, lang, check):
+    monkeypatch.setenv("OFFLINE_MODE", "true")
+    resp = client.post(
+        "/api/copilot/ask",
+        json={"prompt": prompt, "config": SolverConfig().model_dump(mode="json"), "language": lang},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["action"] == "simulate_plant_scenario"
+    assert check(data["config"]), data["config"]["scenarios"]
+    assert data["result"]["audit"]["all_hard_constraints_passed"] is True

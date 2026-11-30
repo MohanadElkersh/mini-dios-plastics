@@ -27,6 +27,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import { MoneyFirstSummaryStrip } from "@/components/MoneyFirstSummaryStrip";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -79,6 +80,8 @@ export function ScopeView() {
 
   return (
     <div className="space-y-6">
+      <MoneyFirstSummaryStrip />
+
       {/* Reset Feedback Notification */}
       {resetFeedback && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 shadow-lg shadow-emerald-950/20">

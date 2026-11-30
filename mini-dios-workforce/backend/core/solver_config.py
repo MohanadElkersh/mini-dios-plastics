@@ -174,18 +174,38 @@ def describe_reproducibility(solver: Any, status_str: str) -> dict[str, Any]:
     """Report whether a solve stopped on a hardware-independent criterion.
 
     A result is reproducible on any CPU when CP-SAT proved its status (OPTIMAL / INFEASIBLE) or
-    exhausted its deterministic work budget. If the wall-clock cap stopped it first (slow hardware),
-    a faster machine could return a different schedule.
+    exhausted its deterministic work budget. If the wall-clock cap stopped it first (slow or busy
+    hardware), a faster machine could return a different schedule, so it is NOT reproducible.
+
+    CP-SAT's reported deterministic time can exceed `max_deterministic_time` even when the wall-clock
+    cap is what ended the search (multi-worker accounting overshoots), so the wall-clock check wins:
+    a solve whose wall time reached the cap is never marked reproducible unless its status is proven.
     """
     try:
         det_used = float(solver.ResponseProto().deterministic_time)
     except Exception:
         det_used = 0.0
+    try:
+        wall_used = float(solver.WallTime())
+    except Exception:
+        wall_used = 0.0
     det_limit = float(getattr(solver.parameters, "max_deterministic_time", 0.0) or 0.0)
+    wall_limit = float(getattr(solver.parameters, "max_time_in_seconds", 0.0) or 0.0)
     det_enabled = 0.0 < det_limit < 1e9
     proved = status_str in ("OPTIMAL", "INFEASIBLE")
-    budget_reached = det_enabled and det_used >= det_limit * 0.98
+    wall_clock_hit = 0.0 < wall_limit < 1e9 and wall_used >= wall_limit * 0.98
+    budget_reached = det_enabled and det_used >= det_limit * 0.98 and not wall_clock_hit
+    if proved:
+        stopped_by = "proof"
+    elif wall_clock_hit:
+        stopped_by = "wall_clock"
+    elif budget_reached:
+        stopped_by = "deterministic_budget"
+    else:
+        stopped_by = "other"
     return {
         "deterministic_time_used": round(det_used, 4),
+        "wall_time_used_s": round(wall_used, 3),
+        "stopped_by": stopped_by,
         "reproducible": bool(proved or budget_reached),
     }

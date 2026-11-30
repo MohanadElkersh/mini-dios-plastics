@@ -10,6 +10,8 @@ import {
   Maximize2,
   Minimize2,
   Recycle,
+  Droplet,
+  Wrench,
 } from "lucide-react";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
 import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
@@ -37,7 +39,7 @@ const PLASTIC_BLOCK_STYLE: Record<PlasticColor, { bg: string; text: string; bord
 };
 
 export function ProductionGanttView() {
-  const { lang, config, result } = useApp();
+  const { lang, config, result, dataset } = useApp();
   const t = COPY[lang];
   const days = DAY_NAMES_I18N[lang];
   const [planMode, setPlanMode] = useState<"optimized" | "baseline">("optimized");
@@ -46,6 +48,33 @@ export function ProductionGanttView() {
   const [selectedBlock, setSelectedBlock] = useState<GanttBlock | null>(null);
 
   const activeBlock = hovered ?? selectedBlock;
+
+  const moldNeeds = (moldId?: string | null): number | null => {
+    if (!moldId) return null;
+    const m = dataset?.molds?.find((x) => x.mold_id === moldId);
+    return typeof m?.required_tonnage === "number" ? m.required_tonnage : null;
+  };
+  const pressTonnage = (machineId: string): number | null => {
+    const ps = result?.optimized.press_summaries.find((p) => p.machine_id === machineId);
+    return typeof ps?.tonnage === "number" ? ps.tonnage : null;
+  };
+  const changeoverKind = (b: GanttBlock): "mold" | "purge" | null => {
+    if (b.block_type !== "changeover") return null;
+    const tt = b.transition_type ?? "";
+    if (tt.startsWith("mold_swap") || tt.startsWith("initial_setup")) return "mold";
+    if (tt === "polyolefin_resin_purge" || b.purge_scrap_kg > 0) return "purge";
+    return null;
+  };
+  const pressDelta = (machineId: string) => {
+    if (!result) return null;
+    const o = result.optimized.press_summaries.find((p) => p.machine_id === machineId);
+    const b = result.baseline.press_summaries.find((p) => p.machine_id === machineId);
+    if (!o || !b) return null;
+    return {
+      hrs: b.changeover_hrs - o.changeover_hrs,
+      kg: b.purge_scrap_kg - o.purge_scrap_kg,
+    };
+  };
 
   const plan = result ? (planMode === "optimized" ? result.optimized : result.baseline) : null;
   const baseHorizonMins = (config.physics?.horizon_hrs ?? 168) * 60;
@@ -158,6 +187,20 @@ export function ProductionGanttView() {
             <span className="hatch-pm h-3 w-4 rounded-sm border border-purple-400" />
             <span>Mold PM Block</span>
           </span>
+          <span
+            data-testid="gantt-legend-mold-change"
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-slate-900/70 px-2 py-1 text-amber-200"
+          >
+            <Wrench className="h-3 w-3" />
+            <span>{t.ganttMoldChange}</span>
+          </span>
+          <span
+            data-testid="gantt-legend-color-purge"
+            className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-slate-900/70 px-2 py-1 text-rose-200"
+          >
+            <Droplet className="h-3 w-3" />
+            <span>{t.ganttColorPurge}</span>
+          </span>
           {config.avoid_peak_tariff_hrs && (
             <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-amber-200">
               <span className="band-peak-tariff h-3 w-4 rounded-sm" />
@@ -225,6 +268,24 @@ export function ProductionGanttView() {
                       <div className="mt-0.5 truncate text-[10px] text-slate-400">
                         {ps.tonnage}T • {ps.jobs_count} jobs • {ps.purge_scrap_kg.toFixed(0)}kg scrap
                       </div>
+                      {(() => {
+                        const d = planMode === "optimized" ? pressDelta(ps.machine_id) : null;
+                        if (!d) return null;
+                        const saving = d.hrs > 0.05 || d.kg > 0.5;
+                        const fmt = (v: number) => (v > 0 ? "\u2212" : v < 0 ? "+" : "") + Math.abs(v).toFixed(1);
+                        return (
+                          <div
+                            dir="ltr"
+                            data-testid={`gantt-delta-${ps.machine_id}`}
+                            title={`${t.ganttChangeoverSaved} / ${t.ganttScrapSaved} ${t.ganttVsFifo}`}
+                            className={`mt-1 truncate rounded px-1 py-0.5 text-[9px] font-semibold ${
+                              saving ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"
+                            }`}
+                          >
+                            {fmt(d.hrs)} h · {fmt(d.kg)} kg {t.ganttVsFifo}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Timeline Track */}
@@ -293,6 +354,11 @@ export function ProductionGanttView() {
                                 isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                               }`}
                             >
+                              <span
+                                data-testid={`gantt-swatch-${b.block_id}`}
+                                className="me-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-slate-900/40"
+                                style={{ backgroundColor: st.swatch }}
+                              />
                               <span className="truncate">
                                 {b.order_id} • {b.mold_id}
                               </span>
@@ -300,6 +366,9 @@ export function ProductionGanttView() {
                           );
                         }
 
+                        const coKind = changeoverKind(b);
+                        const coMins = Math.round(b.end_min - b.start_min);
+                        const showLabel = widthPct > 7;
                         const hatchCls =
                           b.block_type === "changeover"
                             ? "hatch-changeover border-amber-400/80 text-amber-100 z-10"
@@ -320,7 +389,27 @@ export function ProductionGanttView() {
                               isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                             }`}
                           >
-                            {widthPct > 3 && <span className="truncate px-1">{b.block_type.toUpperCase()}</span>}
+                            {coKind === "mold" ? (
+                              <span className="inline-flex items-center gap-1 truncate px-1 text-amber-50">
+                                <Wrench className="h-3 w-3 shrink-0" />
+                                {showLabel && (
+                                  <span className="truncate">
+                                    {t.ganttMoldChange} · {coMins} {t.ganttMins}
+                                  </span>
+                                )}
+                              </span>
+                            ) : coKind === "purge" ? (
+                              <span className="inline-flex items-center gap-1 truncate px-1 text-rose-50">
+                                <Droplet className="h-3 w-3 shrink-0" />
+                                {showLabel && (
+                                  <span className="truncate">
+                                    {t.ganttColorPurge} · {b.purge_scrap_kg} kg
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              widthPct > 3 && <span className="truncate px-1">{b.block_type.toUpperCase()}</span>
+                            )}
                           </button>
                         );
                       })}
@@ -408,6 +497,35 @@ export function ProductionGanttView() {
                     {activeBlock.resin_code} • {activeBlock.color ? COLOR_LABELS[lang][activeBlock.color] : ""}
                   </span>
                 )}
+                {activeBlock.block_type === "production" && activeBlock.color && (
+                  <span
+                    data-testid="gantt-masterbatch-chip"
+                    className="inline-flex items-center gap-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full border border-slate-500"
+                      style={{ backgroundColor: PLASTIC_BLOCK_STYLE[activeBlock.color].swatch }}
+                    />
+                    {t.ganttMasterbatch}: {COLOR_LABELS[lang][activeBlock.color]}
+                  </span>
+                )}
+                {(() => {
+                  if (activeBlock.block_type !== "production") return null;
+                  const m = moldNeeds(activeBlock.mold_id);
+                  const p = pressTonnage(activeBlock.machine_id);
+                  if (m == null || p == null) return null;
+                  const ok = p >= m;
+                  return (
+                    <span
+                      data-testid="gantt-tonnage-badge"
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                        ok ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
+                      }`}
+                    >
+                      {t.ganttClampOk.replace("{p}", String(p)).replace("{m}", String(m))} {ok ? "\u2713" : "\u2717"}
+                    </span>
+                  );
+                })()}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div dir="ltr" className="font-mono text-[11px] text-slate-300">

@@ -381,3 +381,30 @@ def test_snapshot_is_never_served_for_changed_inputs_or_disabled(monkeypatch):
 
     monkeypatch.setenv("DEFAULT_FACTORY_SNAPSHOT", "false")
     assert serve_default_snapshot(ds, cfg, "legacy_cpsat_v1") is None
+
+
+def test_reproducible_flag_is_false_when_wall_clock_cut_the_search_first():
+    """A solve stopped by the wall clock before its deterministic budget is NOT hardware-independent,
+    even when CP-SAT's multi-worker deterministic-time accounting overshoots the budget."""
+    from types import SimpleNamespace
+
+    from core.solver_config import describe_reproducibility
+
+    def fake(det_used: float, wall_used: float) -> SimpleNamespace:
+        return SimpleNamespace(
+            parameters=SimpleNamespace(max_deterministic_time=2.0, max_time_in_seconds=5.0),
+            ResponseProto=lambda: SimpleNamespace(deterministic_time=det_used),
+            WallTime=lambda: wall_used,
+        )
+
+    wall_cut = describe_reproducibility(fake(2.39, 5.01), "FEASIBLE")
+    assert wall_cut["reproducible"] is False
+    assert wall_cut["stopped_by"] == "wall_clock"
+
+    budget_done = describe_reproducibility(fake(2.01, 3.2), "FEASIBLE")
+    assert budget_done["reproducible"] is True
+    assert budget_done["stopped_by"] == "deterministic_budget"
+
+    proven = describe_reproducibility(fake(2.39, 5.01), "OPTIMAL")
+    assert proven["reproducible"] is True
+    assert proven["stopped_by"] == "proof"

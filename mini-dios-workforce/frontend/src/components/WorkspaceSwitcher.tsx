@@ -190,7 +190,7 @@ export function WorkspaceSwitcher() {
                               setNameInput(ws.name);
                               setMode({ kind: "rename", id: ws.workspace_id });
                             }}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-cyan-300 disabled:opacity-50"
+                            className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-cyan-300 disabled:opacity-50"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -203,7 +203,7 @@ export function WorkspaceSwitcher() {
                               setErr(null);
                               setMode({ kind: "delete", id: ws.workspace_id });
                             }}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-rose-300 disabled:opacity-50"
+                            className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-rose-300 disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -309,7 +309,7 @@ export function WorkspaceSwitcher() {
         aria-expanded={open}
         aria-label={t.wsSwitcherAria}
         onClick={() => (open ? closePanel() : openPanel())}
-        className="inline-flex min-h-[44px] max-w-[11rem] shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:min-h-0"
+        className="inline-flex min-h-[44px] max-w-[9rem] shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:min-h-0"
       >
         {loading ? (
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" />
@@ -355,7 +355,7 @@ function NameForm(props: {
         type="submit"
         aria-label={t.wsSaveBtn}
         disabled={props.disabled || !props.value.trim()}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+        className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
       >
         <Check className="h-4 w-4" />
       </button>
@@ -363,7 +363,7 @@ function NameForm(props: {
         type="button"
         aria-label={t.wsCancel}
         onClick={props.onCancel}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+        className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
       >
         <X className="h-4 w-4" />
       </button>

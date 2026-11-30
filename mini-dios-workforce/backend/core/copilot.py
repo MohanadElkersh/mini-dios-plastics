@@ -49,6 +49,7 @@ from .financials import compute_financial_report
 from .neon_services import call_neon_ai_gateway_narration, load_neon_env
 from .risk_radar import compute_risk_radar
 from .solver import SolverBusyError, get_effective_engine, solve_plant_schedule
+from .solver_config import get_tier_time_limit
 from .workforce_solver import parse_day, solve_workforce, solve_workforce_with_callouts
 
 # Load root .env.local / .env and backend/.env if present
@@ -322,9 +323,23 @@ def _build_copilot_result(
 _INTERACTIVE_BASELINE_CACHE: dict[str, SolveResult] = {}
 
 
-def _solve_interactive(dataset: PlantDataset, config: SolverConfig, use_cache: bool = False) -> tuple[SolveResult, int]:
-    """Run CP-SAT with interactive wall-clock cap (<= 2.0s) for snappy Copilot responses."""
-    capped = config.model_copy(update={"max_solve_seconds": min(config.max_solve_seconds, 2.0)})
+def _solve_interactive(
+    dataset: PlantDataset,
+    config: SolverConfig,
+    use_cache: bool = False,
+    live_solves_in_turn: int = 1,
+) -> tuple[SolveResult, int]:
+    """Run CP-SAT for a Copilot turn on the shared `fast` solver tier.
+
+    One Copilot turn gets one fast-tier budget (`SOLVER_FAST_TIME_LIMIT_SECONDS`, default 5.0 s from
+    `solver_config`), split evenly across the live CP-SAT solves that turn needs, so a reply stays
+    interactive while a single mitigation re-solve gets the full fast tier. The previous private 2.0 s
+    literal bypassed the shared tiers and left export cut-off buffer re-solves unconverged once press
+    clamping-tonnage filtering put several export jobs on the same press.
+    """
+    turn_budget_s = get_tier_time_limit("fast")
+    per_solve_s = turn_budget_s / max(1, int(live_solves_in_turn))
+    capped = config.model_copy(update={"max_solve_seconds": min(config.max_solve_seconds, per_solve_s)})
     cache_key = ""
     if use_cache:
         import hashlib
@@ -438,6 +453,13 @@ def _merge_scenario_args(
         next_cfg.scenarios.allow_regrind_override_pct = max(
             0.0, min(40.0, float(args["allow_regrind_override_pct"]))
         )
+    if args.get("peak_tariff_increase_pct") is not None:
+        inc_pct = max(0.0, min(400.0, float(args["peak_tariff_increase_pct"])))
+        cur_mult = float(next_cfg.physics.peak_tariff_multiplier)
+        next_cfg.physics.peak_tariff_multiplier = round(
+            max(1.0, min(5.0, cur_mult * (1.0 + inc_pct / 100.0))), 4
+        )
+        next_cfg.avoid_peak_tariff_hrs = True
     if args.get("avoid_peak_tariff_hrs") is not None:
         next_cfg.avoid_peak_tariff_hrs = bool(args["avoid_peak_tariff_hrs"])
     if args.get("ramadan_shift_mode") is not None:
@@ -669,7 +691,9 @@ def execute_simulate_plant_scenario(
         new_res = current_result
         solve_ms = 0
     else:
-        new_res, solve_ms = _solve_interactive(next_ds, next_cfg)
+        new_res, solve_ms = _solve_interactive(
+            next_ds, next_cfg, live_solves_in_turn=1 if current_result is not None else 2
+        )
 
     wf_t0 = time.perf_counter()
     auto_staff = bool(args.get("auto_staff_workforce_gaps"))
@@ -745,7 +769,7 @@ def execute_simulate_plant_scenario(
 
     cur_res = current_result
     if cur_res is None:
-        cur_res, cur_ms = _solve_interactive(dataset, current_config, use_cache=True)
+        cur_res, cur_ms = _solve_interactive(dataset, current_config, use_cache=True, live_solves_in_turn=2)
         solve_ms += cur_ms
 
     ok = new_res.optimized.kpis
@@ -1028,8 +1052,8 @@ def execute_compare_two_strategies(
         }
     )
 
-    res_a, ms_a = _solve_interactive(dataset, cfg_a)
-    res_b, ms_b = _solve_interactive(dataset, cfg_b)
+    res_a, ms_a = _solve_interactive(dataset, cfg_a, live_solves_in_turn=2)
+    res_b, ms_b = _solve_interactive(dataset, cfg_b, live_solves_in_turn=2)
     ka, kb = res_a.optimized.kpis, res_b.optimized.kpis
     cur = res_a.currency
 
@@ -1480,13 +1504,29 @@ def run_offline_composable_copilot(
         is_price = ("price" in low or "spike" in low or "سعر" in text) and not (
             "cut" in low or "shortage" in low or "نقص" in text
         )
-        sim_args["resin_shortages"] = [
-            {
-                "resin_code": resin_hits[0].upper(),
-                "available_pct_reduction": 0.0 if is_price else pct_val,
-                "virgin_price_spike_pct": pct_val if is_price else 0.0,
-            }
-        ]
+        # Combined "supply cut X% with Y% price spike" -> both fields from their own percentages.
+        cut_pm = re.search(r"(?:cut|shortage|drops?|supply|نقص)[^\d]{0,30}(\d+(?:\.\d+)?)\s*%", norm_low)
+        spike_pm = re.search(
+            r"(\d+(?:\.\d+)?)\s*%\s*(?:price|spike)|(?:price|spike|السعر|سعر)[^\d]{0,20}(\d+(?:\.\d+)?)\s*%",
+            norm_low,
+        )
+        if cut_pm and spike_pm and ("price" in low or "spike" in low or "سعر" in text):
+            spike_val = float(next(g for g in spike_pm.groups() if g is not None))
+            sim_args["resin_shortages"] = [
+                {
+                    "resin_code": resin_hits[0].upper(),
+                    "available_pct_reduction": float(cut_pm.group(1)),
+                    "virgin_price_spike_pct": spike_val,
+                }
+            ]
+        else:
+            sim_args["resin_shortages"] = [
+                {
+                    "resin_code": resin_hits[0].upper(),
+                    "available_pct_reduction": 0.0 if is_price else pct_val,
+                    "virgin_price_spike_pct": pct_val if is_price else 0.0,
+                }
+            ]
 
     # 3c. Regrind Override
     if "regrind" in low or "معاد" in text or "سكراب" in text or "ريجريند" in text:
@@ -1596,9 +1636,21 @@ def run_offline_composable_copilot(
 
     # 3f. Operational toggles
     if "ramadan" in low or "رمضان" in text:
-        sim_args["ramadan_shift_mode"] = not current_config.ramadan_shift_mode if "off" not in low else False
-    if "peak" in low or "tariff" in low or "ذروة" in text or "كهرباء" in text:
+        if "off" in low or "disable" in low or "إيقاف" in text or "عطّل ورديات" in text:
+            sim_args["ramadan_shift_mode"] = False
+        elif "enable" in low or "فعّل" in text or "فعل" in text:
+            sim_args["ramadan_shift_mode"] = True
+        else:
+            sim_args["ramadan_shift_mode"] = not current_config.ramadan_shift_mode
+    if "peak" in low or "tariff" in low or "ذروة" in text or "كهرباء" in text or "تعريفة" in text:
         sim_args["avoid_peak_tariff_hrs"] = False if "off" in low else True
+        tariff_inc = re.search(
+            r"(?:raise|increase|hike|ارفع|رفع|زيادة|زد)[^\d]{0,40}(\d+(?:\.\d+)?)\s*%", norm_low
+        )
+        if tariff_inc and (
+            any(k in low for k in ("peak", "tariff")) or any(k in text for k in ("ذروة", "تعريفة"))
+        ):
+            sim_args["peak_tariff_increase_pct"] = float(tariff_inc.group(1))
     if "autonomous pm" in low or "auto pm" in low or "الصيانة الذاتية" in text:
         sim_args["autonomous_pm_window"] = False if "off" in low else True
     if any(k in low for k in ("container", "warehouse", "wip sync")) or any(
@@ -1819,6 +1871,7 @@ def _build_gemini_tools():
                 },
                 "allow_regrind_override_pct": {"type": "number", "description": "Boost non-food order regrind up to this % (0-40). Food orders remain 0%."},
                 "avoid_peak_tariff_hrs": {"type": "boolean"},
+                "peak_tariff_increase_pct": {"type": "number", "description": "Optional: raise the peak electricity tariff multiplier by this percent (e.g. 25 -> 1.4x becomes 1.75x); also enables peak-hour avoidance"},
                 "ramadan_shift_mode": {"type": "boolean"},
                 "autonomous_pm_window": {"type": "boolean", "description": "Enable autonomous mid-week PM co-optimization."},
                 "w_changeover_scrap": {"type": "integer"},

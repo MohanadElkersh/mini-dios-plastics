@@ -216,4 +216,41 @@ input[type="range"].dios-slider::-moz-range-thumb {
     size: A4 portrait;
     margin: 12mm;
   }
+
+  .no-print {
+    display: none !important;
+  }
+  .exec-brief-sheet {
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    max-height: 272mm;
+    overflow: hidden;
+  }
+  .exec-brief-sheet h1 {
+    font-size: 15px !important;
+  }
+  .exec-brief-sheet h2 {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+  .exec-brief-sheet .brief-block,
+  .exec-brief-sheet .brief-alert,
+  .exec-brief-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .exec-brief-sheet .brief-block {
+    margin-top: 8px !important;
+  }
+  .exec-brief-sheet .brief-alert:nth-child(n + 3) {
+    display: none;
+  }
+  .exec-brief-sheet table {
+    font-size: 9px !important;
+  }
+  .exec-brief-sheet td,
+  .exec-brief-sheet th {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
 }

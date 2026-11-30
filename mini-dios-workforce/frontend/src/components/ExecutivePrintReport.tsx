@@ -3,6 +3,7 @@
 import React from "react";
 import { Printer, X } from "lucide-react";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
+import { computeOnTimeExportPct } from "@/components/MoneyFirstSummaryStrip";
 import { COLOR_LABELS, COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 
@@ -51,7 +52,7 @@ export function ExecutivePrintReport() {
     <div
       dir={isAr ? "rtl" : "ltr"}
       data-testid="executive-print-report-sheet"
-      className="mx-auto w-full max-w-4xl bg-white p-6 text-slate-900 sm:p-8 print:max-w-none print:p-0"
+      className="exec-brief-sheet mx-auto w-full max-w-4xl bg-white p-6 text-slate-900 sm:p-8 print:max-w-none print:p-0"
       style={{
         fontFamily: isAr
           ? '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif'
@@ -84,9 +85,47 @@ export function ExecutivePrintReport() {
         </div>
       </div>
 
+      {/* Money-first KPIs (boardroom brief) */}
+      {result && sc && fin && (
+        <div data-testid="exec-brief-money-first" className="brief-block mt-4 break-inside-avoid">
+          <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            {t.mfBoardBrief}
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
+              <div className="text-[10px] font-semibold text-slate-600">{t.mfWeeklySavings}</div>
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-emerald-700">
+                {fmtCur(fin.total_weekly_savings ?? sc.cash_savings)}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
+              <div className="text-[10px] font-semibold text-slate-600">{t.mfAnnualSavings}</div>
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+                {fmtCur(fin.annual_projected_savings)}
+              </div>
+              <div className="text-[9px] text-slate-600">
+                <span dir="ltr">&times; {fin.annual_operating_weeks}</span> {t.mfOperatingWeeks} &middot; {t.mfIndicative}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
+              <div className="text-[10px] font-semibold text-slate-600">{t.mfPurgeSaved}</div>
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+                {sc.purge_scrap_kg_saved.toFixed(1)} kg
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
+              <div className="text-[10px] font-semibold text-slate-600">{t.mfOnTimeExport}</div>
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+                {computeOnTimeExportPct(result).toFixed(0)}%
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Headline KPIs Grid */}
       {result && opt && sc && fin && (
-        <div className="mt-5">
+        <div className="brief-block mt-5 break-inside-avoid">
           <h2 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
             {isAr
               ? "١. المؤشرات المالية والتشغيلية الرئيسية (مقابل جدول FIFO)"
@@ -225,7 +264,7 @@ export function ExecutivePrintReport() {
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
               {radar.alerts.slice(0, 4).map((a) => (
-                <div key={a.alert_id} className="rounded-lg border border-slate-300 bg-white p-2.5 text-xs">
+                <div key={a.alert_id} className="brief-alert break-inside-avoid rounded-lg border border-slate-300 bg-white p-2.5 text-xs">
                   <div className="flex items-center justify-between font-bold text-slate-900">
                     <span>{isAr ? a.title_ar : a.title_en}</span>
                     <span className="rounded border border-slate-400 px-1.5 py-0.5 font-mono text-[10px] uppercase">
@@ -244,7 +283,7 @@ export function ExecutivePrintReport() {
 
       {/* Compact Press-by-Press Schedule Summary Table */}
       {opt && (
-        <div className="mt-5">
+        <div className="brief-block mt-5 break-inside-avoid">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
             {isAr
               ? "٣. ملخص جدول تشغيل المكابس والأوامر المعتمدة"
@@ -263,7 +302,7 @@ export function ExecutivePrintReport() {
             <tbody>
               {opt.jobs
                 .filter((j) => j.scheduled)
-                .slice(0, 14)
+                .slice(0, 8)
                 .map((j) => (
                   <tr key={j.order_id} className="border-t border-slate-300">
                     <td className="border border-slate-300 px-2 py-1 font-mono font-bold">
@@ -285,6 +324,11 @@ export function ExecutivePrintReport() {
                 ))}
             </tbody>
           </table>
+          {opt.jobs.filter((j) => j.scheduled).length > 8 && (
+            <div dir="ltr" className="mt-1 text-end text-[10px] text-slate-600">
+              +{opt.jobs.filter((j) => j.scheduled).length - 8} {t.mfMoreRows}
+            </div>
+          )}
         </div>
       )}
 

@@ -72,6 +72,8 @@ export interface Mold {
   current_shots: number;
   maintenance_interval_shots: number;
   pm_duration_hrs: number;
+  /** Minimum press clamping tonnage required by the mold (optional). */
+  required_tonnage?: number | null;
 }
 
 export interface ResinStock {

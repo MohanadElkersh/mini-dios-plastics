@@ -86,6 +86,13 @@ export function CopilotDrawer() {
     { label: t.chipWorkforceCallout, prompt: t.chipWorkforceCallout, testId: "copilot-chip-workforce" },
   ];
 
+  const shockChips = [
+    { label: t.shockBreakdownLabel, prompt: t.shockBreakdownPrompt, testId: "copilot-shock-breakdown" },
+    { label: t.shockResinLabel, prompt: t.shockResinPrompt, testId: "copilot-shock-resin" },
+    { label: t.shockRamadanLabel, prompt: t.shockRamadanPrompt, testId: "copilot-shock-ramadan" },
+    { label: t.shockTariffLabel, prompt: t.shockTariffPrompt, testId: "copilot-shock-tariff" },
+  ];
+
   const handleSubmit = async (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed || isSimulating) return;
@@ -176,6 +183,24 @@ export function CopilotDrawer() {
                 disabled={isSimulating}
                 onClick={() => void handleSubmit(qp.prompt)}
                 className="min-h-[36px] shrink-0 snap-start rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 hover:text-white disabled:opacity-50 md:min-h-0"
+              >
+                {qp.label}
+              </button>
+            ))}
+          </div>
+          <div className="mb-1.5 mt-2.5 text-[11px] font-semibold text-amber-300/90">{t.shocksTitle}</div>
+          <div
+            data-testid="copilot-shock-row"
+            className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto snap-x whitespace-nowrap pb-0.5 md:flex-wrap md:overflow-visible md:whitespace-normal"
+          >
+            {shockChips.map((qp) => (
+              <button
+                key={qp.testId}
+                type="button"
+                data-testid={qp.testId}
+                disabled={isSimulating}
+                onClick={() => void handleSubmit(qp.prompt)}
+                className="min-h-[40px] shrink-0 snap-start rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/20 disabled:opacity-50"
               >
                 {qp.label}
               </button>
