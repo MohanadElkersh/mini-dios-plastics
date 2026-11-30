@@ -259,6 +259,23 @@ DIOs/
 
 ## Section B — Complete Code Update Ledger (Newest First)
 
+### Update 14 — `2026-11-28` • Commit `f9547b9` (code) + `2026-11-30` docs • `v1.9.1 (Tiered CP-SAT Time Limits — Deep Optimal / Fast Demo + Cross-Engine Solver Parity)`
+- **Title & Why:** Give every CP-SAT entry point one shared, env-driven parameter source so `legacy_cpsat_v1` and `uem_di_v1` run under identical budgets. Let users choose between a thorough 25s plan and a 5s demo plan. Raise proxy and client ceilings so deep solves on Render Free tier do not time out.
+- **Files Changed:**
+  - *Added (Backend — 1 file):* `mini-dios-workforce/backend/core/solver_config.py`
+  - *Modified (Backend — 6 files):* `backend/core/solver.py`, `backend/core/uem_compiler.py`, `backend/core/ctp.py`, `backend/core/backtest.py`, `backend/api/routes.py`, `backend/tests/test_uem_di_parity.py`
+  - *Added / Modified (Frontend — 7 files):* `frontend/src/components/SolveModeToggle.tsx` (Added), `frontend/src/components/TopBar.tsx`, `frontend/src/lib/store.tsx`, `frontend/src/lib/api.ts`, `frontend/src/lib/i18n.ts`, `frontend/src/lib/types.ts`, `frontend/src/app/api/[...path]/route.ts`
+  - *Modified (Docs — 4 files):* `docs/MASTER_USER_GUIDE_AND_MANUAL.md`, `docs/technical/TECHNICAL_REFERENCE.md`, `docs/CHANGELOG.md`, `docs/technical/CODEBASE_AND_UPDATES_LOG.md`; plus root `CLAUDE.md` (agent workspace rules)
+- **Granular Code Changes:**
+  - `solver_config.py`: `TIER_ENV_DEFAULTS`, `get_tier_time_limit()`, `resolve_solve_mode()`, `configure_cp_solver()` (clamped time limit, gap, workers), `build_solve_metadata()` and `compute_optimality_gap_pct()`.
+  - `routes.py`: Optional `solve_mode` request field (`Literal`, default `deep_optimal`), `_apply_solve_mode()` and `_stamp_solve_mode()` on `/api/solve` and `/api/optimize`.
+  - `route.ts` / `api.ts`: `maxDuration = 90`, a `PROXY_TIMEOUT_MS` floor of 90000, a client `SOLVE_FETCH_TIMEOUT_MS = 90_000`, and timeout messages that suggest Fast Demo.
+  - `store.tsx` + `SolveModeToggle.tsx`: Persisted `solveMode` (`mini_dios_plastics_solve_mode_v1`), passed through `solveModeRef` into every solve call.
+- **Impact & Dependencies:** No new runtime dependencies. All new fields are optional with defaults, so API, snapshot, and Login Gate compatibility is preserved.
+- **Verification Status:** `pytest tests/test_uem_di_parity.py`: all passing. With `RUN_STRICT_OPTIMAL_PARITY=1`, 4 of 5 strict modes are OPTIMAL on both engines with identical objectives. Export Container Sync stops at FEASIBLE at 60s (1.4–1.6% gap, same objective on both engines). The test now uses a parity fallback for that case (`STRICT_PARITY_MAX_GAP_PCT = 2.0`) and passes; when both engines are OPTIMAL it now requires exactly equal objectives. `npm.cmd run build`: compiled, type-checked and linted with 0 errors (`/` route 276 kB).
+
+---
+
 ### Update 13 — `2026-11-28` • `Uncommitted / Local` • `v1.9 (Visual Decision Intelligence Blueprint & Causal Trace Inspector + Standalone Upgrade Brief)`
 - **Title & Why:** Build the visual 4-tab **Decision Intelligence Blueprint & Causal Trace Inspector** (`DIBlueprintModal.tsx`, `CausalDiagramView.tsx`, `DMNInspectorView.tsx`, `BPMNFlowView.tsx`, `ArchOntologyView.tsx`) backed deterministically by `GET /api/di/blueprint` (`?format=json`, `?format=bpmn_xml`, `?format=dmn_xml`) with zero external heavy graph dependencies, wire non-intrusive entry points + lazy state sync in `store.tsx`, and author the one-time standalone briefing document `docs/UEM_DI_SOLVER_UPGRADE_BRIEF.md`.
 - **Files Changed:**

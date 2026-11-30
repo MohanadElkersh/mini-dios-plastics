@@ -4,6 +4,18 @@ All updates to the canonical Master Living Documents (`docs/MASTER_USER_GUIDE_AN
 
 ---
 
+## v1.9.1 (Tiered CP-SAT Time Limits — Deep Optimal / Fast Demo + Cross-Engine Solver Parity) — 2026-11-30
+
+### Application & Documentation Changes
+- **Shared tiered solver configuration (`backend/core/solver_config.py`):** One env-driven module now sets `max_time_in_seconds`, `relative_gap_limit`, and `num_search_workers` identically for `legacy_cpsat_v1`, `uem_di_v1`, CTP, and backtest. Tiers: `SOLVER_TIME_LIMIT_SECONDS` (Deep Optimal, 25s), `SOLVER_FAST_TIME_LIMIT_SECONDS` (Fast Demo, 5s), CTP 15s, backtest 8s, labor-feedback 4s, all optional with safe defaults. Every solve reports its BestObjectiveBound optimality gap %.
+- **`solve_mode` API field (`/api/solve`, `/api/optimize`):** Optional `"deep_optimal"` (default) or `"fast"`, recorded in `audit.solver_params.solve_mode`. Existing clients are unaffected.
+- **Frontend Deep Optimal / Fast Demo toggle (`SolveModeToggle.tsx`, `TopBar.tsx`, `store.tsx`, `api.ts`, `i18n.ts`, `types.ts`):** Bilingual segmented toggle, persisted per browser. Proxy (`app/api/[...path]/route.ts`) and client fetch ceilings raised to 90s, with a timeout message that points users to Fast Demo.
+- **Parity tests (`backend/tests/test_uem_di_parity.py`):** Added tier-parity and `solve_mode` endpoint tests, plus an opt-in 60s strict-optimal Legacy vs. UEM+DI benchmark (`RUN_STRICT_OPTIMAL_PARITY=1`) that reports peak RAM.
+- **Verification:** All parity tests pass; Next.js production build is clean. In the strict 60s benchmark, 4 of 5 modes prove OPTIMAL on both engines with identical objectives. Export Container Sync stops at FEASIBLE with a 1.4–1.6% gap and the same objective on both engines, and is checked by the new parity fallback (gap ≤ 2.0%, cross-engine objective drift ≤ 2.0%). Full table: Technical Reference §13.5.
+- **Docs:** Track A guide now explains the Planning Depth control; Track B adds Technical Reference §13.5, the tier env vars, and the benchmark command.
+
+---
+
 ## v1.9 (Visual Decision Intelligence Blueprint & Causal Trace Inspector + Standalone Solver Upgrade Brief) — 2026-11-28
 
 ### Application & Documentation Changes

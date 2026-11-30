@@ -20,6 +20,7 @@
 11. [QA, Testing, Audit & Drive Sync Commands](#11-qa-testing-audit--drive-sync-commands)
 12. [Deferred CP-SAT Constraint Extensions (Design Notes — Parked / Not Yet Implemented)](#12-deferred-cp-sat-constraint-extensions-design-notes--parked--not-yet-implemented)
 13. [5-Layer Decision Intelligence + 6-Primitive UEMGraph Compiler Architecture (`USE_UEM_ENGINE`)](#13-5-layer-decision-intelligence--6-primitive-uemgraph-compiler-architecture-use_uem_engine)
+   - 13.5 Tiered CP-SAT Time Limits & Cross-Engine Solver Parity
 
 ---
 
@@ -245,6 +246,7 @@ Defined in `backend/api/routes.py` under prefix `/api`:
 ### Environment Variable Names (Never Store Real Values in Docs)
 - **Backend (`backend/.env` / Root `.env.local` / Render API service):** `PORT`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `NEON_FUNCTION_HOST_SUFFIX`, `NEON_AI_GATEWAY_TOKEN`, `NEON_AI_GATEWAY_BASE_URL`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`, `COPILOT_USE_NEON_AI_GATEWAY`, `DIOS_AUDIT_DB`, `AUTH_ENABLED`, `AUTH_SECRET_KEY`, `DEMO_ACCESS_CODES`, `ADMIN_PASSWORD`, `ALLOW_INSTANT_DEMO`, `COPILOT_MAX_LIVE_CALLS_PER_HOUR`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OFFLINE_MODE`, `ALLOWED_ORIGINS`, `CORS_ORIGINS`.
 - **Frontend (Root `.env.local` / Render Web service):** `PORT`, `NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_ALLOW_INSTANT_DEMO`, `BACKEND_INTERNAL_URL`, plus the 11 Neon variables loaded automatically from root `.env.local` via `next.config.ts` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `NEON_FUNCTION_HOST_SUFFIX`, `NEON_AI_GATEWAY_TOKEN`, `NEON_AI_GATEWAY_BASE_URL`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`).
+- **CP-SAT Solver Tiers (`backend/core/solver_config.py`, all optional):** `SOLVER_TIME_LIMIT_SECONDS` (Deep Optimal, default `25`), `SOLVER_FAST_TIME_LIMIT_SECONDS` (Fast Demo, `5`), `SOLVER_CTP_TIME_LIMIT_SECONDS` (`15`), `SOLVER_BACKTEST_TIME_LIMIT_SECONDS` (`8`), `SOLVER_LABOR_FEEDBACK_TIME_LIMIT_SECONDS` (`4`), `SOLVER_RELATIVE_GAP_LIMIT` (`0.0`), `SOLVER_NUM_WORKERS` (`4`). Proxy: `PROXY_TIMEOUT_MS` (floor `90000`). See §13.5.
 - **Neon Diagnostic & Live Query Endpoints:**
   - `GET /api/neon/status` (FastAPI Backend): Verifies all 5 Neon services (`postgres`, `auth`, `functions`, `ai_gateway`, `realtime`) from Python.
   - `GET /api/neon/function/{slug}` (FastAPI Backend): Invokes deployed Neon Function `slug` (e.g., `hello`).
@@ -256,6 +258,7 @@ Defined in `backend/api/routes.py` under prefix `/api`:
 ## 11. QA, Testing, Audit & Drive Sync Commands
 
 - **Backend unit & API tests:** `pytest` inside `mini-dios-workforce/backend/`
+- **60s strict-optimal Legacy vs. UEM+DI benchmark (opt-in):** `RUN_STRICT_OPTIMAL_PARITY=1 pytest tests/test_uem_di_parity.py -s -k strict` inside `mini-dios-workforce/backend/`
 - **Quick ripple audit / full audit:** `python scripts/run_audit.py --quick` / `python scripts/run_audit.py`
 - **Frontend production build:** `npm.cmd run build` (with `mini-dios-workforce\.tools\node` on `PATH`) inside `mini-dios-workforce/frontend/`
 - **Drive sync unit tests:** `python -m unittest tests/test_drive_sync.py -v`
@@ -352,3 +355,25 @@ Zero plastics-specific logic exists in `backend/core/uem*.py` or `backend/core/d
   2. **Sub-Tab 2 — DMN 1.3 Decision Tables & Rule Trace (`DMNInspectorView.tsx`):** Expandable S-FEEL rule matrices for `DMN_BARREL_PURGE_TRANSITION`, `DMN_MOLD_PM_POLICY`, `DMN_FOOD_GRADE_REGRIND_SAFETY`, and `DMN_SHIFT_WORKFORCE_HEADCOUNT` with OMG Hit Policy badges, live `FIRED` (`N×`) badges, a `Show Fired Rules Only` filter, and 1-click DMN 1.3 XML export.
   3. **Sub-Tab 3 — BPMN 2.0 Process Flow Viewer (`BPMNFlowView.tsx`):** 4-swimlane OMG BPMN 2.0 diagram (`START_EVENT`, `TIMER_EVENT`, `EXCLUSIVE_GATEWAY`, `PARALLEL_GATEWAY`, `BUSINESS_RULE_TASK`, `TASK`, `END_EVENT`) with RTL-aware directional SVG arrows, interactive node execution specs strip, and 1-click BPMN 2.0 XML export.
   4. **Sub-Tab 4 — Architecture Validation, Ontology & UEM Graph (`ArchOntologyView.tsx`):** Pre-Solve Architecture Validation banner (`VALID` / `VALID_WITH_WARNINGS` / `BLOCKED`) across `GATE-1-STRUCTURAL`, `GATE-2-CAPABILITY`, and `GATE-3-POLICY`, 6-Primitive `UEMGraph` summary KPI cards, and collapsible Layer 1 `BusinessOntologyGraph` (`EntityTypes`, `TypedRelationships`, `SemanticInvariants`).
+
+### 13.5 Tiered CP-SAT Time Limits & Cross-Engine Solver Parity (`backend/core/solver_config.py`)
+- **Single source of solver parameters:** Both `legacy_cpsat_v1` (`core/solver.py`) and `uem_di_v1` (`core/uem_compiler.py`), plus `core/ctp.py` and `core/backtest.py`, call `configure_cp_solver(solver, time_limit_s)`, which applies identical `max_time_in_seconds` (clamped `0.5–120s`), `relative_gap_limit` (`SOLVER_RELATIVE_GAP_LIMIT`, default `0.0` = prove optimality), and `num_search_workers` (`SOLVER_NUM_WORKERS`, default `4`). `build_solve_metadata()` stamps `solver_status`, `solve_time_ms`, `time_limit_s`, and `optimality_gap_pct` (`|objective − BestObjectiveBound| / max(|objective|, 1) × 100`).
+- **Named tiers (`TIER_ENV_DEFAULTS`, all env-overridable, invalid/NaN values fall back to defaults):** `deep_optimal` 25s · `fast` 5s · `ctp` 15s · `backtest` 8s · `labor_feedback` 4s. `get_solver_tier_summary()` exposes the active snapshot for diagnostics.
+- **API (`/api/solve`, `/api/optimize`):** Optional `solve_mode: "deep_optimal" | "fast"` (default `deep_optimal`; unknown literals → `HTTP 422`). `_apply_solve_mode()` sets `max_solve_seconds` from the tier; `_stamp_solve_mode()` records `audit.solver_params.solve_mode`. Fully backward-compatible — omitting the field keeps prior behaviour.
+- **Frontend:** `SolveModeToggle.tsx` (in `TopBar.tsx`, EN/AR via `i18n.ts`) drives `solveMode` in `lib/store.tsx` (persisted in `localStorage` key `mini_dios_plastics_solve_mode_v1`, read through `solveModeRef` so every solve path sends the current tier). `lib/api.ts` uses a `90s` client fetch ceiling (`SOLVE_FETCH_TIMEOUT_MS`) and the `app/api/[...path]/route.ts` proxy declares `maxDuration = 90` with a `PROXY_TIMEOUT_MS` floor of `90000`; timeouts return a message suggesting Fast Demo.
+- **Verification (2026-11-30, local 16-core host, `SOLVER_NUM_WORKERS=4`, `relative_gap_limit=0.0`, 60s limit):**
+
+| Mode | Engine | Status | Time-to-optimal | Gap % | Objective | Weekly savings (SAR) | Peak RAM (MB) |
+|---|---|---|---|---|---|---|---|
+| Default | legacy_cpsat_v1 | OPTIMAL | 4.1 s | 0.00 | 937,766,216 | 23,819.24 | 177.7 |
+| Default | uem_di_v1 | OPTIMAL | 3.3 s | 0.00 | 937,766,216 | 23,819.24 | 177.4 |
+| Peak Tariff Avoid | legacy_cpsat_v1 | OPTIMAL | 47.0 s | 0.00 | 1,734,859,385 | 26,199.76 | 303.0 |
+| Peak Tariff Avoid | uem_di_v1 | OPTIMAL | 34.0 s | 0.00 | 1,734,859,385 | 26,247.76 | 255.2 |
+| Ramadan | legacy_cpsat_v1 | OPTIMAL | 4.5 s | 0.00 | 981,260,952 | 19,204.90 | 192.7 |
+| Ramadan | uem_di_v1 | OPTIMAL | 4.1 s | 0.00 | 981,260,952 | 19,204.90 | 195.7 |
+| Auto PM | legacy_cpsat_v1 | OPTIMAL | 7.0 s | 0.00 | 937,766,216 | 23,819.24 | 204.3 |
+| Auto PM | uem_di_v1 | OPTIMAL | 5.1 s | 0.00 | 937,766,216 | 23,819.24 | 196.9 |
+| Export Container Sync | legacy_cpsat_v1 | FEASIBLE (60s limit) | — | 1.41–1.62 | 2,582,574,675 | 24,642.16 | 274.1 |
+| Export Container Sync | uem_di_v1 | FEASIBLE (60s limit) | — | 1.41 | 2,582,574,675 | 24,642.16 | 284.6 |
+
+  - Objectives are identical across engines in every mode; Peak Tariff savings differ by SAR 48 because the two engines picked different schedules with the same optimal objective. Export Container Sync does not prove optimality within 60s on either engine (the gap varies from run to run). When both engines prove OPTIMAL, the benchmark requires a 0% gap and exactly equal objectives. Otherwise it falls back to a parity check: both engines must report OPTIMAL or FEASIBLE, pass every hard constraint, keep the gap at or below `STRICT_PARITY_MAX_GAP_PCT` (2.0%), and stay within 2.0% of each other's objective. All 5 strict modes and all 13 standard parity tests pass. Peak RAM stays below 310 MB, under the 512 MB Render ceiling.
