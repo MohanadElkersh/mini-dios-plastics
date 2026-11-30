@@ -48,7 +48,7 @@ from .disruptions import apply_plant_scenarios
 from .financials import compute_financial_report
 from .neon_services import call_neon_ai_gateway_narration, load_neon_env
 from .risk_radar import compute_risk_radar
-from .solver import get_effective_engine, solve_plant_schedule
+from .solver import SolverBusyError, get_effective_engine, solve_plant_schedule
 from .workforce_solver import parse_day, solve_workforce, solve_workforce_with_callouts
 
 # Load root .env.local / .env and backend/.env if present
@@ -2134,6 +2134,8 @@ def run_plastics_copilot(
             return _call_gemini_composable_copilot(
                 prompt, dataset, current_config, current_result, language
             )
+        except SolverBusyError:
+            raise  # surface a clean 429 instead of queuing a second offline solve
         except Exception as exc:
             print(
                 f"[Copilot] Gemini error/guard triggered ({exc!r}); using deterministic offline engine.",

@@ -710,6 +710,8 @@ def test_optimize_endpoint_solve_mode_tiers(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("USE_UEM_ENGINE", "false")
     monkeypatch.setenv("SOLVER_FAST_TIME_LIMIT_SECONDS", "3.0")
     monkeypatch.setenv("SOLVER_TIME_LIMIT_SECONDS", "6.0")
+    # Exercise the live tier plumbing, not the proven default-factory snapshot served on first load.
+    monkeypatch.setenv("DEFAULT_FACTORY_SNAPSHOT", "false")
     client = TestClient(app)
     cfg_json = default_config().model_dump(mode="json")
 

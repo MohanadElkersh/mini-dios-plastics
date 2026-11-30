@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   deriveDatabaseFromUrl,
   getNeonEnv,
@@ -6,10 +6,13 @@ import {
   resolveNeonFunctionUrl,
   sealCheckpointsLiveQuery,
 } from "@/lib/neon";
+import { requireServerSession } from "@/lib/serverSession";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
+export async function GET(req: NextRequest): Promise<Response> {
+  const { session, error } = await requireServerSession(req);
+  if (error) return error;
   const envSnapshot = getNeonEnv();
 
   // 1. Neon Postgres via @neondatabase/serverless
@@ -108,7 +111,7 @@ export async function GET(): Promise<Response> {
     ok: false,
   };
   try {
-    const sealed = await sealCheckpointsLiveQuery("local", 10);
+    const sealed = await sealCheckpointsLiveQuery(session.sessionId, 10);
     realtimeStatus = {
       configured: true,
       ok: Boolean(sealed.sealedQuery && sealed.realtimeUrl),

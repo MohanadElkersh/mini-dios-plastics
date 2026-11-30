@@ -31,6 +31,7 @@ from core.auth import (
     verify_passcode,
 )
 from core.copilot import CopilotResult, run_plastics_copilot
+from core.default_snapshot import serve_default_snapshot
 from core.ctp import CTPQuoteRequest, CTPQuoteResult, evaluate_ctp_rush_order
 from core.dispatch import (
     WhatsAppDispatchRequest,
@@ -42,6 +43,7 @@ from core.neon_services import (
     get_neon_function_url,
     get_neon_realtime_config_status,
     invoke_neon_function,
+    is_valid_neon_function_slug,
     probe_neon_ai_gateway,
 )
 from core.disruptions import apply_plant_scenarios
@@ -327,6 +329,7 @@ def get_di_blueprint_endpoint(
         default="default",
         description="Active workspace ID to load when building the live blueprint",
     ),
+    session: AuthSession = Depends(require_auth_session),
 ):
     """Inspect the 5-Layer Decision Intelligence & 6-Primitive UEMGraph Blueprint (JSON, BPMN 2.0 XML, or DMN 1.3 XML)."""
     from adapters.plastics import (
@@ -356,9 +359,8 @@ def get_di_blueprint_endpoint(
             detail="Unsupported format. Use 'json', 'bpmn_xml', or 'dmn_xml'.",
         )
 
-    sess = get_optional_session(request)
-    sid = sess.session_id if sess else "local"
-    access_label = sess.client_label if sess else None
+    sid = session.session_id
+    access_label = session.client_label
     store = get_audit_store()
     ws = store.get_workspace(workspace_id, session_id=sid, access_code=access_label)
     ds = (
@@ -463,7 +465,7 @@ def set_admin_engine_mode_endpoint(
 
 
 @router.get("/neon/status")
-def neon_status_endpoint() -> dict:
+def neon_status_endpoint(session: AuthSession = Depends(require_admin_session)) -> dict:
     """End-to-end diagnostic status of all 5 wired Neon services from the Python FastAPI backend."""
     store = get_audit_store()
     pg_status = store.probe_database()
@@ -485,8 +487,13 @@ def neon_status_endpoint() -> dict:
 
 
 @router.get("/neon/function/{slug}")
-def neon_invoke_function_endpoint(slug: str = "hello") -> dict:
-    """Invoke a deployed Neon Function by slug (e.g., `hello`) and return its live response."""
+def neon_invoke_function_endpoint(
+    slug: str = "hello",
+    session: AuthSession = Depends(require_admin_session),
+) -> dict:
+    """Invoke an allowlisted Neon Function by slug (e.g., `hello`). Admin only; never fetches other hosts."""
+    if not is_valid_neon_function_slug(slug):
+        raise HTTPException(status_code=404, detail="Unknown Neon Function.")
     return invoke_neon_function(slug)
 
 
@@ -686,6 +693,13 @@ def solve_endpoint(
 ):
     dataset = payload.dataset or demo_dataset()
     solve_cfg = _apply_solve_mode(payload.config, payload.solve_mode)
+    # Instant, hardware-independent first load: serve the proven-OPTIMAL default-factory result
+    # when inputs are byte-identical to the demo plant (see core/default_snapshot.py).
+    result = serve_default_snapshot(dataset, solve_cfg, get_effective_engine(session.session_id))
+    if result is not None:
+        _stamp_solve_mode(result, payload.solve_mode)
+        get_audit_store().save_run(result, dataset=dataset, session_id=session.session_id)
+        return result
     try:
         with bind_sandbox_engine_context(session.session_id):
             result = solve_plant_schedule(dataset, solve_cfg, sandbox_id=session.session_id)

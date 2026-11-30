@@ -1,16 +1,15 @@
 # Render.com Single-Click Blueprint for Mini-DIOS Plastics (Shareable Hosted Executive Demo)
+# Matches the live deployment: Render Free tier (0.1 CPU / 512 MB RAM) for both services.
+# Free web services have no persistent disk, so set DATABASE_URL (Neon) to keep workspaces and
+# audit runs across restarts; without it SQLite at DIOS_AUDIT_DB is reset on every spin-down.
 services:
   - type: web
     name: mini-dios-plastics-api
     runtime: docker
     rootDir: mini-dios-workforce/backend
     dockerfilePath: ./Dockerfile
-    plan: standard
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: dios-sqlite-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: PORT
         value: "8000"
@@ -40,16 +39,35 @@ services:
         value: "false"
       - key: ALLOWED_ORIGINS
         value: https://mini-dios-plastics.onrender.com
+      # --- Render Free (0.1 CPU / 512 MB) solver safety ---
+      # One CP-SAT pipeline peaks at ~170-230 MB: never run two at once.
+      - key: SOLVER_MAX_CONCURRENT
+        value: "1"
+      # Seconds a request waits for the solve slot before a clean 429 "busy, retry" response.
+      - key: SOLVER_QUEUE_TIMEOUT_SECONDS
+        value: "30"
+      # Keep equal to your laptop's value (code default is 2) so results match across machines.
+      - key: SOLVER_NUM_WORKERS
+        value: "2"
+      # Deterministic (hardware-independent) CP-SAT work budget per wall-clock second.
+      - key: SOLVER_DETERMINISTIC_RATIO
+        value: "0.4"
+      # Proxies appending to X-Forwarded-For in front of the app (Cloudflare + Render LB).
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
 
   - type: web
     name: mini-dios-plastics
     runtime: docker
     rootDir: mini-dios-workforce/frontend
     dockerfilePath: ./Dockerfile
-    plan: standard
+    plan: free
     envVars:
       - key: PORT
         value: "3000"
+      # Must match the API's TRUSTED_PROXY_HOPS (per-IP login lockout).
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
       - key: NEXT_PUBLIC_API_BASE
         value: ""
       - key: NEXT_PUBLIC_ALLOW_INSTANT_DEMO

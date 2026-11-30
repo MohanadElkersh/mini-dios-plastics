@@ -4,8 +4,9 @@ from __future__ import annotations
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from core.neon_services import load_neon_env
 
@@ -13,6 +14,7 @@ load_neon_env()
 load_dotenv()
 
 from api.routes import router
+from core.solver import SolverBusyError
 
 app = FastAPI(
     title="Mini-DIOS Plastics API",
@@ -39,6 +41,23 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+SOLVER_BUSY_MESSAGE_AR = "يتم حساب خطة إنتاج أخرى الآن على الخادم. يرجى إعادة المحاولة بعد ثوانٍ."
+
+
+@app.exception_handler(SolverBusyError)
+async def solver_busy_handler(request: Request, exc: SolverBusyError) -> JSONResponse:
+    """Render Free (512 MB) guard: answer a clean 429 instead of running a second CP-SAT solve."""
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": "5"},
+        content={
+            "detail": str(exc),
+            "detail_ar": SOLVER_BUSY_MESSAGE_AR,
+            "code": "solver_busy",
+            "retry_after_s": 5,
+        },
+    )
 
 
 @app.get("/")

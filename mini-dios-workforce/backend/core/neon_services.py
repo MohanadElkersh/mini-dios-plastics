@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -25,6 +26,19 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 _ENV_LOADED = False
 _JWKS_CACHE: dict[str, Any] = {"fetched_at": 0.0, "keys": []}
+
+# Neon Function slugs are short DNS labels. Anything else (e.g. `x@attacker.example#`) could turn the
+# constructed `https://{branch}-{slug}{suffix}` URL into a request to an arbitrary host (SSRF).
+NEON_FUNCTION_SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$")
+ALLOWED_NEON_FUNCTION_SLUGS = frozenset({"hello"})
+
+
+def is_valid_neon_function_slug(slug: Optional[str]) -> bool:
+    """True only for allowlisted Neon Function slugs that are plain DNS labels."""
+    if not isinstance(slug, str):
+        return False
+    clean = slug.strip().lower()
+    return bool(NEON_FUNCTION_SLUG_RE.fullmatch(clean)) and clean in ALLOWED_NEON_FUNCTION_SLUGS
 
 
 def load_neon_env() -> None:
@@ -67,12 +81,23 @@ def get_neon_function_url(slug: str = "hello") -> Optional[str]:
     host_suffix = os.environ.get("NEON_FUNCTION_HOST_SUFFIX", "").strip()
     if not branch_id or not host_suffix:
         return None
+    if not is_valid_neon_function_slug(slug):
+        return None
     clean_slug = slug.strip().lower()
     return f"https://{branch_id}-{clean_slug}{host_suffix}"
 
 
 def invoke_neon_function(slug: str = "hello", path: str = "/", timeout_s: float = 8.0) -> dict[str, Any]:
     """Invoke a deployed Neon Function over HTTPS and return status + response body."""
+    if not is_valid_neon_function_slug(slug):
+        return {
+            "configured": False,
+            "ok": False,
+            "slug": str(slug)[:40],
+            "error": "Unknown Neon Function slug.",
+        }
+    if not path.startswith("/") or "@" in path or "//" in path or "#" in path:
+        path = "/"
     base_url = get_neon_function_url(slug)
     if not base_url:
         return {
@@ -85,7 +110,8 @@ def invoke_neon_function(slug: str = "hello", path: str = "/", timeout_s: float 
     target_url = f"{base_url.rstrip('/')}{clean_path}"
     t0 = time.perf_counter()
     try:
-        with httpx.Client(timeout=timeout_s, follow_redirects=True) as client:
+        # Never follow redirects: a redirect could point the server at an internal address.
+        with httpx.Client(timeout=timeout_s, follow_redirects=False) as client:
             resp = client.get(target_url)
         latency_ms = max(1, int((time.perf_counter() - t0) * 1000))
         return {
@@ -94,7 +120,7 @@ def invoke_neon_function(slug: str = "hello", path: str = "/", timeout_s: float 
             "slug": slug,
             "url": target_url,
             "status_code": resp.status_code,
-            "body": resp.text,
+            "body": resp.text[:2000],
             "latency_ms": latency_ms,
         }
     except Exception as exc:

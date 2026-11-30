@@ -29,6 +29,8 @@ from typing import Optional
 
 from ortools.sat.python import cp_model
 
+WORKFORCE_INTERLEAVED_WORKERS = 4
+
 from .ontology import (
     DAYS,
     RAMADAN_MAX_WEEKLY_HOURS,
@@ -758,7 +760,11 @@ def _solve_role_roster(
         model.AddHint(v, 1 if key in hinted else 0)
 
     solver = cp_model.CpSolver()
-    solver.parameters.num_workers = 4
+    # Fixed interleaved worker count on purpose: with `interleave_search` + `max_deterministic_time`
+    # the roster is identical on any CPU, and keeping it independent of SOLVER_NUM_WORKERS keeps
+    # labour costs (and so weekly savings) identical across Render (0.1 CPU) and a 4-core laptop.
+    # The roster model is tiny (well under 20 MB), so this does not threaten the 512 MB budget.
+    solver.parameters.num_workers = WORKFORCE_INTERLEAVED_WORKERS
     solver.parameters.interleave_search = True
     solver.parameters.random_seed = int(config.random_seed)
     solver.parameters.max_deterministic_time = min(0.22, float(time_limit_s) * 0.55)

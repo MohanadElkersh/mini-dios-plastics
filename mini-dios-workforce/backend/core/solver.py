@@ -917,7 +917,102 @@ def _solve_cpsat_model(
     return opt_plan, status_str, solve_ms, obj_val, best_bound, gap_pct, solver_params
 
 
+class SolverBusyError(RuntimeError):
+    """Raised when every CP-SAT solve slot stayed busy for `SOLVER_QUEUE_TIMEOUT_SECONDS`."""
+
+    def __init__(self, wait_s: float, max_concurrent: int):
+        self.wait_s = wait_s
+        self.max_concurrent = max_concurrent
+        super().__init__(
+            f"Another production plan is being calculated ({max_concurrent} at a time on this server). "
+            f"Waited {wait_s:.0f}s; please retry in a few seconds."
+        )
+
+
+def _env_positive_int(name: str, default: int, hi: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    try:
+        val = int(float(raw)) if raw else default
+    except ValueError:
+        val = default
+    return max(1, min(hi, val))
+
+
+def _env_positive_float(name: str, default: float, hi: float) -> float:
+    raw = os.environ.get(name, "").strip()
+    try:
+        val = float(raw) if raw else default
+    except ValueError:
+        val = default
+    if math.isnan(val) or math.isinf(val):
+        val = default
+    return max(0.0, min(hi, val))
+
+
+def get_solver_max_concurrent() -> int:
+    """Max simultaneous CP-SAT pipelines (`SOLVER_MAX_CONCURRENT`, default 1 for 512 MB Render Free)."""
+    return _env_positive_int("SOLVER_MAX_CONCURRENT", 1, 16)
+
+
+def get_solver_queue_timeout_s() -> float:
+    """Seconds a request waits for a free solve slot before a clean 429 (`SOLVER_QUEUE_TIMEOUT_SECONDS`)."""
+    return _env_positive_float("SOLVER_QUEUE_TIMEOUT_SECONDS", 30.0, 600.0)
+
+
+_solve_slots_lock = threading.Lock()
+_solve_slots: Optional[threading.BoundedSemaphore] = None
+_solve_slots_size = 0
+_solve_guard_local = threading.local()
+
+
+def _get_solve_slots() -> threading.BoundedSemaphore:
+    global _solve_slots, _solve_slots_size
+    size = get_solver_max_concurrent()
+    with _solve_slots_lock:
+        if _solve_slots is None or _solve_slots_size != size:
+            _solve_slots = threading.BoundedSemaphore(size)
+            _solve_slots_size = size
+        return _solve_slots
+
+
+@contextlib.contextmanager
+def solver_slot():
+    """Hold one of `SOLVER_MAX_CONCURRENT` solve slots (re-entrant per thread).
+
+    Each CP-SAT pipeline peaks at ~170-230 MB RSS; two at once can exceed Render Free's 512 MB.
+    Raises `SolverBusyError` instead of queuing forever.
+    """
+    depth = getattr(_solve_guard_local, "depth", 0)
+    if depth > 0:
+        _solve_guard_local.depth = depth + 1
+        try:
+            yield
+        finally:
+            _solve_guard_local.depth -= 1
+        return
+    slots = _get_solve_slots()
+    timeout_s = get_solver_queue_timeout_s()
+    if not slots.acquire(timeout=timeout_s):
+        raise SolverBusyError(timeout_s, _solve_slots_size)
+    _solve_guard_local.depth = 1
+    try:
+        yield
+    finally:
+        _solve_guard_local.depth = 0
+        slots.release()
+
+
 def solve_plant_schedule(
+    dataset: PlantDataset,
+    config: SolverConfig,
+    sandbox_id: Optional[str] = None,
+) -> SolveResult:
+    """Concurrency-guarded entrypoint: at most `SOLVER_MAX_CONCURRENT` solves run at once."""
+    with solver_slot():
+        return _solve_plant_schedule_unguarded(dataset, config, sandbox_id=sandbox_id)
+
+
+def _solve_plant_schedule_unguarded(
     dataset: PlantDataset,
     config: SolverConfig,
     sandbox_id: Optional[str] = None,

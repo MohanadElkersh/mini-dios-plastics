@@ -192,10 +192,42 @@ def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(key=SESSION_COOKIE_NAME, path="/", samesite="lax")
 
 
+def get_trusted_proxy_hops() -> int:
+    """Number of trusted proxies that append to `X-Forwarded-For` in front of this service.
+
+    `TRUSTED_PROXY_HOPS` (default 2: Cloudflare edge + Render load balancer). Render appends to,
+    rather than replaces, any client-sent `X-Forwarded-For`, so only entries added by trusted
+    proxies (counted from the right) can be believed.
+    """
+    raw = os.environ.get("TRUSTED_PROXY_HOPS", "2").strip()
+    try:
+        return max(1, min(10, int(raw)))
+    except ValueError:
+        return 2
+
+
+def resolve_client_ip_from_xff(xff: Optional[str], hops: Optional[int] = None) -> Optional[str]:
+    """Pick the client address from `X-Forwarded-For` without trusting client-supplied entries.
+
+    Takes the entry `hops` positions from the right (the address the outermost trusted proxy saw).
+    A single-entry header (as sent by our own Next.js proxy over Render's private network) is used
+    as-is. Leftmost entries, which any client can forge, are never preferred.
+    """
+    if not xff:
+        return None
+    parts = [p.strip() for p in xff.split(",") if p.strip()]
+    if not parts:
+        return None
+    n_hops = get_trusted_proxy_hops() if hops is None else max(1, hops)
+    idx = max(0, len(parts) - n_hops)
+    return parts[idx]
+
+
 def get_client_ip(request: Request) -> str:
-    xff = request.headers.get("x-forwarded-for")
-    if xff:
-        return xff.split(",")[0].strip()
+    """Per-client key for the login brute-force limiter (never one shared global bucket)."""
+    ip = resolve_client_ip_from_xff(request.headers.get("x-forwarded-for"))
+    if ip:
+        return ip
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

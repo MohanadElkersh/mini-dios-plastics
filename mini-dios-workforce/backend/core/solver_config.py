@@ -11,7 +11,14 @@ Environment variables (all optional, safe defaults):
     SOLVER_BACKTEST_TIME_LIMIT_SECONDS        = 8.0   (historical replay tier)
     SOLVER_LABOR_FEEDBACK_TIME_LIMIT_SECONDS  = 4.0   (two-way feedback re-solve tier)
     SOLVER_RELATIVE_GAP_LIMIT                 = 0.0   (0.0 = prove optimality)
-    SOLVER_NUM_WORKERS                        = 4
+    SOLVER_NUM_WORKERS                        = 2
+    SOLVER_DETERMINISTIC_RATIO                = 0.4   (deterministic work units per wall second; 0 = off)
+
+Hardware-independent results: CP-SAT stops on a *deterministic* work budget
+(`max_deterministic_time = time_limit_s * SOLVER_DETERMINISTIC_RATIO`) with `interleave_search`, so
+the same inputs and the same `SOLVER_NUM_WORKERS` give the same schedule on a 4-core laptop and on a
+0.1-CPU Render instance. The wall-clock limit stays as a safety cap; when it binds first (slow
+hardware), `build_solve_metadata` reports `reproducible=False`.
 """
 from __future__ import annotations
 
@@ -35,7 +42,8 @@ TIER_ENV_DEFAULTS: dict[str, tuple[str, float]] = {
 MIN_TIME_LIMIT_S = 0.5
 MAX_TIME_LIMIT_S = 120.0
 DEFAULT_RELATIVE_GAP_LIMIT = 0.0
-DEFAULT_NUM_WORKERS = 4
+DEFAULT_NUM_WORKERS = 2
+DEFAULT_DETERMINISTIC_RATIO = 0.4
 
 
 def _env_float(name: str, default: float, lo: float, hi: float) -> float:
@@ -90,23 +98,43 @@ def get_num_workers() -> int:
     return _env_int("SOLVER_NUM_WORKERS", DEFAULT_NUM_WORKERS, 1, 64)
 
 
+def get_deterministic_ratio() -> float:
+    """Deterministic CP-SAT work units granted per wall-clock second of a tier (0 disables)."""
+    return _env_float("SOLVER_DETERMINISTIC_RATIO", DEFAULT_DETERMINISTIC_RATIO, 0.0, 10.0)
+
+
+def get_deterministic_time_limit(time_limit_s: float) -> Optional[float]:
+    """Deterministic work budget for a wall-clock tier, or None when deterministic mode is off."""
+    ratio = get_deterministic_ratio()
+    if ratio <= 0:
+        return None
+    return round(clamp_time_limit(time_limit_s) * ratio, 4)
+
+
 def get_solver_tier_summary() -> dict[str, Any]:
     """Snapshot of every active tier + shared parameters (for health/diagnostics)."""
     return {
         "time_limits_s": {tier: get_tier_time_limit(tier) for tier in TIER_ENV_DEFAULTS},
         "relative_gap_limit": get_relative_gap_limit(),
         "num_search_workers": get_num_workers(),
+        "deterministic_ratio": get_deterministic_ratio(),
     }
 
 
 def configure_cp_solver(solver: Any, time_limit_s: float, random_seed: Optional[int] = None) -> dict[str, Any]:
-    """Apply identical `max_time_in_seconds`, `relative_gap_limit`, `num_search_workers` to a CpSolver."""
+    """Apply identical `max_time_in_seconds`, `relative_gap_limit`, `num_search_workers` (and the
+    deterministic work budget) to a CpSolver."""
     tl = clamp_time_limit(time_limit_s)
     gap = get_relative_gap_limit()
     workers = get_num_workers()
+    det_limit = get_deterministic_time_limit(tl)
     solver.parameters.max_time_in_seconds = tl
     solver.parameters.relative_gap_limit = gap
     solver.parameters.num_search_workers = workers
+    if det_limit is not None:
+        # Deterministic, hardware-independent search: same inputs -> same schedule on any CPU.
+        solver.parameters.max_deterministic_time = det_limit
+        solver.parameters.interleave_search = True
     if random_seed is not None:
         solver.parameters.random_seed = int(random_seed)
     solver.parameters.log_search_progress = False
@@ -114,6 +142,7 @@ def configure_cp_solver(solver: Any, time_limit_s: float, random_seed: Optional[
         "max_time_in_seconds": tl,
         "relative_gap_limit": gap,
         "num_search_workers": workers,
+        "max_deterministic_time": det_limit,
     }
 
 
@@ -137,4 +166,26 @@ def build_solve_metadata(
         "solve_time_ms": int(solve_ms),
         "time_limit_s": clamp_time_limit(time_limit_s),
         "optimality_gap_pct": gap_pct,
+        **describe_reproducibility(solver, status_str),
+    }
+
+
+def describe_reproducibility(solver: Any, status_str: str) -> dict[str, Any]:
+    """Report whether a solve stopped on a hardware-independent criterion.
+
+    A result is reproducible on any CPU when CP-SAT proved its status (OPTIMAL / INFEASIBLE) or
+    exhausted its deterministic work budget. If the wall-clock cap stopped it first (slow hardware),
+    a faster machine could return a different schedule.
+    """
+    try:
+        det_used = float(solver.ResponseProto().deterministic_time)
+    except Exception:
+        det_used = 0.0
+    det_limit = float(getattr(solver.parameters, "max_deterministic_time", 0.0) or 0.0)
+    det_enabled = 0.0 < det_limit < 1e9
+    proved = status_str in ("OPTIMAL", "INFEASIBLE")
+    budget_reached = det_enabled and det_used >= det_limit * 0.98
+    return {
+        "deterministic_time_used": round(det_used, 4),
+        "reproducible": bool(proved or budget_reached),
     }

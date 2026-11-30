@@ -29,6 +29,33 @@ const STRIPPED_RESPONSE_HEADERS = new Set([
 
 const RETRYABLE_GET_STATUSES = new Set([502, 503, 504]);
 
+/**
+ * Number of trusted proxies (Cloudflare edge + Render load balancer) that append to
+ * X-Forwarded-For in front of this frontend. Render appends to, rather than replaces, any
+ * client-sent X-Forwarded-For, so only the entry `hops` positions from the right is trusted.
+ * Must match the backend's TRUSTED_PROXY_HOPS.
+ */
+function trustedProxyHops(): number {
+  const raw = Number(process.env.TRUSTED_PROXY_HOPS ?? "2");
+  return Number.isFinite(raw) && raw >= 1 && raw <= 10 ? Math.floor(raw) : 2;
+}
+
+/** Resolve the real browser IP so the backend login limiter is per client, never one shared bucket. */
+function resolveClientIp(req: NextRequest): string | null {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[Math.max(0, parts.length - trustedProxyHops())];
+    }
+  }
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  return realIp || null;
+}
+
 function resolveBackendBase(): string {
   const raw = (process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8000").trim();
   return (/^https?:\/\//i.test(raw) ? raw : `http://${raw}`).replace(/\/+$/, "");
@@ -88,6 +115,12 @@ async function proxyToBackend(
     if (val) {
       forwardHeaders.set(headerName, val);
     }
+  }
+  // Single trusted entry over Render's private network: the backend uses it as-is for
+  // per-IP login rate limiting. Client-sent X-Forwarded-For values are never passed through.
+  const clientIp = resolveClientIp(req);
+  if (clientIp) {
+    forwardHeaders.set("x-forwarded-for", clientIp);
   }
 
   const method = req.method.toUpperCase();
