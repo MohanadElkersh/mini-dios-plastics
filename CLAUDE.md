@@ -30,3 +30,8 @@ App root: `mini-dios-workforce/` (backend = FastAPI + OR-Tools, frontend = Next.
 - Track B (technical): `docs/technical/TECHNICAL_REFERENCE.md`, `docs/CHANGELOG.md`, `docs/technical/CODEBASE_AND_UPDATES_LOG.md`.
 - Update both tracks and run `scripts/sync_docs_to_drive.py` only when documentation sync is requested or a feature milestone finishes. Never sync secrets.
 - Keep final summaries concise: modified files, test/build results, key metrics.
+
+## 7. Industrial Engineer Review Agent
+- Agent: `.claude/agents/industrial-engineer.md` (read-only: `Read`, `Grep`, `Glob`). Invoke with `@industrial-engineer` or "Use the industrial-engineer agent to review …".
+- Invoke before: changing `mini-dios-workforce/backend/adapters/plastics.py`; adding or re-weighting CP-SAT constraints/objectives (`core/solver.py`, UEM compile path); tuning the default factory or pilot datasets (`core/seed.py`, `core/snapshots/`); changing CTP pricing, shift/Ramadan calendars, PM logic, Risk Radar, KPIs, or WhatsApp dispatch wording; designing any new shop-floor feature.
+- It returns: Engineering Verdict, Critical Realism / Math Gaps (with `path:line`), Recommended Parameter or Constraint Improvements, Shop-Floor Adoption Notes (EN/AR). Treat its output as advice; implementation still follows sections 1–5.
