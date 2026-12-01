@@ -401,6 +401,14 @@ interface AppState {
   copilotDraftPrompt: string | null;
   setCopilotDraftPrompt: (prompt: string | null) => void;
   openCopilotWithPrompt: (prompt: string) => void;
+  copilotMode: "copilot" | "advisor";
+  setCopilotMode: (mode: "copilot" | "advisor") => void;
+  openAdvisor: () => void;
+  tourOpen: boolean;
+  startTour: () => void;
+  closeTour: () => void;
+  dismissedReplanRuns: string[];
+  dismissReplanWarning: (runId: string) => void;
   modifiedCount: number;
   loadDemo: (autoSolve?: boolean) => Promise<void>;
   uploadWorkbook: (file: File) => Promise<void>;
@@ -583,6 +591,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const openCopilotWithPrompt = useCallback((prompt: string) => {
     setCopilotDraftPrompt(prompt);
     setCopilotOpen(true);
+  }, []);
+  const [copilotMode, setCopilotMode] = useState<"copilot" | "advisor">("copilot");
+  const openAdvisor = useCallback(() => {
+    setCopilotMode("advisor");
+    setCopilotOpen(true);
+  }, []);
+  const [tourOpen, setTourOpen] = useState(false);
+  const startTour = useCallback(() => setTourOpen(true), []);
+  const closeTour = useCallback(() => setTourOpen(false), []);
+  const [dismissedReplanRuns, setDismissedReplanRuns] = useState<string[]>([]);
+  const dismissReplanWarning = useCallback((runId: string) => {
+    setDismissedReplanRuns((prev) => (prev.includes(runId) ? prev : [...prev, runId]));
   }, []);
   const [baselineSnapshot, setBaselineSnapshot] = useState<{
     dataset: PlantDataset | null;
@@ -2170,6 +2190,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setValidation(null);
     setPinnedScenarios([]);
     setCopilotOpen(false);
+    setTourOpen(false);
     setBriefModalOpen(false);
     setAdminPanelOpen(false);
     setDiBlueprintModalOpen(false);
@@ -2394,6 +2415,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         copilotDraftPrompt,
         setCopilotDraftPrompt,
         openCopilotWithPrompt,
+        copilotMode,
+        setCopilotMode,
+        openAdvisor,
+        tourOpen,
+        startTour,
+        closeTour,
+        dismissedReplanRuns,
+        dismissReplanWarning,
         modifiedCount,
         loadDemo,
         uploadWorkbook,

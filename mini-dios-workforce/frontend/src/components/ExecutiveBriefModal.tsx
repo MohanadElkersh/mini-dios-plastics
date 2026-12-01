@@ -22,7 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
-import { convertCurrency, formatMoney } from "@/lib/format";
+import { convertCurrency, formatMoney, formatPlanStamp } from "@/lib/format";
 import { CONSTRAINT_LABELS, COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 
@@ -492,6 +492,12 @@ export function ExecutiveBriefModal() {
                   <div>
                     <span className="text-slate-500">{t.briefRunId} </span>
                     <span className="text-cyan-300">{result.run_id.slice(0, 8)}...</span>
+                  </div>
+                  <div className="col-span-2 sm:col-span-4" data-testid="brief-plan-stamp">
+                    <span className="text-slate-500">{t.planStampLabel}: </span>
+                    <span dir="ltr" className="text-slate-200">
+                      {formatPlanStamp(result.created_at, lang)}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-500">{t.briefSolveTime} </span>

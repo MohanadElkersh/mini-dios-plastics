@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Optional
 
+from .replan import parent_of_rem
 from .ontology import (
     ContainerGroupSummary,
     GanttBlock,
@@ -82,6 +83,28 @@ def build_schedule_plan(
 
     for mid in by_press:
         by_press[mid].sort(key=lambda x: (x["start_min"], x["order_id"]))
+
+    # Split (breakdown) orders: lateness is charged once per parent, on the part that ends last.
+    # Empty when no "-REM" order exists -> behaviour unchanged.
+    non_final_part_ids: set[str] = set()
+    if any(parent_of_rem(oid) for oid in orders_by_id):
+        ends_by_group: dict[str, list[tuple[int, str]]] = defaultdict(list)
+        for _items in by_press.values():
+            for _it in _items:
+                _o = orders_by_id[_it["order_id"]]
+                _end = int(_it["start_min"]) + order_duration_mins(_o, molds_by_id[_o.mold_id])
+                ends_by_group[parent_of_rem(_o.order_id) or _o.order_id].append((_end, _o.order_id))
+        _unsched_groups = {
+            parent_of_rem(_it["order_id"]) or _it["order_id"] for _it in unscheduled_items
+        }
+        for _grp, _parts in ends_by_group.items():
+            if _grp in _unsched_groups:
+                # a part of this parent is unscheduled: it is charged as unscheduled and never on time
+                non_final_part_ids.update(oid for _, oid in _parts)
+                continue
+            if len(_parts) > 1:
+                _final = max(_parts, key=lambda t: (t[0], t[1]))[1]
+                non_final_part_ids.update(oid for _, oid in _parts if oid != _final)
 
     scheduled_jobs: list[ScheduledJob] = []
     gantt_blocks: list[GanttBlock] = []
@@ -163,6 +186,9 @@ def build_schedule_plan(
             tard_hrs = max(0.0, (end_min - due_min) / 60.0)
             early_hrs = max(0.0, (due_min - end_min) / 60.0)
             export_mult = ph.export_late_multiplier if order.is_export else 1.0
+            is_non_final = order.order_id in non_final_part_ids
+            if is_non_final:
+                tard_hrs = 0.0
             late_sar = tard_hrs * order.late_penalty_per_hr * export_mult
             wip_sar = early_hrs * gross_kg * (ph.holding_cost_per_kg_per_day / 24.0)
 
@@ -179,7 +205,9 @@ def build_schedule_plan(
             tot_run_mins += dur_mins
             tot_tardiness_hrs += tard_hrs
 
-            if tard_hrs <= 1e-6:
+            if is_non_final:
+                pass  # counted once, on the final part of the parent order
+            elif tard_hrs <= 1e-6:
                 on_time_cnt += 1
             else:
                 late_cnt += 1
@@ -429,7 +457,7 @@ def build_schedule_plan(
             )
         )
 
-    total_orders = len(dataset.orders)
+    total_orders = len({parent_of_rem(o.order_id) or o.order_id for o in dataset.orders})
     otif_pct = round((on_time_cnt / max(total_orders, 1)) * 100.0, 1)
     plant_oee_pct = round((oee_num / max(oee_den, 1e-6)) * 100.0, 1) if oee_den > 0 else 0.0
 

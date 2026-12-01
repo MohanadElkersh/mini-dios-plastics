@@ -204,6 +204,16 @@ class CopilotAskRequest(BaseModel):
     language: str = "en"
 
 
+class AdvisorAskRequest(BaseModel):
+    prompt: str = Field(default="", max_length=500)
+    intent: Optional[Literal["late_risk", "scrap_changeover", "tonnage_bottleneck", "ceo_summary"]] = None
+    language: Literal["en", "ar"] = "en"
+    current_result: Optional[SolveResult] = None
+    dataset: Optional[PlantDataset] = None
+    config: Optional[SolverConfig] = None
+    ai_polish: bool = False
+
+
 class WorkforceSolveRequest(BaseModel):
     dataset: Optional[PlantDataset] = None
     config: SolverConfig = Field(default_factory=SolverConfig)
@@ -623,6 +633,9 @@ def auth_logout(response: Response) -> dict:
 @router.post("/sandbox/reset")
 def sandbox_reset_endpoint(session: AuthSession = Depends(require_auth_session)) -> dict:
     """Reset ONLY the calling session's workspaces to the fresh demo plant."""
+    from core.solver import clear_baseline_cache
+
+    clear_baseline_cache(session.session_id)
     return get_audit_store().reset_session_sandbox(session_id=session.session_id)
 
 
@@ -805,6 +818,43 @@ async def copilot_ask_endpoint(
         flush=True,
     )
     return copilot_res
+
+
+@router.post("/advisor/ask")
+def advisor_ask_endpoint(
+    payload: AdvisorAskRequest,
+    session: AuthSession = Depends(require_auth_session),
+) -> dict:
+    """Deterministic "Ask IE Engineer" answer grounded in the solved plan. Never solves, never takes the solver slot."""
+    from adapters.plastics_advisor import answer_advisor, gateway_configured, maybe_ai_polish
+
+    result = payload.current_result
+    if result is None:
+        try:
+            store = get_audit_store()
+            runs = store.list_runs(limit=1, session_id=session.session_id)
+            if runs:
+                result = store.get_run(runs[0]["run_id"], session_id=session.session_id)
+        except Exception:
+            result = None
+    out = answer_advisor(result, payload.dataset, payload.config, payload.prompt, payload.intent, payload.language)
+    if payload.ai_polish and out["has_plan"]:
+        if not gateway_configured():
+            out["ai_error"] = "gateway_not_configured"
+        elif os.environ.get("OFFLINE_MODE", "false").lower() in ("true", "1", "yes"):
+            out["ai_error"] = "offline_mode"
+        else:
+            allowed, _used, _limit = consume_copilot_live_quota(session.session_id)
+            if not allowed:
+                out["ai_error"] = "quota_limited"
+            else:
+                polished, err = maybe_ai_polish(out["answer_text"], payload.prompt, payload.language)
+                if polished:
+                    out["answer_text"] = polished
+                    out["mode"] = "ai_assisted"
+                else:
+                    out["ai_error"] = err or "gateway_error"
+    return out
 
 
 @router.post("/export-dataset.xlsx")

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from .replan import parent_of_rem
 from .ontology import (
     FinancialReport,
     OrderProfitabilityItem,
@@ -19,6 +20,20 @@ from .ontology import (
     WorkforceResult,
     convert_sar_to_currency,
 )
+
+
+def resolve_job_order(job_order_id: str, orders_by_id: dict):
+    """Order record for a job id: exact id first, else the parent of an `X-REM[n]` remainder id."""
+    o = orders_by_id.get(job_order_id)
+    if o is not None:
+        return o
+    parent = parent_of_rem(job_order_id)
+    return orders_by_id.get(parent) if parent else None
+
+
+def _job_revenue_sar(job, o) -> float:
+    """Revenue of ONE scheduled job in SAR (job quantity, so done + remainder parts sum to the parent)."""
+    return job.quantity_pcs * o.unit_selling_price * (1.0 - o.discount_pct / 100.0)
 
 
 def _compute_plan_financials(
@@ -33,12 +48,14 @@ def _compute_plan_financials(
     to_cur = lambda sar: convert_sar_to_currency(sar, cur, fx)
     ph = config.physics
 
-    scheduled_ids = {j.order_id for j in plan.jobs if j.scheduled}
-    recognized_sar = sum(
-        o.quantity_pcs * o.unit_selling_price * (1.0 - o.discount_pct / 100.0)
-        for o in dataset.orders
-        if o.order_id in scheduled_ids
-    )
+    orders_by_id_pf = {o.order_id: o for o in dataset.orders}
+    recognized_sar = 0.0
+    for j in plan.jobs:
+        if not j.scheduled:
+            continue
+        o_j = resolve_job_order(j.order_id, orders_by_id_pf)
+        if o_j is not None:
+            recognized_sar += _job_revenue_sar(j, o_j)
     recognized_rev = to_cur(recognized_sar)
     at_risk_rev = round(max(0.0, total_booked_rev - recognized_rev), 2)
 
@@ -167,15 +184,12 @@ def compute_financial_report(
     order_profitability: list[OrderProfitabilityItem] = []
 
     for job in optimized.jobs:
-        o = orders_by_id.get(job.order_id)
+        o = resolve_job_order(job.order_id, orders_by_id)
         if o is None:
             continue
+        parent_id = parent_of_rem(job.order_id)
         unit_price_cur = to_cur(o.unit_selling_price)
-        order_rev = (
-            to_cur(o.quantity_pcs * o.unit_selling_price * (1.0 - o.discount_pct / 100.0))
-            if job.scheduled
-            else 0.0
-        )
+        order_rev = to_cur(_job_revenue_sar(job, o)) if job.scheduled else 0.0
         direct_resin = round(job.resin_cost, 2)
         alloc_energy = round(job.energy_cost + job.operating_cost, 2)
         alloc_purge = round(job.purge_cost * recovery_factor, 2)
@@ -190,10 +204,10 @@ def compute_financial_report(
         )
         order_profitability.append(
             OrderProfitabilityItem(
-                order_id=o.order_id,
+                order_id=job.order_id,
                 customer=o.customer,
                 sku_name=o.sku_name,
-                quantity_pcs=o.quantity_pcs,
+                quantity_pcs=job.quantity_pcs,
                 unit_selling_price=unit_price_cur,
                 discount_pct=o.discount_pct,
                 order_revenue=order_rev,
@@ -204,6 +218,8 @@ def compute_financial_report(
                 net_order_profit=net_profit,
                 order_margin_pct=margin_pct,
                 scheduled=job.scheduled,
+                parent_order_id=parent_id,
+                is_remainder=bool(parent_id),
             )
         )
 

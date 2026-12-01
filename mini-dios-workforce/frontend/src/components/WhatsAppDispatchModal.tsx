@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { generateWhatsAppDispatchApi } from "@/lib/api";
+import { formatPlanStamp } from "@/lib/format";
 import { COPY, DAY_NAMES_I18N, SHIFT_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { Lang, WhatsAppDispatchResponse } from "@/lib/types";
@@ -194,6 +195,18 @@ export function WhatsAppDispatchModal() {
                     <option value="ALL">{isAr ? "كل اليوم" : "All Day"}</option>
                   </select>
                 </div>
+              </div>
+            )}
+
+            {result && (
+              <div data-testid="whatsapp-plan-stamp" className="space-y-0.5 text-[11px] text-slate-400">
+                <div>
+                  {t.planStampLabel}:{" "}
+                  <span dir="ltr" className="font-mono text-slate-300">
+                    {formatPlanStamp(result.created_at, lang)}
+                  </span>
+                </div>
+                {scope === "day_shift" && <div>{t.shiftHoursPlantTime}</div>}
               </div>
             )}
 

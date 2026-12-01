@@ -16,6 +16,7 @@ from urllib.parse import quote
 from pydantic import BaseModel, Field
 
 from .ontology import DAY_NAMES, PlantDataset, SolveResult, SolverConfig
+from .replan import parent_of_rem
 from .workforce_solver import shift_layout
 
 DAY_NAMES_AR = ("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
@@ -178,6 +179,16 @@ def format_whatsapp_shift_dispatch(
     plan_stamp_line_ar = f"🧾 *الخطة:* #{plan_id}{solved_part_ar}{replan_ar}"
 
     lines: list[str] = []
+    if result.locks_dropped:
+        lock_hr = next(
+            (w.replan_from_hr for w in result.replan_warnings if w.replan_from_hr is not None), None
+        )
+        lock_n = f"{lock_hr:.0f}" if lock_hr is not None else (str(replan_hr) if replan_hr else "0")
+        lines.append(
+            f"⚠ تمت إعادة الجدولة بدون تثبيت من الساعة {lock_n} — راجع المكابس قبل التشغيل."
+            if is_ar
+            else f"⚠ Plan re-solved without locks from H{lock_n} — check presses before running."
+        )
     if is_ar:
         lines.append(f"🏭 *أمر تشغيل وتوزيع وردية — {plant_name}*")
         lines.append(f"🗓️ *النطاق:* {win_label}")
@@ -232,8 +243,12 @@ def format_whatsapp_shift_dispatch(
                 else:
                     co_alert = " ✅ تشغيل مستمر" if is_ar else " ✅ Continuous run"
 
+                rem_parent = parent_of_rem(j.order_id)
+                rem_note = ""
+                if rem_parent:
+                    rem_note = f" (باقي الأمر {rem_parent})" if is_ar else f" (remainder of {rem_parent})"
                 lines.append(
-                    f"  • *{j.order_id}* | {j.customer} — {j.sku_name}{exp_badge}"
+                    f"  • *{j.order_id}*{rem_note} | {j.customer} — {j.sku_name}{exp_badge}"
                 )
                 lines.append(
                     f"    القالب: *{j.mold_id}* | الخامة: *{j.resin_code} ({col_lbl})* | {t_start} ← {t_end}{co_alert}"

@@ -1,4 +1,6 @@
 import type {
+  AdvisorAnswer,
+  AdvisorIntent,
   AdminEngineModeStatus,
   AdminEngineModeSwitchResponse,
   AuditLogItem,
@@ -362,6 +364,47 @@ export async function askCopilotApi(
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new Error("Copilot request timed out after 25 seconds. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function askAdvisorApi(
+  prompt: string,
+  intent: AdvisorIntent | null,
+  language: Lang,
+  currentResult?: SolveResult | null,
+  dataset?: PlantDataset | null,
+  config?: SolverConfig | null
+): Promise<AdvisorAnswer> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${API_BASE}/api/advisor/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        prompt: prompt.slice(0, 500),
+        intent,
+        language,
+        current_result: currentResult ?? null,
+        dataset: dataset ?? null,
+        config: config ?? null,
+        ai_polish: false,
+      }),
+      signal: controller.signal,
+    });
+    return await handleJson<AdvisorAnswer>(res);
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(
+        language === "ar"
+          ? "انتهت مهلة الطلب (١٢ ثانية). حاول مجدداً."
+          : "Advisor request timed out after 12 seconds. Please try again."
+      );
     }
     throw err;
   } finally {

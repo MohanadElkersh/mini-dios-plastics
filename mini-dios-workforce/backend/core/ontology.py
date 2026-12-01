@@ -1163,6 +1163,8 @@ class OrderProfitabilityItem(BaseModel):
     net_order_profit: float
     order_margin_pct: float
     scheduled: bool
+    parent_order_id: Optional[str] = None
+    is_remainder: bool = False
 
 
 class FinancialReport(BaseModel):
@@ -1322,6 +1324,14 @@ class RiskRadarReport(BaseModel):
 EngineMode = Literal["uem_di_v1", "legacy_cpsat_v1"]
 
 
+class ReplanWarning(BaseModel):
+    code: Literal["locks_dropped", "reference_unavailable"]
+    severity: Literal["warning"] = "warning"
+    message_en: str
+    message_ar: str
+    replan_from_hr: Optional[float] = None
+
+
 class SolveResult(BaseModel):
     run_id: str
     created_at: str
@@ -1343,3 +1353,6 @@ class SolveResult(BaseModel):
     audit: AuditRecord
     workforce: Optional[WorkforceResult] = None
     risk_radar: Optional[RiskRadarReport] = None
+    replan_warnings: list[ReplanWarning] = Field(default_factory=list)
+    locks_dropped: bool = False
+    timezone: str = "UTC"

@@ -18,7 +18,9 @@ import { convertCurrency, formatMoney } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { CopilotResult } from "@/lib/types";
+import { AdvisorPanel } from "./AdvisorPanel";
 import { PinScenarioButton } from "./PinScenarioButton";
+import { ReplanWarningBanner } from "./ReplanWarningBanner";
 
 interface MessageItem {
   id: string;
@@ -43,6 +45,8 @@ export function CopilotDrawer() {
     setCopilotOpen,
     copilotDraftPrompt,
     setCopilotDraftPrompt,
+    copilotMode,
+    setCopilotMode,
   } = useApp();
 
   const t = COPY[lang];
@@ -138,7 +142,7 @@ export function CopilotDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/65 backdrop-blur-sm md:items-stretch">
+    <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/65 backdrop-blur-sm md:items-stretch print:hidden">
       <div
         data-testid="copilot-drawer"
         className="flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-[#070b14] shadow-2xl md:h-dvh md:max-h-dvh md:max-w-xl md:rounded-none md:border-s md:border-t-0"
@@ -171,6 +175,40 @@ export function CopilotDrawer() {
           </button>
         </div>
 
+        {/* Segmented mode tabs */}
+        <div className="shrink-0 border-b border-slate-800 px-4 py-2 sm:px-5">
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={copilotMode === "copilot"}
+              data-testid="copilot-tab"
+              onClick={() => setCopilotMode("copilot")}
+              className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                copilotMode === "copilot" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {t.advTabCopilot}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={copilotMode === "advisor"}
+              data-testid="advisor-tab"
+              onClick={() => setCopilotMode("advisor")}
+              className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                copilotMode === "advisor" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {t.advTabAsk}
+            </button>
+          </div>
+        </div>
+
+        {copilotMode === "advisor" ? (
+          <AdvisorPanel />
+        ) : (
+          <>
         {/* Starter Chips (Single-row scroll strip on mobile, wrapped on desktop) */}
         <div className="shrink-0 border-b border-slate-800/80 bg-slate-950/60 px-4 py-2.5 sm:px-5 sm:py-3">
           <div className="mb-1.5 text-[11px] font-semibold text-slate-400">{t.copilotQuickPrompts}</div>
@@ -354,6 +392,14 @@ export function CopilotDrawer() {
                         </div>
                       </div>
                     )}
+
+                    {/* Re-plan warning for this simulated result */}
+                    {(() => {
+                      const w = m.response.production_result ?? m.response.result;
+                      return w?.replan_warnings?.length ? (
+                        <ReplanWarningBanner resultOverride={w} testId="copilot-replan-banner" />
+                      ) : null;
+                    })()}
 
                     {/* Simulation KPI Preview */}
                     {(() => {
@@ -557,6 +603,8 @@ export function CopilotDrawer() {
             </button>
           </form>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

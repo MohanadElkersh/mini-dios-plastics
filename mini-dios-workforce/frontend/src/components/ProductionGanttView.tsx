@@ -13,6 +13,8 @@ import {
   Droplet,
   Wrench,
 } from "lucide-react";
+import { RemChip } from "@/components/RemChip";
+import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
 import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
 import {
@@ -113,11 +115,12 @@ export function ProductionGanttView() {
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-6">
+      <ReplanWarningBanner />
       {/* Compact Proactive Risk Radar Strip */}
       <RiskRadarPanel compact />
 
       {/* Press-by-Press Production Gantt Card */}
-      <div className="dios-card w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-5">
+      <div data-tour="gantt" className="dios-card w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-5">
         <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-white">{t.ganttTitle}</h2>
@@ -362,6 +365,7 @@ export function ProductionGanttView() {
                               <span className="truncate">
                                 {b.order_id} • {b.mold_id}
                               </span>
+                              <RemChip id={b.order_id} />
                             </button>
                           );
                         }
@@ -487,6 +491,7 @@ export function ProductionGanttView() {
                   {activeBlock.block_type}
                 </span>
                 <span className="font-semibold text-white">{activeBlock.label}</span>
+                <RemChip id={activeBlock.order_id} />
                 {activeBlock.mold_id && (
                   <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[11px] text-indigo-200">
                     {activeBlock.mold_id}
@@ -633,7 +638,10 @@ export function ProductionGanttView() {
                       {j.machine_id}
                     </td>
                     <td className="px-2 py-2">
-                      <div className="font-semibold text-white">{j.order_id}</div>
+                      <div className="font-semibold text-white">
+                        {j.order_id}
+                        <RemChip id={j.order_id} />
+                      </div>
                       <div className="text-[11px] text-slate-400">{j.sku_name}</div>
                     </td>
                     <td className="px-2 py-2 font-mono text-slate-300">{j.mold_id}</td>

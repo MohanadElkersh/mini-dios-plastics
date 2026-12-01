@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { MoneyFirstSummaryStrip } from "@/components/MoneyFirstSummaryStrip";
+import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -80,7 +81,10 @@ export function ScopeView() {
 
   return (
     <div className="space-y-6">
-      <MoneyFirstSummaryStrip />
+      <ReplanWarningBanner />
+      <div data-tour="money-summary" className="min-w-0">
+        <MoneyFirstSummaryStrip />
+      </div>
 
       {/* Reset Feedback Notification */}
       {resetFeedback && (
@@ -264,6 +268,7 @@ export function ScopeView() {
             <button
               type="button"
               data-testid="btn-open-ctp-scope"
+              data-tour="ctp-advisor"
               onClick={() => setCtpModalOpen(true)}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
             >

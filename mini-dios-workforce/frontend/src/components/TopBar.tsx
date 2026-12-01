@@ -10,7 +10,9 @@ import {
   Factory,
   GanttChartSquare,
   GitBranch,
+  Compass,
   Globe,
+  HardHat,
   Layers,
   Loader2,
   LogOut,
@@ -54,6 +56,8 @@ export function TopBar() {
     runSolve,
     setBriefModalOpen,
     setCopilotOpen,
+    openAdvisor,
+    startTour,
     auth,
     logout,
     resetHostedSandbox,
@@ -396,6 +400,27 @@ export function TopBar() {
 
                   <button
                     type="button"
+                    data-testid="ask-ie-button"
+                    onClick={openAdvisor}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 hover:text-white"
+                  >
+                    <HardHat className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <span>{t.advEntryBtn}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="tour-replay"
+                    onClick={startTour}
+                    title={t.tourReplayTitle}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/50 hover:text-white"
+                  >
+                    <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                    <span>{t.tourReplay}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     data-testid="btn-run-solve"
                     disabled={loading || (validation !== null && !validation.ready)}
                     onClick={() => {
@@ -553,6 +578,19 @@ export function TopBar() {
                   </div>
                 </div>
               )}
+
+              <button
+                type="button"
+                data-testid="mobile-tour-replay"
+                onClick={() => {
+                  setMobileControlsOpen(false);
+                  startTour();
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-white"
+              >
+                <Compass className="h-4 w-4 text-cyan-400" />
+                <span>{t.tourReplayTitle}</span>
+              </button>
 
               {/* Physics Toggles */}
               <div className="space-y-2">
@@ -772,6 +810,17 @@ export function TopBar() {
           >
             <Sparkles className="h-4 w-4 text-cyan-400" />
             <span>{t.copilotButton}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="mobile-ask-ie-button"
+            aria-label={t.advEntryBtn}
+            title={t.advEntryBtn}
+            onClick={openAdvisor}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 text-amber-200 transition hover:bg-amber-500/25"
+          >
+            <HardHat className="h-4 w-4 text-amber-400" />
           </button>
         </div>
       </div>

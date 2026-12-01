@@ -483,6 +483,8 @@ export interface OrderProfitabilityItem {
   net_order_profit: number;
   order_margin_pct: number;
   scheduled: boolean;
+  parent_order_id?: string | null;
+  is_remainder?: boolean;
 }
 
 export interface FinancialReport {
@@ -631,9 +633,20 @@ export interface RiskRadarReport {
   alerts: RiskAlert[];
 }
 
+export interface ReplanWarning {
+  code: "locks_dropped" | "reference_unavailable";
+  severity: "warning";
+  message_en: string;
+  message_ar: string;
+  replan_from_hr: number | null;
+}
+
 export interface SolveResult {
   run_id: string;
   created_at: string;
+  timezone?: string;
+  replan_warnings?: ReplanWarning[];
+  locks_dropped?: boolean;
   dataset_name: string;
   currency: Currency;
   fx_egp_per_sar: number;
@@ -1428,4 +1441,46 @@ export interface PilotImportResponse {
   dataset: PlantDataset;
   config: SolverConfig;
   report: CsvImportReport;
+}
+
+export type AdvisorIntent = "late_risk" | "scrap_changeover" | "tonnage_bottleneck" | "ceo_summary";
+
+export interface AdvisorFacts {
+  run_id: string | null;
+  status: string | null;
+  active_engine: string | null;
+  reproducible: boolean | null;
+  stopped_by: string | null;
+  solve_time_ms: number | null;
+  currency: Currency | null;
+  weekly_savings: number | null;
+  late_orders: { order_id: string; press_id: string; tardiness_hrs: number; late_penalty: number }[];
+  top_purge: {
+    order_id: string;
+    press_id: string;
+    purge_scrap_kg: number;
+    changeover_hours: number;
+    transition_type: string;
+  }[];
+  clamp: { press_id: string; tonnage: number; mold_id: string; required_tonnage: number }[];
+  bottlenecks: { press_id: string; utilization_pct: number }[];
+  fired_rules: { rule_id: string; hit_count: number }[];
+  replan_from_hr: number | null;
+  locks_dropped: boolean;
+  plan_id: string | null;
+  created_at: string | null;
+}
+
+export interface AdvisorAnswer {
+  has_plan: boolean;
+  intent: AdvisorIntent | null;
+  intent_source: "chip" | "keyword" | "default";
+  mode: "deterministic" | "ai_assisted";
+  language: Lang;
+  answer_text: string;
+  summary_text: string;
+  sections: { title: string; bullets: string[] }[];
+  entities: { orders: string[]; presses: string[] };
+  facts: AdvisorFacts;
+  ai_error: string | null;
 }

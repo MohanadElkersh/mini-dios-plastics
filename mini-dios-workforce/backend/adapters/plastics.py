@@ -39,7 +39,14 @@ from core.di import (
     validate_business_architecture,
 )
 from core.disruptions import apply_plant_scenarios
-from core.replan import FreezeSpec, ReplanReference, annotate_applied_scenarios, build_freeze
+from core.replan import (
+    FreezeSpec,
+    ReplanReference,
+    annotate_applied_scenarios,
+    build_freeze,
+    build_replan_warning,
+    rem_map,
+)
 from core.financials import compute_financial_report
 from core.kpi import build_schedule_plan, build_scorecard
 from core.ontology import (
@@ -1697,6 +1704,55 @@ def build_plastics_causal_decision_model(
 
 
 # --------------------------------------------------------------------------------------------
+_REPLAN_WARNING_TEXTS: dict[str, tuple[str, str]] = {
+    "locks_dropped": (
+        "Plan re-solved from scratch. Jobs that already ran before H{n} could not be kept in place, "
+        "so they may have moved. Check the Gantt against what is actually on the presses before dispatch.",
+        "تمت إعادة الجدولة من الصفر: تعذّر تثبيت الأوامر المنفذة قبل الساعة {n}، "
+        "وقد تكون تحركت. راجع الجدول مقارنةً بالمكابس الفعلية قبل الإرسال.",
+    ),
+    "reference_unavailable": (
+        "No reference plan was available, so jobs before H{n} were not locked. "
+        "Check the Gantt against the floor before dispatch.",
+        "لا توجد خطة مرجعية، لذلك لم يتم تثبيت الأوامر قبل الساعة {n}. "
+        "راجع الجدول مقارنةً بأرض المصنع قبل الإرسال.",
+    ),
+}
+
+
+def plastics_replan_warnings(
+    replan_ref: Optional[ReplanReference],
+    freeze_spec: Optional[FreezeSpec],
+    fallback_triggered: bool,
+) -> list:
+    """Shared by both engines: structured `ReplanWarning`s with identical codes."""
+    if replan_ref is None:
+        return []
+    code: Optional[str] = None
+    if replan_ref.ref_plan is None:
+        code = "reference_unavailable"
+    elif fallback_triggered:
+        code = "locks_dropped"
+    if code is None:
+        return []
+    en, ar = _REPLAN_WARNING_TEXTS[code]
+    return [build_replan_warning(code, replan_ref.now_min, en, ar)]
+
+
+def replan_audit_params(
+    replan_ref: Optional[ReplanReference],
+    freeze_spec: Optional[FreezeSpec],
+) -> dict:
+    """Extra `solver_params` entries (rem map, baseline reuse flag) for a mid-horizon re-plan."""
+    out: dict = {}
+    rm = rem_map(freeze_spec)
+    if rm:
+        out["replan_rem_map"] = rm
+    if replan_ref is not None:
+        out["baseline_reused"] = bool(getattr(replan_ref, "baseline_reused", False))
+    return out
+
+
 # Full End-to-End 5-Layer UEM + DI Plastics Optimization Pipeline (with Two-Way Labor Coupling)
 # --------------------------------------------------------------------------------------------
 def solve_plastics_via_uem(
@@ -1728,6 +1784,7 @@ def solve_plastics_via_uem(
     if freeze is not None and freeze.ref_plan is not None:
         eff_ds, freeze_spec = build_freeze(eff_ds, config, freeze.ref_plan, freeze.now_min)
     replan_warning = freeze.warning if freeze is not None else ""
+    fallback_triggered = False
 
     def _horizon_for(ds: PlantDataset) -> int:
         molds_by_id = {m.mold_id: m for m in ds.molds}
@@ -1762,6 +1819,7 @@ def solve_plastics_via_uem(
     if freeze_spec is not None and uem_sol.status not in ("OPTIMAL", "FEASIBLE"):
         # Safety net: pins made the model infeasible -> re-solve once without the lock and say so.
         assert freeze is not None
+        fallback_triggered = True
         freeze_spec = None
         replan_warning = (
             f"Warning: locked schedule was infeasible; re-solved without locking jobs before "
@@ -1899,6 +1957,8 @@ def solve_plastics_via_uem(
         annotate_applied_scenarios(eff_state.applied_scenarios, freeze.now_min, freeze_spec, replan_warning)
         if freeze_spec is not None:
             solver_params["replan_from_min"] = int(freeze_spec.now_min)
+        solver_params.update(replan_audit_params(freeze, freeze_spec))
+    replan_warnings = plastics_replan_warnings(freeze, freeze_spec, fallback_triggered)
 
     audit = AuditRecord(
         inputs_sha256=inputs_sha,
@@ -1938,6 +1998,9 @@ def solve_plastics_via_uem(
         audit=audit,
         workforce=workforce,
         risk_radar=risk_radar,
+        replan_warnings=replan_warnings,
+        locks_dropped=bool(replan_warnings),
+        timezone="UTC",
     )
 
 

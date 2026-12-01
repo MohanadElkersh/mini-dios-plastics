@@ -65,6 +65,45 @@ def clear_all_sandbox_engine_overrides() -> None:
     """Clear all in-memory sandbox engine overrides (used by test fixtures)."""
     with _engine_lock:
         _sandbox_engine_overrides.clear()
+    with _baseline_cache_lock:
+        _baseline_cache.clear()
+
+
+# Bounded cache of the last breakdown-free plan per (sandbox, engine, dataset+config) so a mid-horizon
+# breakdown re-plan on a custom plant reuses its as-planned reference instead of solving it twice.
+_BASELINE_CACHE_MAX = 4
+_baseline_cache_lock = threading.Lock()
+_baseline_cache: "dict[tuple[str, str, str], SolveResult]" = {}
+
+
+def _baseline_cache_key(
+    dataset: "PlantDataset", ref_cfg: "SolverConfig", engine: str, sandbox_id: Optional[str]
+) -> tuple[str, str, str]:
+    blob = json.dumps(
+        {"d": dataset.model_dump(mode="json"), "c": ref_cfg.model_dump(mode="json")}, sort_keys=True
+    )
+    return (_normalize_sandbox_id(sandbox_id), engine, hashlib.sha256(blob.encode("utf-8")).hexdigest())
+
+
+def _baseline_cache_get(key: tuple[str, str, str]) -> "Optional[SolveResult]":
+    with _baseline_cache_lock:
+        return _baseline_cache.get(key)
+
+
+def _baseline_cache_put(key: tuple[str, str, str], res: "SolveResult") -> None:
+    with _baseline_cache_lock:
+        _baseline_cache.pop(key, None)
+        _baseline_cache[key] = res
+        while len(_baseline_cache) > _BASELINE_CACHE_MAX:
+            _baseline_cache.pop(next(iter(_baseline_cache)))
+
+
+def clear_baseline_cache(sandbox_id: Optional[str] = None) -> None:
+    """Drop cached baselines for one sandbox (or all when `sandbox_id` is None and no context)."""
+    sid = _normalize_sandbox_id(sandbox_id)
+    with _baseline_cache_lock:
+        for k in [k for k in _baseline_cache if k[0] == sid]:
+            _baseline_cache.pop(k, None)
 
 
 def get_effective_engine(sandbox_id: Optional[str] = None) -> EngineMode:
@@ -1115,6 +1154,13 @@ def _freeze_prepass(
         update={"scenarios": config.scenarios.model_copy(update={"machine_breakdowns": []})}
     )
     ref_res: Optional[SolveResult] = serve_default_snapshot(dataset, ref_cfg, active_engine)
+    baseline_reused = ref_res is not None
+    if ref_res is None:
+        cache_key = _baseline_cache_key(dataset, ref_cfg, active_engine, sandbox_id)
+        cached = _baseline_cache_get(cache_key)
+        if cached is not None:
+            ref_res = cached
+            baseline_reused = True
     if ref_res is None:
         try:
             ref_res = _solve_plant_schedule_unguarded(dataset, ref_cfg, sandbox_id=sandbox_id)
@@ -1129,10 +1175,27 @@ def _freeze_prepass(
             ref_plan=None,
             warning=f"Warning: as-planned reference unavailable; jobs before H{now_min / 60.0:.0f} were not locked.",
         )
-    return ReplanReference(now_min=now_min, ref_plan=ref_res.optimized)
+    return ReplanReference(now_min=now_min, ref_plan=ref_res.optimized, baseline_reused=baseline_reused)
 
 
 def _solve_plant_schedule_unguarded(
+    dataset: PlantDataset,
+    config: SolverConfig,
+    sandbox_id: Optional[str] = None,
+) -> SolveResult:
+    cache_key: Optional[tuple[str, str, str]] = None
+    if not config.scenarios.machine_breakdowns:
+        try:  # key from the caller's inputs BEFORE the solve (the pipeline may normalise copies)
+            cache_key = _baseline_cache_key(dataset, config, get_effective_engine(sandbox_id), sandbox_id)
+        except Exception:  # cache is an optimisation only
+            cache_key = None
+    result = _solve_plant_schedule_core(dataset, config, sandbox_id=sandbox_id)
+    if cache_key is not None and result.status in ("OPTIMAL", "FEASIBLE"):
+        _baseline_cache_put(cache_key, result)
+    return result
+
+
+def _solve_plant_schedule_core(
     dataset: PlantDataset,
     config: SolverConfig,
     sandbox_id: Optional[str] = None,
@@ -1167,6 +1230,7 @@ def _solve_plant_schedule_unguarded(
     if replan_ref is not None and replan_ref.ref_plan is not None:
         eff_ds, freeze_spec = build_freeze(eff_ds, config, replan_ref.ref_plan, replan_ref.now_min)
     replan_warning = replan_ref.warning if replan_ref is not None else ""
+    fallback_triggered = False
 
     def _horizon_for(ds: PlantDataset) -> int:
         # Dynamic horizon driven by PlantPhysicsConfig.horizon_hrs with extended scheduling tail
@@ -1191,6 +1255,7 @@ def _solve_plant_schedule_unguarded(
     )
     if freeze_spec is not None and status_str not in ("OPTIMAL", "FEASIBLE"):
         # Safety net: pins made the model infeasible -> re-solve once without the lock and say so.
+        fallback_triggered = True
         freeze_spec = None
         replan_warning = (
             f"Warning: locked schedule was infeasible; re-solved without locking jobs before "
@@ -1206,6 +1271,12 @@ def _solve_plant_schedule_unguarded(
         annotate_applied_scenarios(eff_state.applied_scenarios, replan_ref.now_min, freeze_spec, replan_warning)
         if freeze_spec is not None:
             solver_params["replan_from_min"] = int(freeze_spec.now_min)
+        from adapters.plastics import plastics_replan_warnings, replan_audit_params
+
+        solver_params.update(replan_audit_params(replan_ref, freeze_spec))
+    replan_warnings = []
+    if replan_ref is not None:
+        replan_warnings = plastics_replan_warnings(replan_ref, freeze_spec, fallback_triggered)
 
     scorecard = build_scorecard(baseline_plan, opt_plan, config)
     # Coupled floor-workforce CP-SAT: demand is derived from the solved Press Gantt above.
@@ -1272,4 +1343,7 @@ def _solve_plant_schedule_unguarded(
         audit=audit,
         workforce=workforce,
         risk_radar=risk_radar,
+        replan_warnings=replan_warnings,
+        locks_dropped=bool(replan_warnings),
+        timezone="UTC",
     )

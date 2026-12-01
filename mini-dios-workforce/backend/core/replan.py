@@ -23,11 +23,13 @@ With no breakdown, or a breakdown at hour 0, nothing here runs and the model is 
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
 from .ontology import (
     AppliedScenario,
+    ReplanWarning,
     PlantDataset,
     ProductionOrder,
     SchedulePlan,
@@ -60,6 +62,7 @@ class ReplanReference:
     now_min: int
     ref_plan: Optional[SchedulePlan] = None
     warning: str = ""
+    baseline_reused: bool = False
 
 
 def compute_replan_now_min(config: SolverConfig) -> int:
@@ -198,3 +201,41 @@ def annotate_applied_scenarios(
     ) or next((a for a in applied if a.type == "machine_breakdown"), None)
     if target is not None:
         target.description = f"{target.description} {' '.join(parts)}"
+
+
+_REM_RE = re.compile(r"^(?P<parent>.+)-REM\d*$")
+
+
+def parent_of_rem(order_id: str) -> Optional[str]:
+    """Parent id for a `<id>-REM[n]` remainder id; None for a normal id."""
+    m = _REM_RE.match(order_id or "")
+    return m.group("parent") if m else None
+
+
+def rem_map(spec: Optional[FreezeSpec]) -> dict[str, str]:
+    """`{ "<id>-REM": "<id>" }` for every remainder created by the freeze split."""
+    if spec is None:
+        return {}
+    out: dict[str, str] = {}
+    for rid in spec.rem_order_ids:
+        parent = parent_of_rem(rid)
+        if parent:
+            out[rid] = parent
+    return out
+
+
+def build_replan_warning(
+    code: str,
+    now_min: int,
+    message_en: str,
+    message_ar: str,
+) -> ReplanWarning:
+    """Structured warning from caller-supplied texts (`{n}` is replaced by the re-plan hour)."""
+    n = f"{now_min / 60.0:.0f}"
+    return ReplanWarning(
+        code=code,  # type: ignore[arg-type]
+        severity="warning",
+        message_en=message_en.replace("{n}", n),
+        message_ar=message_ar.replace("{n}", n),
+        replan_from_hr=round(now_min / 60.0, 2),
+    )

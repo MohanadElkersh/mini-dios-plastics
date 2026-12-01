@@ -17,7 +17,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { convertCurrency, formatMoney } from "@/lib/format";
+import { convertCurrency, formatMoney, formatPlanStamp } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { DecisionCheckpoint } from "@/lib/types";
@@ -312,7 +312,7 @@ export function DecisionCheckpointsDrawer() {
                     </span>
                     <span dir="ltr" className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
                       <Clock className="h-3 w-3 text-slate-500" />
-                      <span>{new Date(cp.created_at).toLocaleString()}</span>
+                      <span>{formatPlanStamp(cp.created_at, lang)}</span>
                     </span>
                   </div>
 

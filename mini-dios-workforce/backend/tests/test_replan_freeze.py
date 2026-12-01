@@ -320,3 +320,14 @@ def test_uem_verify_flags_moved_fixed_activity():
     assert wrong_res.passed is False and any("pinned to resource R1" in d for d in wrong_res.details)
     early = p5(solution(0, "R1", 90))
     assert early.passed is False and any("busy floor" in d for d in early.details)
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_midshift_breakdown_reports_rem_map_and_baseline_reuse(replan_runs, engine):
+    run = replan_runs[engine]
+    sp = run["res"].audit.solver_params
+    assert sp.get("baseline_reused") is True  # default snapshot served as the as-planned reference
+    expected = {rid: rid.rsplit("-REM", 1)[0] for rid in run["spec"].rem_order_ids}
+    assert sp.get("replan_rem_map", {}) == expected
+    assert run["res"].locks_dropped is False and run["res"].replan_warnings == []
+    assert run["res"].timezone == "UTC"

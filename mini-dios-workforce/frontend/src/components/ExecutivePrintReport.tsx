@@ -2,7 +2,8 @@
 
 import React from "react";
 import { Printer, X } from "lucide-react";
-import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
+import { convertCurrency, formatMoney, formatNumber, formatPlanStamp } from "@/lib/format";
+import { getReplanWarningText } from "@/components/ReplanWarningBanner";
 import { computeOnTimeExportPct } from "@/components/MoneyFirstSummaryStrip";
 import { COLOR_LABELS, COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -75,7 +76,12 @@ export function ExecutivePrintReport() {
             {isAr ? "العملة النشطة:" : "Currency:"} {currency}
           </div>
           <div>
-            {isAr ? "التاريخ:" : "Date:"} {new Date().toISOString().slice(0, 10)}
+            {isAr ? "التاريخ:" : "Date:"}{" "}
+            <span dir="ltr">
+              {result?.created_at
+                ? formatPlanStamp(result.created_at, lang)
+                : new Date().toISOString().slice(0, 10)}
+            </span>
           </div>
           {result && (
             <div>
@@ -84,6 +90,15 @@ export function ExecutivePrintReport() {
           )}
         </div>
       </div>
+
+      {result && getReplanWarningText(result, lang) && (
+        <div
+          data-testid="print-replan-warning"
+          className="mt-3 rounded-lg border border-amber-600 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+        >
+          {t.replanPrintLine}: {getReplanWarningText(result, lang)}
+        </div>
+      )}
 
       {/* Money-first KPIs (boardroom brief) */}
       {result && sc && fin && (

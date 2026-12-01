@@ -96,3 +96,35 @@ def test_cpsat_net_profit_beats_fifo_baseline():
     assert fin.total_weekly_savings > 0
     assert 15.0 <= fin.optimized.gross_margin_pct <= 40.0
     assert len(fin.order_profitability) == len(ds.orders)
+
+
+def test_rem_job_rolls_up_to_parent_order_revenue():
+    """A `<id>-REM` job resolves to its parent: done + remainder revenue == parent revenue."""
+    ds = demo_dataset()
+    cfg = default_config()
+    res = solve_plant_schedule(ds, cfg)
+    opt = res.optimized.model_copy(deep=True)
+    done = next(j for j in opt.jobs if j.scheduled and j.order_id == "ORD-01")
+    parent = next(o for o in ds.orders if o.order_id == "ORD-01")
+    rem = done.model_copy(deep=True, update={"order_id": "ORD-01-REM"})
+    done.quantity_pcs = parent.quantity_pcs // 3
+    rem.quantity_pcs = parent.quantity_pcs - done.quantity_pcs
+    opt.jobs.append(rem)
+
+    fin = compute_financial_report(ds, cfg, res.baseline, opt, res.workforce)
+    rows = {r.order_id: r for r in fin.order_profitability}
+    assert rows["ORD-01-REM"].is_remainder and rows["ORD-01-REM"].parent_order_id == "ORD-01"
+    assert rows["ORD-01"].parent_order_id is None and rows["ORD-01"].is_remainder is False
+    expected = parent.quantity_pcs * parent.unit_selling_price * (1.0 - parent.discount_pct / 100.0)
+    assert rows["ORD-01"].order_revenue + rows["ORD-01-REM"].order_revenue == pytest.approx(expected, abs=0.02)
+    assert fin.optimized.recognized_revenue == pytest.approx(res.financials.optimized.recognized_revenue, abs=0.02)
+
+
+def test_default_plan_savings_and_no_rem_rows():
+    from core.default_snapshot import serve_default_snapshot
+
+    # The demo plant is served from the shipped deterministic snapshot (a live solve is time-limited).
+    res = serve_default_snapshot(demo_dataset(), default_config(), "legacy_cpsat_v1")
+    assert res is not None
+    assert res.financials.total_weekly_savings == pytest.approx(16527.84, abs=0.01)
+    assert all(not r.is_remainder and r.parent_order_id is None for r in res.financials.order_profitability)

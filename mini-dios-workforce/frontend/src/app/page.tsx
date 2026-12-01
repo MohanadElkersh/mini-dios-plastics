@@ -11,6 +11,7 @@ import { DIBlueprintModal } from "@/components/DIBlueprintModal";
 import { ExecutiveBriefModal } from "@/components/ExecutiveBriefModal";
 import { ExecutivePrintReport } from "@/components/ExecutivePrintReport";
 import { FinancialsView } from "@/components/FinancialsView";
+import { GuidedTour } from "@/components/GuidedTour";
 import { GuidedOnboardingModal } from "@/components/GuidedOnboardingModal";
 import { HistoricalBacktestModal } from "@/components/HistoricalBacktestModal";
 import { LoginGate } from "@/components/LoginGate";
@@ -205,6 +206,7 @@ function DashboardShell() {
         <CTPQuoterModal />
         <WhatsAppDispatchModal />
         <DIBlueprintModal />
+        <GuidedTour />
       </main>
       <ExecutivePrintReport />
       <footer className="border-t border-slate-800/70 px-4 pt-3 pb-24 text-center text-[11px] text-slate-500 lg:pb-3 print:hidden">

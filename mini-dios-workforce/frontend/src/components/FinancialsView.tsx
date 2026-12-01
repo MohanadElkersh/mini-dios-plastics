@@ -34,6 +34,7 @@ import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { Currency } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
+import { RemChip } from "./RemChip";
 import { ScenarioComparisonMatrix } from "./ScenarioComparisonMatrix";
 
 function pctChange(base: number, opt: number): string {
@@ -100,7 +101,17 @@ export function FinancialsView() {
   );
 
   const filteredOrderRows = useMemo(() => {
-    const rows = fin?.order_profitability ?? [];
+    const raw = fin?.order_profitability ?? [];
+    // Group remainder (REM) rows directly under their parent order (stable).
+    const firstIdx = new Map<string, number>();
+    raw.forEach((r, i) => {
+      const k = r.parent_order_id ?? r.order_id;
+      if (!firstIdx.has(k)) firstIdx.set(k, i);
+    });
+    const rows = raw
+      .map((r, i) => ({ r, i, g: firstIdx.get(r.parent_order_id ?? r.order_id) ?? i }))
+      .sort((a, b) => a.g - b.g || a.i - b.i)
+      .map((x) => x.r);
     const q = orderQuery.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter(
@@ -812,7 +823,7 @@ export function FinancialsView() {
                 const prodCost =
                   row.direct_resin_cost + row.allocated_energy_cost + row.allocated_purge_cost;
                 const draftVal =
-                  priceDrafts[row.order_id] ?? String(row.unit_selling_price);
+                  priceDrafts[row.parent_order_id ?? row.order_id] ?? String(row.unit_selling_price);
                 const badgeClass =
                   row.order_margin_pct >= 18
                     ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
@@ -824,6 +835,7 @@ export function FinancialsView() {
                   <tr key={row.order_id} className="hover:bg-slate-900/40">
                     <td className="sticky start-0 z-10 bg-[#0f1629]/95 px-4 py-2.5 font-mono font-bold text-cyan-300">
                       {row.order_id}
+                      <RemChip id={row.order_id} />
                     </td>
                     <td className="px-4 py-2.5 text-slate-200">{row.customer}</td>
                     <td className="px-4 py-2.5 text-slate-300">{row.sku_name}</td>
@@ -837,7 +849,9 @@ export function FinancialsView() {
                         step={0.005}
                         data-testid={`fin-price-${row.order_id}`}
                         value={draftVal}
-                        onChange={(e) => handleOrderPriceChange(row.order_id, e.target.value)}
+                        onChange={(e) =>
+                          handleOrderPriceChange(row.parent_order_id ?? row.order_id, e.target.value)
+                        }
                         className="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-end font-mono text-xs font-bold text-cyan-300 focus:border-cyan-500 focus:outline-none"
                       />
                     </td>
