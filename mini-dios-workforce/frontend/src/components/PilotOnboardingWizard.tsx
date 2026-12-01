@@ -884,7 +884,7 @@ export function PilotOnboardingWizard() {
         <div className="min-w-0">
           <h2 className="text-base font-bold text-white sm:text-lg">{t.wizTitle}</h2>
           <p data-testid="wizard-step-label" className="text-xs font-semibold text-cyan-300">
-            {fillParams(t.wizStepOf, { n: step > 5 ? 5 : step })} {step <= 5 ? `- ${stepName(t, step)}` : `- ${t.wizStep6}`}
+            {fillParams(t.wizStepOf, { n: step })} - {step <= 5 ? stepName(t, step) : t.wizStep6}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -938,6 +938,8 @@ export function PilotOnboardingWizard() {
           const active = n === step;
           const enabled = canGoTo(n) && !busy;
           const done = n < REVIEW_STEP && n <= maxStep && !stepHasErrors(issues, n) && n !== step;
+          const needsWork = n < REVIEW_STEP && n <= maxStep && stepHasErrors(issues, n) && n !== step;
+          const count = checklist.find((c) => c.step === n)?.detail;
           return (
             <button
               key={n}
@@ -952,34 +954,20 @@ export function PilotOnboardingWizard() {
                   ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-100"
                   : done
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                  : needsWork
+                  ? "border-amber-500/50 bg-amber-500/10 text-amber-200"
                   : "border-slate-700 bg-slate-900 text-slate-400"
               } disabled:cursor-not-allowed disabled:opacity-40`}
             >
-              <span dir="ltr" className="font-mono text-xs">{done ? "OK" : n === 6 ? "6" : n}</span>
-              <span className="hidden max-w-full truncate px-0.5 sm:block">{stepName(t, n)}</span>
+              <span dir="ltr" className="font-mono text-xs">{done ? "\u2713" : n}</span>
+              <span className="hidden max-w-full truncate px-0.5 sm:block">
+                {stepName(t, n)}
+                {count && count !== "-" && count !== "0" ? <span dir="ltr"> ({count})</span> : null}
+              </span>
             </button>
           );
         })}
       </nav>
-
-      {/* Live completeness checklist */}
-      <ul data-testid="wizard-checklist" className="flex flex-wrap gap-1.5">
-        {checklist.map((c) => {
-          const bad = stepHasErrors(issues, c.step);
-          return (
-            <li
-              key={c.step}
-              className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                bad ? "border-slate-700 bg-slate-900 text-slate-400" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              }`}
-            >
-              {bad ? <XCircle className="h-3 w-3 shrink-0" /> : <CheckCircle2 className="h-3 w-3 shrink-0" />}
-              <span className="truncate">{c.label}</span>
-              {c.detail && <span dir="ltr" className="font-mono">{c.detail}</span>}
-            </li>
-          );
-        })}
-      </ul>
 
       {/* Step body */}
       <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">

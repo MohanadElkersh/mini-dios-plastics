@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Copy, Edit3, Flame, Plus, Trash2, X } from "lucide-react";
 import { COPY } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { Mold } from "@/lib/types";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
@@ -213,16 +214,16 @@ export function MoldsEditor() {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
-              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">Mold ID</th>
-              <th className="px-3 py-2.5 text-start">Name</th>
-              <th className="px-3 py-2.5 text-start">Compatible Presses</th>
-              <th className="px-3 py-2.5 text-end">Cavities</th>
-              <th className="px-3 py-2.5 text-end">Cycle (s)</th>
-              <th className="px-3 py-2.5 text-center">Runner</th>
-              <th className="px-3 py-2.5 text-end">Setup (m)</th>
-              <th className="px-3 py-2.5 text-start">Shot-Count Health</th>
-              <th className="px-3 py-2.5 text-end">PM (h)</th>
-              <th className="px-3 py-2.5 text-end">Actions</th>
+              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">{uiLabel(lang, "Mold ID")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Name")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Compatible Presses")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Cavities")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Cycle (s)")}</th>
+              <th className="px-3 py-2.5 text-center">{uiLabel(lang, "Runner")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Setup (m)")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Shot-Count Health")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "PM (h)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">

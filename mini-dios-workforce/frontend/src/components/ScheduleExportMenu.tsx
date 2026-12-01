@@ -11,15 +11,14 @@ interface ScheduleExportMenuProps {
   testIdPrefix?: string;
 }
 
-export function ScheduleExportMenu({
-  compact = false,
-  testIdPrefix = "export-schedule",
-}: ScheduleExportMenuProps) {
-  const { lang, currency, result, setWhatsappModalOpen } = useApp();
-  const t = COPY[lang];
-  const [busyFormat, setBusyFormat] = useState<"xlsx" | "csv" | "json" | null>(null);
+export type ScheduleExportFormat = "xlsx" | "csv" | "json";
 
-  const handleDownload = async (format: "xlsx" | "csv" | "json") => {
+/** Shared schedule download logic (Excel / CSV / ERP JSON) used by the Share menu. */
+export function useScheduleExport() {
+  const { currency, result } = useApp();
+  const [busyFormat, setBusyFormat] = useState<ScheduleExportFormat | null>(null);
+
+  const handleDownload = async (format: ScheduleExportFormat) => {
     if (busyFormat) return;
     setBusyFormat(format);
     try {
@@ -44,6 +43,17 @@ export function ScheduleExportMenu({
       setBusyFormat(null);
     }
   };
+
+  return { busyFormat, handleDownload };
+}
+
+export function ScheduleExportMenu({
+  compact = false,
+  testIdPrefix = "export-schedule",
+}: ScheduleExportMenuProps) {
+  const { lang, setWhatsappModalOpen } = useApp();
+  const t = COPY[lang];
+  const { busyFormat, handleDownload } = useScheduleExport();
 
   return (
     <div

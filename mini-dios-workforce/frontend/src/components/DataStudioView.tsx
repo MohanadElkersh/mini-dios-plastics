@@ -15,6 +15,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { COPY } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { StudioSubTab } from "@/lib/store";
 import { MoldsEditor } from "./studio/MoldsEditor";
@@ -88,8 +89,8 @@ export function DataStudioView() {
                   {errCount > 0 ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                   <span>
                     {errCount === 0 && warnCount === 0
-                      ? "Ready"
-                      : `${warnCount} Warnings / ${errCount} Errors`}
+                      ? lang === "ar" ? "جاهز" : "Ready"
+                      : `${warnCount} ${uiLabel(lang, "Warnings")} / ${errCount} ${uiLabel(lang, "Errors")}`}
                   </span>
                 </span>
               )}

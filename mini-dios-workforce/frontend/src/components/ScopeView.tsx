@@ -31,6 +31,7 @@ import { MoneyFirstSummaryStrip } from "@/components/MoneyFirstSummaryStrip";
 import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
 import { COPY } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 
 export function ScopeView() {
@@ -107,7 +108,7 @@ export function ScopeView() {
                 </h2>
               </div>
               <span className="rounded-full bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
-                {workspaces.length} Plants
+                <span dir="ltr">{workspaces.length}</span> {lang === "ar" ? "مصانع" : "Plants"}
               </span>
             </div>
 
@@ -217,7 +218,9 @@ export function ScopeView() {
               </h2>
             </div>
             <p className="text-[11px] text-slate-400">
-              Add factory assets or tweak simulation physics directly without leaving Tab 1.
+              {lang === "ar"
+                ? "أضف مكابس أو قوالب أو خامات أو أوامر، أو عدّل إعدادات المصنع من هنا مباشرة."
+                : "Add presses, molds, resins or orders, or adjust plant settings, right here."}
             </p>
 
             {/* Quick-Add Buttons Grid */}
@@ -360,7 +363,7 @@ export function ScopeView() {
           />
           <ClickableStatPill
             label={lang === "ar" ? "الأوامر الأسبوعية" : "Weekly Orders"}
-            value={`${summary.orders_total} (${summary.export_orders} Export)`}
+            value={`${summary.orders_total} (${summary.export_orders} ${uiLabel(lang, "Export")})`}
             testId="stat-pill-orders"
             onClick={() => navigateToStudioSubTab("orders")}
           />
@@ -400,7 +403,7 @@ export function ScopeView() {
                 <Package className="h-4 w-4 text-cyan-400" />
                 <h3 className="text-sm font-bold text-white">{t.resinReadiness}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">Virgin + Usable Regrind (kg)</span>
+              <span className="text-[11px] text-slate-400">{uiLabel(lang, "Virgin + Usable Regrind (kg)")}</span>
             </div>
             <div className="space-y-3.5">
               {summary.resin_balance.map((rb) => {
@@ -470,7 +473,7 @@ export function ScopeView() {
                 <Wrench className="h-4 w-4 text-amber-400" />
                 <h3 className="text-sm font-bold text-white">{t.moldHealthTitle}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">HC6 PM Threshold ≥ 95%</span>
+              <span className="text-[11px] text-slate-400">{uiLabel(lang, "HC6 PM Threshold ≥ 95%")}</span>
             </div>
             <div className="max-h-[340px] space-y-2.5 overflow-y-auto pe-1">
               {summary.mold_health.map((mh) => {
@@ -532,10 +535,10 @@ export function ScopeView() {
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                       <span>
-                        {mh.cavities} cav • {mh.cycle_time_sec}s • {mh.is_hot_runner ? "Hot-Runner" : "Cold-Runner"}
+                        {mh.cavities} {uiLabel(lang, "cav")} • {mh.cycle_time_sec}s • {uiLabel(lang, mh.is_hot_runner ? "Hot-Runner" : "Cold-Runner")}
                       </span>
                       <span dir="ltr" className="font-mono">
-                        {mh.current_shots.toLocaleString()} / {mh.maintenance_interval_shots.toLocaleString()} shots
+                        {mh.current_shots.toLocaleString()} / {mh.maintenance_interval_shots.toLocaleString()} {uiLabel(lang, "shots")}
                       </span>
                     </div>
                   </div>
@@ -641,12 +644,12 @@ export function ScopeView() {
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-cyan-300 group-hover:text-cyan-200">{p.machine_id}</span>
                   <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                    {p.tonnage}T • {p.process_type}
+                    {p.tonnage}T • {uiLabel(lang, p.process_type)}
                   </span>
                 </div>
                 <div className="mt-1 font-semibold text-white">{p.name}</div>
                 <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{p.supports_hot_runner ? "Hot-Runner Ready" : "Cold-Runner Only"}</span>
+                  <span>{uiLabel(lang, p.supports_hot_runner ? "Hot-Runner Ready" : "Cold-Runner Only")}</span>
                   <span dir="ltr" className="font-mono">
                     {p.hourly_energy_kwh} kWh/h
                   </span>

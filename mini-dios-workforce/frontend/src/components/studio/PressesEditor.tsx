@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Copy, Edit3, Flame, Plus, Power, Trash2, X } from "lucide-react";
 import { COPY } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { DowntimeWindow, MachineStatus, PressMachine, ProcessType } from "@/lib/types";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
@@ -129,7 +130,7 @@ export function PressesEditor() {
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-bold text-cyan-300">{p.machine_id}</span>
                   <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200">
-                    {p.tonnage}T • {p.process_type}
+                    {p.tonnage}T • {uiLabel(lang, p.process_type)}
                   </span>
                   {p.supports_hot_runner && (
                     <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
@@ -149,7 +150,7 @@ export function PressesEditor() {
                 }`}
               >
                 <Power className="h-3 w-3" />
-                <span>{p.status}</span>
+                <span>{uiLabel(lang, p.status)}</span>
               </button>
             </div>
 
@@ -201,16 +202,16 @@ export function PressesEditor() {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
-              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">ID</th>
-              <th className="px-3 py-2.5 text-start">Name</th>
-              <th className="px-3 py-2.5 text-start">Process</th>
-              <th className="px-3 py-2.5 text-end">Tonnage</th>
-              <th className="px-3 py-2.5 text-center">Hot Runner</th>
-              <th className="px-3 py-2.5 text-end">kWh/h</th>
-              <th className="px-3 py-2.5 text-end">Op Cost/h</th>
-              <th className="px-3 py-2.5 text-center">Status</th>
-              <th className="px-3 py-2.5 text-start">Downtime Windows</th>
-              <th className="px-3 py-2.5 text-end">Actions</th>
+              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">{uiLabel(lang, "ID")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Name")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Process")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Tonnage")}</th>
+              <th className="px-3 py-2.5 text-center">{uiLabel(lang, "Hot Runner")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "kWh/h")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Op Cost/h")}</th>
+              <th className="px-3 py-2.5 text-center">{uiLabel(lang, "Status")}</th>
+              <th className="px-3 py-2.5 text-start">{uiLabel(lang, "Downtime Windows")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
@@ -220,7 +221,7 @@ export function PressesEditor() {
                   {p.machine_id}
                 </td>
                 <td className="px-3 py-2.5 font-medium text-white">{p.name}</td>
-                <td className="px-3 py-2.5 text-slate-300">{p.process_type}</td>
+                <td className="px-3 py-2.5 text-slate-300">{uiLabel(lang, p.process_type)}</td>
                 <td dir="ltr" className="px-3 py-2.5 text-end font-mono text-slate-200">
                   {p.tonnage}T
                 </td>
@@ -230,7 +231,7 @@ export function PressesEditor() {
                       <Flame className="h-3 w-3" /> HR
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-500">Cold</span>
+                    <span className="text-[11px] text-slate-500">{uiLabel(lang, "Cold")}</span>
                   )}
                 </td>
                 <td dir="ltr" className="px-3 py-2.5 text-end font-mono text-slate-300">
@@ -251,7 +252,7 @@ export function PressesEditor() {
                     }`}
                   >
                     <Power className="h-2.5 w-2.5" />
-                    <span>{p.status}</span>
+                    <span>{uiLabel(lang, p.status)}</span>
                   </button>
                 </td>
                 <td className="px-3 py-2.5 text-[11px] text-slate-400">

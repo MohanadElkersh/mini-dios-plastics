@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { convertCurrency, formatMoney } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
+import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 import type { Currency, PinnedScenario, PinnedSlotId } from "@/lib/types";
 
@@ -89,15 +90,15 @@ export function ScenarioComparisonMatrix() {
       id: "weekly_savings",
       label: t.compareRowWeeklySavings,
       direction: "higher",
-      getValue: (s, cur) => toDisplayMoney(s, s.result.scorecard.cash_savings, cur),
+      getValue: (s, cur) => toDisplayMoney(s, headlineSavings(s.result).weekly, cur),
       renderPrimary: (s, cur) =>
-        formatMoney(toDisplayMoney(s, s.result.scorecard.cash_savings, cur), cur),
+        formatMoney(toDisplayMoney(s, headlineSavings(s.result).weekly, cur), cur),
       renderSecondary: (s, cur) => {
         const ann = s.result.financials?.annual_projected_savings;
         if (ann !== undefined) {
           return `${formatMoney(toDisplayMoney(s, ann, cur), cur)}/${isAr ? "سنة" : "yr"}`;
         }
-        return `${s.result.scorecard.cash_savings_pct.toFixed(1)}% vs FIFO`;
+        return formatSavingsPct(headlineSavings(s.result).pct);
       },
       formatDelta: (d, cur) => formatSignedMoney(d, cur),
     },

@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
-import { FileText, MessageCircle } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
+import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 import type { SolveResult } from "@/lib/types";
 
@@ -17,24 +18,40 @@ export function computeOnTimeExportPct(result: SolveResult): number {
 }
 
 export function MoneyFirstSummaryStrip() {
-  const { lang, currency, result, setWhatsappModalOpen, triggerExecutivePdfPrint } = useApp();
+  const { lang, currency, result } = useApp();
   const t = COPY[lang];
+  const [showBreakdown, setShowBreakdown] = useState(false);
   if (!result) return null;
 
   const money = (amt: number) =>
     formatMoney(convertCurrency(amt, result.currency, currency, result.fx_egp_per_sar), currency);
 
   const fin = result.financials;
-  const weekly = fin?.total_weekly_savings ?? result.scorecard.cash_savings;
-  const annual = fin?.annual_projected_savings;
-  const weeks = fin?.annual_operating_weeks;
+  const savings = headlineSavings(result);
+  const weekly = savings.weekly;
+  const annual = savings.annual;
+  const weeks = savings.annualWeeks;
+  const money2 = (amt: number) => {
+    const v = convertCurrency(amt, result.currency, currency, result.fx_egp_per_sar);
+    return `${currency} ${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}`;
+  };
+  const sb = fin?.savings_breakdown;
+  const revenueGain = fin ? fin.optimized.recognized_revenue - fin.baseline.recognized_revenue : 0;
+  const breakdownRows = sb
+    ? [
+        { key: "labor", label: t.sbLabor, value: sb.labor_and_overtime_saved ?? 0 },
+        { key: "energy", label: t.sbEnergy, value: sb.energy_and_operating_saved },
+        { key: "purge", label: t.sbPurge, value: sb.purge_scrap_saved },
+        { key: "resin", label: t.sbResin, value: sb.regrind_blend_savings },
+        { key: "wip", label: t.sbWip, value: sb.wip_holding_saved },
+        { key: "penalties", label: t.sbPenalties, value: sb.avoided_late_penalties },
+        { key: "revenue", label: t.sbRevenue, value: revenueGain },
+      ].filter((r) => Math.abs(r.value) >= 0.005)
+    : [];
   const purgeKg = result.scorecard.purge_scrap_kg_saved;
   const onTime = computeOnTimeExportPct(result);
 
-  const handlePdf = () => {
-    triggerExecutivePdfPrint("brief_owner");
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
-  };
+
 
   const cardCls = "min-w-0 rounded-xl border border-slate-800 bg-[#0f1629] px-3.5 py-3";
   const labelCls = "text-[11px] font-medium text-slate-400";
@@ -90,26 +107,48 @@ export function MoneyFirstSummaryStrip() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          data-testid="mf-whatsapp-dispatch"
-          onClick={() => setWhatsappModalOpen(true)}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/20 sm:flex-none md:min-h-[36px]"
-        >
-          <MessageCircle className="h-4 w-4 shrink-0" />
-          <span>{t.mfWhatsappDispatch}</span>
-        </button>
-        <button
-          type="button"
-          data-testid="mf-download-pdf"
-          onClick={handlePdf}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/20 sm:flex-none md:min-h-[36px]"
-        >
-          <FileText className="h-4 w-4 shrink-0" />
-          <span>{t.mfDownloadPdf}</span>
-        </button>
-      </div>
+      {fin?.savings_breakdown && (
+        <div className="min-w-0">
+          <button
+            type="button"
+            data-testid="mf-breakdown-toggle"
+            aria-expanded={showBreakdown}
+            onClick={() => setShowBreakdown((v) => !v)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200 md:min-h-[32px]"
+          >
+            <ChevronDown className={`h-4 w-4 shrink-0 transition ${showBreakdown ? "rotate-180" : ""}`} />
+            <span>{showBreakdown ? t.sbHide : t.sbShow}</span>
+          </button>
+          {showBreakdown && (
+            <div data-testid="mf-breakdown" className="mt-2 max-w-xl rounded-xl border border-slate-800 bg-[#0f1629] p-3.5">
+              <div className="mb-2 text-xs font-bold text-slate-200">{t.sbTitle}</div>
+              <ul className="space-y-1.5 text-xs">
+                {breakdownRows.map((row) => (
+                  <li key={row.key} className="flex min-w-0 items-center justify-between gap-3">
+                    <span className="min-w-0 text-slate-400">{row.label}</span>
+                    <span
+                      dir="ltr"
+                      className={`shrink-0 font-mono font-semibold ${row.value >= 0 ? "text-emerald-300" : "text-rose-300"}`}
+                    >
+                      {row.value >= 0 ? "+" : "\u2212"}
+                      {money2(Math.abs(row.value))}
+                    </span>
+                  </li>
+                ))}
+                <li className="flex min-w-0 items-center justify-between gap-3 border-t border-slate-800 pt-2 font-bold">
+                  <span className="min-w-0 text-slate-200">{t.sbTotal}</span>
+                  <span dir="ltr" data-testid="mf-breakdown-total" className="shrink-0 font-mono text-emerald-300">
+                    {money2(weekly)}
+                  </span>
+                </li>
+              </ul>
+              <div className="mt-2 text-[11px] text-slate-500">
+                <span dir="ltr">{formatSavingsPct(savings.pct)}</span> {t.sbOfCost}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

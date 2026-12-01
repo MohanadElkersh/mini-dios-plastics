@@ -6,6 +6,8 @@ import { convertCurrency, formatMoney, formatNumber, formatPlanStamp } from "@/l
 import { getReplanWarningText } from "@/components/ReplanWarningBanner";
 import { computeOnTimeExportPct } from "@/components/MoneyFirstSummaryStrip";
 import { COLOR_LABELS, COPY } from "@/lib/i18n";
+import { formatSavingsPct, headlineSavings } from "@/lib/savings";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 
 export function ExecutivePrintReport() {
@@ -110,7 +112,7 @@ export function ExecutivePrintReport() {
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
               <div className="text-[10px] font-semibold text-slate-600">{t.mfWeeklySavings}</div>
               <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-emerald-700">
-                {fmtCur(fin.total_weekly_savings ?? sc.cash_savings)}
+                {fmtCur(headlineSavings(result).weekly)}
               </div>
             </div>
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
@@ -152,10 +154,10 @@ export function ExecutivePrintReport() {
                 {isAr ? "الوفر النقدي الأسبوعي" : "Weekly Savings vs. FIFO"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-emerald-700">
-                {fmtCur(fin.total_weekly_savings)}
+                {fmtCur(headlineSavings(result).weekly)}
               </div>
-              <div className="text-[10px] text-slate-600">
-                +{sc.cash_savings_pct.toFixed(1)}% cost cut
+              <div dir="ltr" className="text-[10px] text-slate-600">
+                {formatSavingsPct(headlineSavings(result).pct)} {isAr ? "من تكلفة التشغيل" : "of operating cost"}
               </div>
             </div>
 
@@ -307,11 +309,11 @@ export function ExecutivePrintReport() {
           <table className="w-full border-collapse border border-slate-300 text-start text-[11px]">
             <thead className="bg-slate-100 text-slate-800">
               <tr>
-                <th className="border border-slate-300 px-2 py-1.5 text-start">Press</th>
-                <th className="border border-slate-300 px-2 py-1.5 text-start">Order / Customer</th>
-                <th className="border border-slate-300 px-2 py-1.5 text-start">Mold & Resin</th>
-                <th className="border border-slate-300 px-2 py-1.5 text-end">Start → End</th>
-                <th className="border border-slate-300 px-2 py-1.5 text-end">Purge (kg)</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{uiLabel(lang, "Press")}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{uiLabel(lang, "Order / Customer")}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{uiLabel(lang, "Mold & Resin")}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-end">{uiLabel(lang, "Start → End")}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-end">{uiLabel(lang, "Purge (kg)")}</th>
               </tr>
             </thead>
             <tbody>

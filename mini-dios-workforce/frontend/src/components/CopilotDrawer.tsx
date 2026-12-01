@@ -16,6 +16,7 @@ import {
 import { askCopilotApi } from "@/lib/api";
 import { convertCurrency, formatMoney } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
+import { headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 import type { CopilotResult } from "@/lib/types";
 import { AdvisorPanel } from "./AdvisorPanel";
@@ -432,9 +433,9 @@ export function CopilotDrawer() {
                             </div>
                           )}
                           <div>
-                            <span className="text-slate-400">Cash Saved vs FIFO:</span>{" "}
+                            <span className="text-slate-400">{t.metricNetSavings}:</span>{" "}
                             <span className="font-mono font-bold text-emerald-300">
-                              {fmtCur(simRes.scorecard.cash_savings, m.response)}
+                              {fmtCur(headlineSavings(simRes).weekly, m.response)}
                             </span>
                           </div>
                           <div>

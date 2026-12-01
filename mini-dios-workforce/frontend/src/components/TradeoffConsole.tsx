@@ -16,13 +16,14 @@ import {
   Recycle,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Wrench,
   Zap,
 } from "lucide-react";
 import { convertCurrency, formatMoney } from "@/lib/format";
 import { COLOR_LABELS, CONSTRAINT_LABELS, COPY, STATUS_LABELS } from "@/lib/i18n";
+import { formatSavingsPct, headlineSavings } from "@/lib/savings";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { PlasticColor, ResinCode } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
@@ -56,7 +57,6 @@ export function TradeoffConsole() {
     setRegrindOverride,
     clearAllScenarios,
     loadAuditRunById,
-    setCopilotOpen,
     toggleContainerSyncMode,
     setCtpModalOpen,
     openDiBlueprintInspector,
@@ -131,9 +131,13 @@ export function TradeoffConsole() {
             icon={<DollarSign className="h-5 w-5" />}
             accent="emerald"
             label={t.kpiCashSaved}
-            value={money(sc.cash_savings)}
-            badge={`${sc.cash_savings_pct >= 0 ? "-" : "+"}${Math.abs(sc.cash_savings_pct).toFixed(1)}%`}
-            sub={`${money(sc.total_cost.baseline)} → ${money(sc.total_cost.optimized)}`}
+            value={money(headlineSavings(result).weekly)}
+            badge={formatSavingsPct(headlineSavings(result).pct)}
+            sub={
+              result.financials
+                ? `${money(result.financials.baseline.total_operating_cost)} → ${money(result.financials.optimized.total_operating_cost)}`
+                : `${money(sc.total_cost.baseline)} → ${money(sc.total_cost.optimized)}`
+            }
           />
           <KpiCard
             testId="kpi-scrap-cut"
@@ -254,10 +258,10 @@ export function TradeoffConsole() {
                 {lang === "ar" ? "أيام تخزين المنتج تحت التجميع" : "WIP Staging (Ton-Days)"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-lg font-bold text-indigo-300">
-                {(result.optimized.kpis.wip_holding_days ?? 0).toFixed(1)} t-days
+                {(result.optimized.kpis.wip_holding_days ?? 0).toFixed(1)} {uiLabel(lang, "t-days")}
               </div>
               <div dir="ltr" className="text-[11px] font-mono text-slate-400">
-                Cost: {money(result.optimized.kpis.wip_holding_cost)}
+                {uiLabel(lang, "Cost:")} {money(result.optimized.kpis.wip_holding_cost)}
               </div>
             </div>
 
@@ -288,14 +292,6 @@ export function TradeoffConsole() {
             </div>
             <div className="flex items-center gap-2">
               <PinScenarioButton testId="btn-pin-scenario-console" />
-              <button
-                type="button"
-                onClick={() => setCopilotOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-2 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{t.copilotButton}</span>
-              </button>
             </div>
           </div>
 
@@ -449,7 +445,7 @@ export function TradeoffConsole() {
           {scTab === "breakdown" && (
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Press</label>
+                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Press")}</label>
                 <select
                   data-testid="input-bd-press"
                   value={bdPress}
@@ -464,7 +460,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Start Hour (0–160)</label>
+                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Start Hour (0–160)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -475,7 +471,7 @@ export function TradeoffConsole() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Duration (hrs)</label>
+                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Duration (hrs)")}</label>
                 <input
                   type="number"
                   min={1}
@@ -843,7 +839,7 @@ export function TradeoffConsole() {
                     <div className="font-bold text-emerald-300">
                       -{run.scorecard_summary.purge_scrap_kg_saved.toFixed(1)} kg
                     </div>
-                    <div className="text-slate-400">{run.scorecard_summary.cash_savings_pct.toFixed(1)}% saved</div>
+                    <div className="text-slate-400">{run.scorecard_summary.cash_savings_pct.toFixed(1)}% {uiLabel(lang, "saved")}</div>
                   </div>
                 </button>
               ))}

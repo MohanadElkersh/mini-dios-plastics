@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Edit3, Plus, Trash2, X } from "lucide-react";
 import { COPY } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { ResinCode, ResinStock } from "@/lib/types";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
@@ -130,14 +131,14 @@ export function ResinsEditor() {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
-              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">Resin</th>
-              <th className="px-3 py-2.5 text-end">Virgin Stock (kg)</th>
-              <th className="px-3 py-2.5 text-end">Virgin Price (SAR/kg)</th>
-              <th className="px-3 py-2.5 text-end">Regrind Stock (kg)</th>
-              <th className="px-3 py-2.5 text-end">Regrind Price (SAR/kg)</th>
-              <th className="px-3 py-2.5 text-end">Drying Lead (h)</th>
-              <th className="px-3 py-2.5 text-end">Barrel Temp (°C)</th>
-              <th className="px-3 py-2.5 text-end">Actions</th>
+              <th className="sticky start-0 z-10 bg-slate-900/95 px-3 py-2.5 text-start">{uiLabel(lang, "Resin")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Virgin Stock (kg)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Virgin Price (SAR/kg)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Regrind Stock (kg)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Regrind Price (SAR/kg)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Drying Lead (h)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Barrel Temp (°C)")}</th>
+              <th className="px-3 py-2.5 text-end">{uiLabel(lang, "Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">

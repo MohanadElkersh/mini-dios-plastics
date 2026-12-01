@@ -31,6 +31,7 @@ import {
   YAxis,
 } from "recharts";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { Currency } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
@@ -359,7 +360,7 @@ export function FinancialsView() {
           >
             <History className="h-3.5 w-3.5 text-emerald-400" />
             <span>
-              {isAr ? "اختبار تاريخي لشهر كامل (Actual vs. Mini-DIOS)" : "1-Month Historical Backtest (Proof Engine)"}
+              {isAr ? "اختبار تاريخي لشهر كامل (الفعلي مقابل Mini-DIOS)" : "1-Month Historical Backtest (Proof Engine)"}
             </span>
           </button>
           <PinScenarioButton testId="btn-pin-scenario-financials" />

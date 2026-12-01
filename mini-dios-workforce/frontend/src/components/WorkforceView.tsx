@@ -37,7 +37,6 @@ import {
   YAxis,
 } from "recharts";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
-import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
 import {
   DAY_NAMES_I18N,
   SHIFT_LABELS,
@@ -45,6 +44,7 @@ import {
   WORKER_ROLE_SHORT,
   WORKFORCE_CONSTRAINT_LABELS,
 } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type {
   Currency,
@@ -522,11 +522,10 @@ export function WorkforceView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ScheduleExportMenu compact testIdPrefix="workforce-export" />
           {wf && (
             <span className="hidden rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 font-mono text-[11px] text-slate-300 sm:inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              {wf.status} • {wf.solve_time_ms} ms • {wf.shift_hours}h/shift
+              {wf.status} • {wf.solve_time_ms} ms • {wf.shift_hours} {uiLabel(lang, "h/shift")}
             </span>
           )}
           <button

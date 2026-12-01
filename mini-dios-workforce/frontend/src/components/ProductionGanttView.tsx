@@ -16,7 +16,6 @@ import {
 import { RemChip } from "@/components/RemChip";
 import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
 import { RiskRadarPanel } from "@/components/RiskRadarPanel";
-import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
 import {
   Bar,
   BarChart,
@@ -28,6 +27,7 @@ import {
   YAxis,
 } from "recharts";
 import { COLOR_LABELS, COPY, DAY_NAMES_I18N } from "@/lib/i18n";
+import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { GanttBlock, PlasticColor } from "@/lib/types";
 
@@ -127,7 +127,6 @@ export function ProductionGanttView() {
             <p className="mt-0.5 text-xs text-slate-400">{t.ganttSubtitle}</p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <ScheduleExportMenu compact testIdPrefix="gantt-top-export" />
             <button
               type="button"
               data-testid="gantt-zoom-toggle"
@@ -180,15 +179,15 @@ export function ProductionGanttView() {
           ))}
           <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-slate-900/70 px-2 py-1 text-amber-200">
             <span className="hatch-changeover h-3 w-4 rounded-sm border border-amber-400" />
-            <span>Changeover / Purge</span>
+            <span>{lang === "ar" ? "تغيير / تنظيف" : "Changeover / Purge"}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-slate-900/70 px-2 py-1 text-rose-200">
             <span className="hatch-breakdown h-3 w-4 rounded-sm border border-rose-400" />
-            <span>Breakdown / Maint</span>
+            <span>{uiLabel(lang, "Breakdown / Maint")}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-purple-500/40 bg-slate-900/70 px-2 py-1 text-purple-200">
             <span className="hatch-pm h-3 w-4 rounded-sm border border-purple-400" />
-            <span>Mold PM Block</span>
+            <span>{uiLabel(lang, "Mold PM Block")}</span>
           </span>
           <span
             data-testid="gantt-legend-mold-change"
@@ -233,7 +232,7 @@ export function ProductionGanttView() {
             {/* Day Scale Header */}
             <div className="mb-2 flex items-center">
               <div className="sticky start-0 z-20 w-32 shrink-0 bg-[#0d1526]/95 pe-2 text-[11px] font-semibold text-slate-400 backdrop-blur-sm sm:w-44">
-                Press / OEE
+                {uiLabel(lang, "Press / OEE")}
               </div>
               <div className="relative flex flex-1 border-b border-slate-800 pb-1.5 text-[11px] font-mono text-slate-400">
                 {Array.from({ length: totalDays }).map((_, d) => (
@@ -269,7 +268,7 @@ export function ProductionGanttView() {
                         </span>
                       </div>
                       <div className="mt-0.5 truncate text-[10px] text-slate-400">
-                        {ps.tonnage}T • {ps.jobs_count} jobs • {ps.purge_scrap_kg.toFixed(0)}kg scrap
+                        {ps.tonnage}T • {ps.jobs_count} {uiLabel(lang, "jobs")} • {ps.purge_scrap_kg.toFixed(0)} {uiLabel(lang, "kg scrap")}
                       </div>
                       {(() => {
                         const d = planMode === "optimized" ? pressDelta(ps.machine_id) : null;
@@ -574,8 +573,8 @@ export function ProductionGanttView() {
                   contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 10, fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Virgin" name="Virgin Used (kg)" stackId="a" fill="#22d3ee" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="Regrind" name="Regrind Used (kg)" stackId="a" fill="#34d399" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="Virgin" name={uiLabel(lang, "Virgin Used (kg)")} stackId="a" fill="#22d3ee" radius={[0, 0, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="Regrind" name={uiLabel(lang, "Regrind Used (kg)")} stackId="a" fill="#34d399" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -596,8 +595,8 @@ export function ProductionGanttView() {
                   contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 10, fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="FifoScrap" name="Naive FIFO Scrap (kg)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="OptScrap" name="CP-SAT Optimized Scrap (kg)" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="FifoScrap" name={uiLabel(lang, "First-come-first-served scrap (kg)")} fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="OptScrap" name={uiLabel(lang, "Mini-DIOS plan scrap (kg)")} fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -611,22 +610,21 @@ export function ProductionGanttView() {
             <BarChart3 className="h-4 w-4 shrink-0 text-indigo-400" />
             <h3 className="truncate text-sm font-bold text-white">{t.sequenceTableTitle}</h3>
           </div>
-          <ScheduleExportMenu testIdPrefix="gantt-export" />
         </div>
         <div className="w-full max-w-full min-w-0 overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[680px] text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400">
-                <th className="sticky start-0 z-10 bg-[#0f1629]/95 px-2.5 py-2 text-start">Press</th>
-                <th className="px-2 py-2 text-start">Order</th>
-                <th className="px-2 py-2 text-start">Mold</th>
-                <th className="px-2 py-2 text-start">Resin</th>
-                <th className="px-2 py-2 text-start">Color</th>
-                <th className="px-2 py-2 text-start">Transition</th>
-                <th className="px-2 py-2 text-end">Setup</th>
-                <th className="px-2 py-2 text-end">Purge kg</th>
-                <th className="px-2 py-2 text-end">Window (Hr)</th>
-                <th className="px-2 py-2 text-end">Status</th>
+                <th className="sticky start-0 z-10 bg-[#0f1629]/95 px-2.5 py-2 text-start">{uiLabel(lang, "Press")}</th>
+                <th className="px-2 py-2 text-start">{uiLabel(lang, "Order")}</th>
+                <th className="px-2 py-2 text-start">{uiLabel(lang, "Mold")}</th>
+                <th className="px-2 py-2 text-start">{uiLabel(lang, "Resin")}</th>
+                <th className="px-2 py-2 text-start">{uiLabel(lang, "Color")}</th>
+                <th className="px-2 py-2 text-start">{uiLabel(lang, "Transition")}</th>
+                <th className="px-2 py-2 text-end">{uiLabel(lang, "Setup")}</th>
+                <th className="px-2 py-2 text-end">{uiLabel(lang, "Purge kg")}</th>
+                <th className="px-2 py-2 text-end">{uiLabel(lang, "Window (Hr)")}</th>
+                <th className="px-2 py-2 text-end">{uiLabel(lang, "Status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -654,7 +652,7 @@ export function ProductionGanttView() {
                       </span>
                     </td>
                     <td className="px-2 py-2 text-[11px] text-slate-300">
-                      {j.transition_type.replaceAll("_", " ")}
+                      {uiLabel(lang, j.transition_type.replaceAll("_", " "))}
                     </td>
                     <td dir="ltr" className="px-2 py-2 text-end font-mono text-amber-300">
                       {j.setup_mins}m
@@ -668,15 +666,15 @@ export function ProductionGanttView() {
                     <td className="px-2 py-2 text-end">
                       {!j.scheduled ? (
                         <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                          <AlertTriangle className="h-3 w-3" /> Unscheduled
+                          <AlertTriangle className="h-3 w-3" /> {uiLabel(lang, "Unscheduled")}
                         </span>
                       ) : j.tardiness_hrs > 0 ? (
                         <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                          +{j.tardiness_hrs.toFixed(1)}h Late
+                          +{j.tardiness_hrs.toFixed(1)}h {uiLabel(lang, "Late")}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" /> On-Time
+                          <CheckCircle2 className="h-3 w-3" /> {uiLabel(lang, "On-Time")}
                         </span>
                       )}
                     </td>

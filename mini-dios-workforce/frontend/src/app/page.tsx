@@ -72,12 +72,16 @@ function DashboardShell() {
   }
 
   const showDashboard = workspaceMode === "walkthrough" || projectView === "dashboard";
+  // Technical "decision loop" telemetry is for admins; plant users get the plain money strip.
+  const isAdmin = Boolean(
+    auth.is_admin || !auth.auth_enabled || (auth.client_label && auth.client_label.toLowerCase() === "admin")
+  );
 
   return (
     <div className="flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip">
       <TopBar />
       {workspaceMode === "walkthrough" && <WalkthroughBanner />}
-      {showDashboard && <DecisionLoopStrip />}
+      {showDashboard && isAdmin && <DecisionLoopStrip />}
       <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3.5 py-4 sm:px-6 sm:py-6 print:hidden">
         {checkpointToast && (
           <div

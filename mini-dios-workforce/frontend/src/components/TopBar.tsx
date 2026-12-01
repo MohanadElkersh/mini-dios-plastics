@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Award,
+  AlertTriangle,
+  CheckCircle2,
+  CircleHelp,
   Boxes,
   Cpu,
   Database,
@@ -12,7 +14,6 @@ import {
   GitBranch,
   Compass,
   Globe,
-  HardHat,
   Layers,
   Loader2,
   LogOut,
@@ -34,6 +35,7 @@ import { downloadDiBlueprintArtifact } from "@/lib/api";
 import { COPY, STATUS_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { ViewTab } from "@/lib/types";
+import { ShareMenu } from "./ShareMenu";
 import { SolveModeToggle } from "./SolveModeToggle";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -54,9 +56,7 @@ export function TopBar() {
     toggleAutonomousPmMode,
     toggleContainerSyncMode,
     runSolve,
-    setBriefModalOpen,
     setCopilotOpen,
-    openAdvisor,
     startTour,
     auth,
     logout,
@@ -105,6 +105,15 @@ export function TopBar() {
       setDownloadingArtifact(null);
     }
   };
+
+  const planLooksGood = result ? result.status === "OPTIMAL" || result.status === "FEASIBLE" : false;
+  const planTime = (() => {
+    if (!result?.created_at) return "";
+    const iso = result.created_at;
+    const d = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  })();
 
   const activeRiskCount =
     (result?.risk_radar?.critical_count ?? 0) + (result?.risk_radar?.elevated_count ?? 0);
@@ -162,6 +171,7 @@ export function TopBar() {
                   <h1 className="truncate text-sm font-bold tracking-tight text-white sm:text-lg">
                     {t.appTitle}
                   </h1>
+                  {isAdmin && (
                   <span
                     data-testid="topbar-engine-pill"
                     className={`hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold sm:inline-flex ${
@@ -173,6 +183,7 @@ export function TopBar() {
                     <ShieldCheck className="h-3 w-3 shrink-0" />
                     <span dir="ltr">{isUemActive ? t.topBarEngineUem : t.topBarEngineLegacy}</span>
                   </span>
+                  )}
                 </div>
                 <p className="hidden truncate text-xs text-slate-400 md:block">{t.appSubtitle}</p>
               </div>
@@ -395,41 +406,31 @@ export function TopBar() {
                     type="button"
                     data-testid="btn-open-copilot"
                     onClick={() => setCopilotOpen(true)}
+                    title={t.askBtnTitle}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/20 hover:text-white"
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    <span>{t.copilotButton}</span>
+                    <span>{t.askBtn}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    data-testid="ask-ie-button"
-                    onClick={openAdvisor}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 hover:text-white"
-                  >
-                    <HardHat className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    <span>{t.advEntryBtn}</span>
-                  </button>
+                  <ShareMenu />
 
                   <button
                     type="button"
                     data-testid="tour-replay"
                     onClick={startTour}
-                    title={t.tourReplayTitle}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/50 hover:text-white"
+                    title={t.helpTourBtn}
+                    aria-label={t.helpTourBtn}
+                    className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 transition hover:border-cyan-500/50 hover:text-white"
                   >
-                    <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    <span>{t.tourReplay}</span>
+                    <CircleHelp className="h-4 w-4 shrink-0 text-cyan-400" />
                   </button>
 
                   <button
                     type="button"
                     data-testid="btn-run-solve"
                     disabled={loading || (validation !== null && !validation.ready)}
-                    onClick={() => {
-                      setActiveView("console");
-                      void runSolve();
-                    }}
+                    onClick={() => void runSolve()}
                     className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
@@ -486,15 +487,24 @@ export function TopBar() {
             {/* Desktop Status Pill + Executive Brief Button */}
             <div className={inHub ? "hidden" : "hidden shrink-0 items-center gap-2 lg:flex"}>
               {result && (
-                <div className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300">
-                  <Cpu className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="font-semibold text-emerald-300">
-                    {STATUS_LABELS[lang][result.status] ?? result.status}
+                <div
+                  data-testid="plan-status-pill"
+                  title={`${STATUS_LABELS[lang][result.status] ?? result.status} • ${result.solve_time_ms} ms • ${result.run_id}`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300"
+                >
+                  {planLooksGood ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                  )}
+                  <span className={`font-semibold ${planLooksGood ? "text-emerald-300" : "text-amber-300"}`}>
+                    {planLooksGood ? t.planUpdated : t.planNeedsReview}
                   </span>
-                  <span className="text-slate-500">•</span>
-                  <span dir="ltr" className="font-mono">
-                    {result.solve_time_ms} ms
-                  </span>
+                  {planTime && (
+                    <span dir="ltr" className="font-mono text-slate-400">
+                      {planTime}
+                    </span>
+                  )}
                   {gapLabel && (
                     <>
                       <span className="text-slate-500">•</span>
@@ -503,21 +513,8 @@ export function TopBar() {
                       </span>
                     </>
                   )}
-                  <span className="text-slate-500">•</span>
-                  <span dir="ltr" className="font-mono text-slate-400">
-                    {result.run_id}
-                  </span>
                 </div>
               )}
-              <button
-                type="button"
-                data-testid="btn-open-brief-modal"
-                onClick={() => setBriefModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 shadow-sm shadow-emerald-950/40 transition hover:bg-emerald-500/25"
-              >
-                <Award className="h-3.5 w-3.5 text-emerald-400" />
-                <span>{t.executiveBriefBtn}</span>
-              </button>
             </div>
           </div>
         </div>
@@ -577,7 +574,7 @@ export function TopBar() {
                     </span>
                   </div>
                   <div dir="ltr" className="font-mono text-[11px] text-slate-400">
-                    {result.solve_time_ms} ms{gapLabel ? ` • ${gapLabel}` : ""} • {result.run_id}
+                    {isAdmin ? `${result.solve_time_ms} ms${gapLabel ? ` • ${gapLabel}` : ""} • ${result.run_id}` : planTime}
                   </div>
                 </div>
               )}
@@ -696,19 +693,8 @@ export function TopBar() {
                 </button>
               </div>
 
-              {/* Executive Brief Button */}
-              <button
-                type="button"
-                data-testid="mobile-btn-open-brief-modal"
-                onClick={() => {
-                  setMobileControlsOpen(false);
-                  setBriefModalOpen(true);
-                }}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
-              >
-                <Award className="h-4 w-4 text-emerald-400" />
-                <span>{t.executiveBriefBtn}</span>
-              </button>
+              {/* One door for every output */}
+              <ShareMenu variant="list" onAction={() => setMobileControlsOpen(false)} />
 
               {/* Hosted Demo Session Controls & Mobile Admin Trigger */}
               {isAdmin && (
@@ -796,10 +782,7 @@ export function TopBar() {
             type="button"
             data-testid="mobile-btn-run-solve"
             disabled={loading || (validation !== null && !validation.ready)}
-            onClick={() => {
-              setActiveView("console");
-              void runSolve();
-            }}
+            onClick={() => void runSolve()}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
@@ -810,21 +793,11 @@ export function TopBar() {
             type="button"
             data-testid="mobile-btn-open-copilot"
             onClick={() => setCopilotOpen(true)}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+            title={t.askBtnTitle}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
           >
             <Sparkles className="h-4 w-4 text-cyan-400" />
-            <span>{t.copilotButton}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="mobile-ask-ie-button"
-            aria-label={t.advEntryBtn}
-            title={t.advEntryBtn}
-            onClick={openAdvisor}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 text-amber-200 transition hover:bg-amber-500/25"
-          >
-            <HardHat className="h-4 w-4 text-amber-400" />
+            <span>{t.askBtn}</span>
           </button>
         </div>
       </div>

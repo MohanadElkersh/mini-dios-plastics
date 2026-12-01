@@ -21,9 +21,9 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { ScheduleExportMenu } from "@/components/ScheduleExportMenu";
 import { convertCurrency, formatMoney, formatPlanStamp } from "@/lib/format";
 import { CONSTRAINT_LABELS, COPY } from "@/lib/i18n";
+import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 
 export function ExecutiveBriefModal() {
@@ -151,7 +151,6 @@ export function ExecutiveBriefModal() {
                 <Printer className="h-3.5 w-3.5 text-amber-400" />
                 <span>{t.printPdfBtn}</span>
               </button>
-              <ScheduleExportMenu compact testIdPrefix="brief-export" />
             </div>
           </div>
 
@@ -321,10 +320,10 @@ export function ExecutiveBriefModal() {
                   </div>
                   <div className="text-[11px] font-medium text-emerald-300/80">{t.metricNetSavings}</div>
                   <div dir="ltr" className="mt-1 text-base font-bold text-emerald-400 font-mono">
-                    {fmtCur(sc?.cash_savings ?? 0)}
+                    {fmtCur(result ? headlineSavings(result).weekly : 0)}
                   </div>
-                  <div className="text-[10px] text-emerald-400/80 font-mono mt-0.5">
-                    +{sc?.cash_savings_pct.toFixed(1)}% vs FIFO
+                  <div dir="ltr" className="text-[10px] text-emerald-400/80 font-mono mt-0.5">
+                    {result ? formatSavingsPct(headlineSavings(result).pct) : ""}
                   </div>
                 </div>
 
