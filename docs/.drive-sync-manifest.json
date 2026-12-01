@@ -9,23 +9,23 @@
   "tech_subfolder_name": "Technical Specs (For Engineers & IT)",
   "tech_subfolder_id": "1KBwfJTXiWjyDhTfq6bYRuSveG0WJPB9j",
   "tech_subfolder_url": "https://drive.google.com/drive/folders/1KBwfJTXiWjyDhTfq6bYRuSveG0WJPB9j",
-  "last_sync_at": "2026-12-01T02:16:22.694975+00:00",
+  "last_sync_at": "2026-12-01T22:44:42.500990+00:00",
   "documents": {
     "master_complete_reference": {
       "title": "Mini-DIOS Plastics — Master Complete Reference",
       "local_path": "docs/.combined_master_reference.md",
       "file_id": "1gRQNBJyTmUuWwuJvKMEAfg49ifQ46RjxvgotHlAdiQc",
       "webViewLink": "https://docs.google.com/document/d/1gRQNBJyTmUuWwuJvKMEAfg49ifQ46RjxvgotHlAdiQc/edit?usp=drivesdk",
-      "last_synced_sha256": "fcea9310553996c53d8c8b3b5fe26e6b7b69339a44dfe4d1086bb60906382786",
-      "last_synced_at": "2026-12-01T02:16:22.694975+00:00"
+      "last_synced_sha256": "fc1187a05f473298e40a50b6075ca2e81ec6831591eab9b899e110e8202d7447",
+      "last_synced_at": "2026-12-01T22:44:42.500990+00:00"
     },
     "master_user_guide": {
       "title": "Mini-DIOS Plastics — Master User Guide & Operations Manual",
       "local_path": "docs/MASTER_USER_GUIDE_AND_MANUAL.md",
       "file_id": "1gVHFkG2zzrMNU2HmOLMXI8KAzLARJo_-CHiVOTxOJ9M",
       "webViewLink": "https://docs.google.com/document/d/1gVHFkG2zzrMNU2HmOLMXI8KAzLARJo_-CHiVOTxOJ9M/edit?usp=drivesdk",
-      "last_synced_sha256": "1481d358ef61b742289908d44a74354a023d798eca60c74b2e9438884bac6856",
-      "last_synced_at": "2026-12-01T02:16:22.694975+00:00"
+      "last_synced_sha256": "6fe85b3c90619ce9fd00a0ef6260c5a562016c77969f810a27237794eac68673",
+      "last_synced_at": "2026-12-01T22:44:42.500990+00:00"
     },
     "master_playbook": {
       "title": "Mini-DIOS Plastics — Master Commercial & Sales Playbook",
@@ -48,24 +48,24 @@
       "local_path": "docs/technical/TECHNICAL_REFERENCE.md",
       "file_id": "18IOMC7lWwrPqBXHqe53SWe22F9Gw1Rn9el8WmORiAgw",
       "webViewLink": "https://docs.google.com/document/d/18IOMC7lWwrPqBXHqe53SWe22F9Gw1Rn9el8WmORiAgw/edit?usp=drivesdk",
-      "last_synced_sha256": "1a62c2074030c4317546035a1b49daf721f7d5c631b7ca4c81bbc7aec403b8a0",
-      "last_synced_at": "2026-12-01T02:16:22.694975+00:00"
+      "last_synced_sha256": "1367daedb22a719b447e4c2b57edb811a3c3457245e028830e3d6ac51358925f",
+      "last_synced_at": "2026-12-01T22:44:42.500990+00:00"
     },
     "living_changelog": {
       "title": "Mini-DIOS Plastics — Living Changelog",
       "local_path": "docs/CHANGELOG.md",
       "file_id": "1x7NHEl-WOuE9I9lLsT7SDGzbqBStR2y89aiZj2Adxu0",
       "webViewLink": "https://docs.google.com/document/d/1x7NHEl-WOuE9I9lLsT7SDGzbqBStR2y89aiZj2Adxu0/edit?usp=drivesdk",
-      "last_synced_sha256": "610b453b347fc209b8dd4927a0c8a8ea4e06a29a9e7776b4ea18061bf29ee04b",
-      "last_synced_at": "2026-12-01T02:16:22.694975+00:00"
+      "last_synced_sha256": "5b24fb4bdb81e91e82634812442b22c3aa09fb452fcf9618b63fccc9f859ad15",
+      "last_synced_at": "2026-12-01T22:44:42.500990+00:00"
     },
     "codebase_and_updates_log": {
       "title": "Mini-DIOS Plastics — Codebase & Code-Update Ledger",
       "local_path": "docs/technical/CODEBASE_AND_UPDATES_LOG.md",
       "file_id": "1X83_0nJs5m-nU1ftdcYErbo5a_zF7k8MQxBO-8cJoFM",
       "webViewLink": "https://docs.google.com/document/d/1X83_0nJs5m-nU1ftdcYErbo5a_zF7k8MQxBO-8cJoFM/edit?usp=drivesdk",
-      "last_synced_sha256": "f650760c39122e9ecff1c3e5c4b5bfd084e8bf5676585e0b14142fb598a73f57",
-      "last_synced_at": "2026-12-01T02:16:22.694975+00:00"
+      "last_synced_sha256": "7f5443786e199e466b029dfcf3fd3d1d15efeb0e860f83f3b54ad60ffa02cdd8",
+      "last_synced_at": "2026-12-01T22:44:42.500990+00:00"
     }
   },
   "client_documents": {
