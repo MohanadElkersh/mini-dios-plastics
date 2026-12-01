@@ -1,7 +1,7 @@
 # Mini-DIOS Plastics — Technical Reference & Engineering Architecture
 
 > **Track B — Dedicated Technical Documentation (For Engineers, DevOps, IT & AI Agents)**
-> **Repository:** `mini-dios-workforce/` • **Last Synchronized:** 2026-12-01 (`v2.0 — Pilot Readiness: Tonnage, Pilot Workspaces, Mid-Shift Replan & IE Advisor`)
+> **Repository:** `mini-dios-workforce/` • **Last Synchronized:** 2026-12-02 (`v2.1 — Pilot Input Wizard, Walkthrough Split & 3-Step UX Simplification`)
 > **Security Note:** This document lists environment variable *names* and architectural specs only. It NEVER stores real API keys, passwords, OAuth tokens, or `.env` values.
 
 ---
@@ -22,6 +22,7 @@
 13. [5-Layer Decision Intelligence + 6-Primitive UEMGraph Compiler Architecture (`USE_UEM_ENGINE`)](#13-5-layer-decision-intelligence--6-primitive-uemgraph-compiler-architecture-use_uem_engine)
    - 13.5 Tiered CP-SAT Time Limits & Cross-Engine Solver Parity
 14. [Pilot Readiness Layer (v2.0)](#14-pilot-readiness-layer-v20)
+15. [Pilot Input Wizard, Walkthrough Split & UX Simplification (v2.1)](#15-pilot-input-wizard-walkthrough-split--ux-simplification-v21)
 
 ---
 
@@ -78,11 +79,14 @@ DIOs/
     │   │   └── seed.py                  # Seeded 6-press Delta & Riyadh demo dataset (24 orders, 4 container groups, 28 workers)
     │   └── tests/                       # Pytest suite (solver, workforce, financials, validator, copilot, api, risk_radar, auth)
     └── frontend/src/
-        ├── lib/                         # api.ts, format.ts, i18n.ts, store.tsx, types.ts
-        └── components/                  # LoginGate, TopBar, DecisionLoopStrip, ScopeView, DataStudioView,
-                                         # TradeoffConsole, ProductionGanttView, FinancialsView, WorkforceView,
-                                         # RiskRadarPanel, ExecutiveBriefModal, CopilotDrawer,
-                                         # HistoricalBacktestModal, GuidedOnboardingModal, ScheduleExportMenu, studio/*
+        ├── lib/                         # api.ts, format.ts, i18n.ts, store.tsx, types.ts, pilotWizard.ts,
+        │                                # savings.ts, attention.ts, uiLabels.ts
+        └── components/                  # LoginGate, TopBar, ShareMenu, WalkthroughBanner, BrandNewProjectHub,
+                                         # PilotOnboardingWizard, ScopeView (Today), ProductionGanttView (Schedule),
+                                         # WorkforceView (People), FinancialsView (Money), DataStudioView (Plant data),
+                                         # CopilotDrawer (Ask: Copilot / IE Engineer / What-if → TradeoffConsole),
+                                         # RiskRadarPanel, ExecutiveBriefModal, GuidedTour, HistoricalBacktestModal,
+                                         # ScheduleExportMenu, studio/*  (GuidedOnboardingModal removed in v2.1)
 ```
 
 ---
@@ -181,6 +185,7 @@ Implemented in `backend/core/copilot.py` and rendered in `frontend/src/component
 
 ### 7.2 Guided "Process-First" 5-Step Onboarding Wizard (`backend/core/onboarding.py`)
 - `build_guided_plant_workspace(req: GuidedSetupRequest)` constructs a tailored `PlantDataset` (presses across selected tonnage tiers with backup press compatibility, molds, resin inventory, multi-SKU export container orders, 2-shift or 3-shift workforce roster, and `PlantPhysicsConfig`), runs `validate_plant_data()` and `solve_plant_schedule()` (capped at `<= 2.2s` for Render Free Tier safety), and returns `GuidedSetupResponse` including a 6-item bilingual **"Current Specs Only" Readiness Checklist** (`ReadinessChecklistItem`) confirming zero historical ERP data is required.
+- **v2.1 status:** The frontend `GuidedOnboardingModal.tsx` was removed in `87aa6ff`. Plant onboarding now runs through the 6-step Pilot Input Wizard (§15.2). `POST /api/onboarding/generate` and `core/onboarding.py` remain in the backend unchanged for API compatibility, but no UI calls them.
 
 ### 7.3 Integration-Ready Export Engine (`backend/core/excel_io.py`)
 - `export_integration_schedule_workbook()`: 4-sheet `.xlsx` workbook (`Press Schedule`, `Workforce Shifts`, `KPIs & Savings`, `Risk Radar`).
@@ -229,6 +234,7 @@ Defined in `backend/api/routes.py` under prefix `/api`:
 - `POST /api/workspaces/import/validate` — Non-destructive CSV validation with row-level EN/AR errors.
 - `GET/POST /api/pilot-workspaces`, `POST /api/pilot-workspaces/import`, `GET/PATCH/DELETE /api/pilot-workspaces/{workspace_id}` — Persistent pilot workspace CRUD (see §14.2).
 - `POST /api/advisor/ask` — IE Advisor explainer (see §14.5).
+- `POST /api/pilot-wizard/validate` — Dry-run validation of the Pilot Input Wizard payload with step/field-level EN/AR issues; never writes, never solves (see §15.2).
 - `GET /api/audit-log`, `GET /api/audit-log/{run_id}` — Cryptographic audit trail retrieval.
 - `GET /api/template.xlsx`, `POST /api/export-dataset.xlsx`, `POST /api/export-brief.xlsx` — Programmatic Excel bridge.
 
@@ -388,7 +394,7 @@ Zero plastics-specific logic exists in `backend/core/uem*.py` or `backend/core/d
 
 ## 14. Pilot Readiness Layer (v2.0)
 
-**Verified default baseline:** `16,527.84 SAR/week` (`financials.total_weekly_savings` on the seeded plant), the same on 1, 2 and 4 workers, or an indicative `826,392.00 SAR/year` over 50 operating weeks. The Tab 1 hero card (`MoneyFirstSummaryStrip.tsx`) shows the rounded `SAR 16,528`, while the API and IE Advisor report the exact value.
+**Verified default baseline:** `16,527.84 SAR/week` (`financials.total_weekly_savings` on the seeded plant), the same on 1, 2 and 4 workers, or an indicative `826,392.00 SAR/year` over 50 operating weeks. The Tab 1 hero card (`MoneyFirstSummaryStrip.tsx`, now on the v2.1 `Today` screen) shows the rounded `SAR 16,528`, while the API and IE Advisor report the exact value. Since v2.1 every surface reads it through `lib/savings.ts` (§15.4).
 
 **Quality gate:** Backend `pytest`: 171 passed, 0 failed, 5 skipped (opt-in benchmarks). Headless Chromium: 120/120 checks passed with 0 console, page or 5xx errors. `npm.cmd run build` is clean.
 
@@ -428,3 +434,52 @@ Zero plastics-specific logic exists in `backend/core/uem*.py` or `backend/core/d
 - Local and UTC plan stamps (`lib/format.ts`). Overlays are hidden in print.
 - Copilot: 4 EN/AR shop-floor shock chips (`P-350T breakdown 8h`, `PP shortage −30% / +15% price`, `Ramadan 6h shifts`, `Peak tariff +25%`). The tariff chip sets `peak_tariff_increase_pct`, which takes the multiplier from ×1.4 to ×1.75 and turns on `avoid_peak`.
 - Print: a pure-CSS 1-page Boardroom Brief (`Download PDF`), with overlays hidden in print. Layout is verified at `375x812` and `430x932` with no horizontal overflow, in both EN LTR and AR RTL.
+
+---
+
+## 15. Pilot Input Wizard, Walkthrough Split & UX Simplification (v2.1)
+
+Covers code commits `edb1d14` (walkthrough mode, Brand-New Project hub, Pilot Input Wizard), `da83152` (UX Step 1), `87aa6ff` (UX Step 2) and `2b142c3` (UX Step 3). There is no solver, objective, constraint or `solver_config` change, so `legacy_cpsat_v1` / `uem_di_v1` parity and the default baseline are untouched.
+
+**Verified default baseline (unchanged):** `16,527.84 SAR/week` (`financials.total_weekly_savings`), shown as `SAR 16,528`, `+4.4%` of the FIFO weekly operating cost. Breakdown on the seeded plant: Labour `10,568`, Energy `4,921`, Scrap `1,667`, Resin `−0.84`, WIP `−628` SAR/week.
+
+**Quality gate:** Backend `pytest`: 193 passed, 0 failed, 5 skipped (opt-in benchmarks). `npm.cmd run build` is clean. Headless Chromium EN/AR at 1440 px, `375x812` and `430x932`: 0 console, page or 5xx errors and 0 horizontal overflow.
+
+### 15.1 Workspace Modes: System Walkthrough vs. Brand-New Project
+- `store.tsx` adds `workspaceMode: "walkthrough" | "project"` and `projectView: "hub" | "wizard" | "dashboard"`. `page.tsx` renders the dashboard only when `workspaceMode === "walkthrough"` or `projectView === "dashboard"`.
+- **Walkthrough:** the seeded demo plant behind `WalkthroughBanner.tsx` (`Create My Own Plant Project`, `Reset walkthrough`). What-ifs are sandboxed and never persisted, and `GuidedTour.tsx` mounts only in this mode. Seed data and the baseline are unchanged.
+- **Project:** prospect codes with 0 saved pilot workspaces land on `BrandNewProjectHub.tsx` (no demo fetch, no solve, zero demo KPIs), which offers `Start Guided Pilot Setup`, `Upload Plant CSV` (`PlantCsvImportModal.tsx`) and `Explore Demo Factory Walkthrough`. Returning prospects auto-load their last active pilot workspace. If `/api/pilot-workspaces` is unreachable, the hub renders a degraded state with `Retry` and never falls back to demo data.
+- `WorkspaceSwitcher.tsx` gains `+ New Plant Project` and `Demo Factory Walkthrough` entries and now lives in the top-bar plant menu.
+
+### 15.2 Pilot Input Wizard (`PilotOnboardingWizard.tsx`, `lib/pilotWizard.ts`, `POST /api/pilot-wizard/validate`)
+- **6 UI steps, 5 validated data steps:** (1) Plant, shifts & tariffs; (2) Presses; (3) Molds, resins & masterbatch; (4) Changeover & purge; (5) Orders & export deadlines; (6) Review & Optimize My Plant. The stepper shows `Step n of 6`. The backend `STEP_NAMES` / `SECTION_STEP` map the 5 data sections (`plant`, `presses`, `molds`, `changeover`, `orders`), and step 6 is the server-side review.
+- **Client checks:** `lib/pilotWizard.ts` runs instant field checks (`Required`, `Int`, `Range`, `Unusual`, `BadId`, `DupId`) tagged by step, section, row and field. Errors block `Next`; warnings do not.
+- **Server validation:** `adapters/plastics_wizard.py` (`validate_wizard`) is a pure function over plain dicts. It never touches the database and never solves. It reuses the `adapters/plastics_csv.py` aliases and defaults and applies clamp-tonnage eligibility (`press_ineligibility_reason`), EGP→SAR conversion, resin stock sizing against order demand, an adapter-defined PVC stock row, and the core `validate_plant_data()`. Core codes such as `RESIN_INVENTORY_DEFICIT` get Arabic templates in the adapter. Caps: 30 presses, 100 molds, 150 orders and 20 maintenance windows. The response holds `ok`, step/field-level EN/AR issues, and `dataset` + `config` only when there are no errors. The route is auth-gated and open to all labels. All plastics vocabulary stays in the adapter, and `core/` is unchanged.
+- **Draft persistence:** the draft autosaves to `localStorage` under a per-label key (`wizardDraftStorageKey(label)`) on every change, so it survives reload, `401` expiry (central handler → Login Gate → restore on re-login with the same label) and logout. The hub shows `Continue your plant setup (step n of 6)` with `Continue` / `Discard draft`. A failed local save shows a non-blocking notice.
+- **Save + solve:** two-phase. Phase 1 creates the pilot workspace and phase 2 runs the CP-SAT solve. A retry after a phase-2 failure re-solves the workspace already created, so it never duplicates a workspace. If the saved data still has blocking errors, a banner links to `Plant data` (`DataStudioView`).
+- **Shortcuts:** `Fill sample plant` (2 presses, 3 molds, 4 orders, with a confirm step) and `Download CSV template / Import CSV instead`.
+- Tests: `backend/tests/test_pilot_wizard.py`.
+
+### 15.3 Navigation Frame (UX Step 2, `87aa6ff`)
+- **Desktop:** a one-row `TopBar.tsx` with the plant menu (switch plant, new plant, walkthrough, `Plant data`, `Decision checkpoints`), the tabs `Today` / `Schedule` / `People` / `Money`, then `Ask`, `Share`, `?` (tour replay), `⚙` Plant settings, `Update plan` (with a plain status pill), the language toggle and `Sign Out`.
+- **Phone:** a 5-button bottom bar with the AR labels `اليوم`, `الجدول`, `الورديات`, `الأرباح`, `اسأل`.
+- **View mapping:** `Today` → `ScopeView`, `Schedule` → `ProductionGanttView`, `People` → `WorkforceView`, `Money` → `FinancialsView`, `Plant data` → `DataStudioView`. `TradeoffConsole` (sliders, scenario composer, pin & compare) moved inside `CopilotDrawer` as the `What-if` tab.
+- **Plant settings (`⚙`):** the 4 mode switches (`avoid_peak_tariff_hrs`, `ramadan_shift_mode`, Auto PM, `container_sync_enabled`), currency, reset and the Admin entry. Active modes show as chips under the bar. `SolveModeToggle` (Deep Optimal / Fast Demo) is in the Admin panel.
+- **Schedule:** `+ Add order` / `Edit orders` sit above the Gantt, with a compact `RiskRadarPanel`.
+- **Removed:** `GuidedOnboardingModal.tsx` (686 lines) and the duplicate top-bar control rows.
+- **Control count (measured in the UX review):** `Today` 86 → 27, `People` 366 → 44.
+
+### 15.4 One Savings Number, Share and Ask (UX Step 1, `da83152`)
+- `lib/savings.ts` `headlineSavings()` is the single source: `financials.total_weekly_savings` (including labour and overtime), with `pct` = savings ÷ FIFO `baseline.total_operating_cost`. `scorecard.cash_savings` (the production-cost subset, without labour) is never shown as the headline. `formatSavingsPct()` applies one sign rule everywhere (`+` saving, `−` extra cost). It is used by `MoneyFirstSummaryStrip`, `TradeoffConsole`, `ScenarioComparisonMatrix`, `CopilotDrawer`, `ExecutiveBriefModal` and `ExecutivePrintReport`, and the IE Advisor already reports the same P&L field.
+- `MoneyFirstSummaryStrip.tsx` adds a 1-tap `See breakdown` (Labour, Energy, Scrap, Resin, WIP).
+- `ShareMenu.tsx` (new) is the one export door: Executive brief, Print/PDF, WhatsApp dispatch, Excel, CSV and ERP JSON. It replaces the duplicate export rows.
+- One `Ask` button replaces the separate Copilot and Ask IE entries. On desktop the What-if tab widens the drawer to `min(1120px, 94vw)` and carries a `Quote Rush Order` bar that opens `CTPQuoterModal`.
+- Plain wording: `Update plan` replaces `Run Optimization`. The engine badge and `DecisionLoopStrip` are admin-only, and a run no longer jumps to the Trade-Off view.
+- `lib/uiLabels.ts` adds Arabic labels for previously hard-coded English text. Gantt resin charts render without animation.
+
+### 15.5 Calm Today Screen and Folded Detail (UX Step 3, `2b142c3`)
+- `lib/attention.ts` `buildAttentionItems(result, validation, lang)` merges Risk Radar alerts, mold issues and data-validation issues into ranked items with urgency `today` / `week` / `watch` (sorted by urgency, then SAR exposure) and one action each (`Open People`, `See on Schedule`, `Ask for a fix`, `Check molds`, `Open plant data`). `Needs your attention` shows the top 3 with `Show all` and replaces the red `100/100 CRITICAL` risk-score alarm. The `Today` tab badge counts these items in amber.
+- `Today` adds a weekly press snapshot (running, changeover and stopped hours plus job count per press). Resin readiness, mold health and pre-solve diagnostics are folded under plant checks.
+- Constraint proof, audit trail and the DI Blueprint button are admin-only in What-if. A **Proof** section was added to `ExecutiveBriefModal` and `ExecutivePrintReport`.
+- `Schedule`: the order-sequence table is folded by default (`Show order sequence`). `People`: the 28-worker directory is behind `Edit workers`.
+- `GuidedTour.tsx` is re-targeted to 3 steps (`Today`, `Schedule`, `Ask`) with new EN/AR copy, and card placement never covers its target.

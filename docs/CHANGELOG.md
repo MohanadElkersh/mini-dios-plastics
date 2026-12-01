@@ -4,6 +4,24 @@ All updates to the canonical Master Living Documents (`docs/MASTER_USER_GUIDE_AN
 
 ---
 
+## v2.1 (Pilot Input Wizard, Demo Walkthrough Split & 3-Step UX Simplification) — 2026-12-02
+
+Covers code commits `edb1d14`, `da83152`, `87aa6ff` and `2b142c3`.
+
+**Default baseline (unchanged):** **16,527.84 SAR/week**, shown everywhere as the single headline `SAR 16,528/week` (`+4.4%` of the weekly FIFO operating cost). Breakdown: Labour `10,568`, Energy `4,921`, Scrap `1,667`, Resin `−0.84`, WIP `−628`.
+
+### Application & Documentation Changes
+- **Demo Walkthrough vs. Brand-New Project (`edb1d14`):** The seeded Demo Factory is now an explicit read-only **System Walkthrough** (`WalkthroughBanner.tsx`, sandboxed what-ifs, never persisted, guided tour only here). Prospect codes with no saved plant land on a clean **Brand-New Project** hub (`BrandNewProjectHub.tsx`) with zero demo KPIs and no demo solve; returning prospects load their last active plant, and a degraded hub with `Retry` covers a pilot API outage.
+- **6-Step Pilot Input Wizard (`edb1d14`, `da83152`):** `PilotOnboardingWizard.tsx` + `lib/pilotWizard.ts`: Plant/shifts/tariffs, Presses, Molds/resins/masterbatch, Changeover & purge, Orders & export deadlines, then Review & Optimize My Plant (`Step n of 6`). Live client checks plus server validation through the new `POST /api/pilot-wizard/validate` (`adapters/plastics_wizard.py`: step/field-level EN/AR issues, clamp-tonnage eligibility, EGP→SAR, resin stock sizing, PVC stock; never writes, never solves). Per-label draft autosave survives reload, `401` expiry and logout. Two-phase save + CP-SAT solve with a retry that never duplicates a workspace. 1-click CSV import from the hub and the wizard.
+- **UX Step 1 — one savings number, Share and Ask (`da83152`):** `lib/savings.ts` makes `financials.total_weekly_savings` the one headline across every screen, the Brief, the PDF and the Advisor, with a 1-tap breakdown and one sign rule. One `Share` menu (`ShareMenu.tsx`: Brief, PDF, WhatsApp, Excel/CSV/ERP) and one `Ask` button replace duplicate entries. `Update plan` wording; engine badge and decision-loop strip admin-only; Arabic labels for hard-coded UI text (`lib/uiLabels.ts`).
+- **UX Step 2 — new frame (`87aa6ff`):** Single-row desktop top bar (`Today`, `Schedule`, `People`, `Money`, `Ask`, `Share`, `?`, `⚙`, `Update plan`, `Sign Out`) and a 5-button phone bottom bar (`اليوم`, `الجدول`, `الورديات`, `الأرباح`, `اسأل`). `⚙` Plant settings holds the 4 mode switches, currency, admin and reset. `Plant data` and checkpoints moved under the plant menu; `+ Add order` / `Edit orders` on `Schedule`. What-if (widened to ~1,100 px, with a `Quote Rush Order` bar) lives inside `Ask`. Legacy `GuidedOnboardingModal.tsx` removed.
+- **UX Step 3 — calm Today screen (`2b142c3`):** The red `100/100 CRITICAL` alarm is replaced by **Needs your attention** cards (`lib/attention.ts`: top 3 issues, one action each, amber tab badge) and weekly press utilization bars. The order-sequence table on `Schedule` and the 28-worker directory on `People` (`Edit workers`) are folded. Proof, DMN and BPMN moved to Admin and to a new **Proof** section in the Brief and PDF. `GuidedTour.tsx` re-targeted to `Today`, `Schedule` and `Ask`.
+- **Result:** Controls cut from 86 to 27 on `Today` and from 366 to 44 on `People`.
+- **Quality gate:** Backend `pytest`: 193 passed, 0 failed, 5 skipped (opt-in benchmarks). Clean frontend build. Zero console errors and zero horizontal overflow across EN/AR desktop and 375 px mobile.
+- **Docs:** Track A guide sections 2–5 rewritten around the walkthrough/project split, the 6-step Pilot Setup, the 4-screen workspace, Share and Ask. Track B adds Technical Reference §15 (plus the new endpoint in §8 and a v2.1 note in §7.2) and Codebase Ledger Update 16.
+
+---
+
 ## v2.0 (Pilot Readiness — Tonnage & CTP Floor, Pilot Workspaces & CSV Import, Money-First Summary, Mid-Shift Replan, IE Advisor & Guided Tour) — 2026-12-01
 
 Covers code commits `c40155f`, `5e46cc3`, `e8cfb31`, `2a33007`, `7224755` and `481840c`.

@@ -3,7 +3,7 @@
 > **Track B — Dedicated Engineering Ledger (For Engineers, DevOps & AI Agents)**
 > **Scope:** Complete, granular, file-by-file map of what the codebase currently contains (**Section A**) and a chronological, newest-first ledger of every code update ever made (**Section B**).
 > **Security Guardrail:** NEVER store `.env` values, API keys, passwords, `AUTH_SECRET_KEY`, `GEMINI_API_KEY`, or private tokens in this file (reference variable names only).
-> **Last Synchronized:** 2026-12-01 (`v2.0 / Pilot Readiness` • **15** code updates logged; the Section A file inventory was last refreshed at v1.9, so for v2.0 additions see Update 15)
+> **Last Synchronized:** 2026-12-02 (`v2.1 / Pilot Input Wizard & UX Simplification` • **16** code updates logged; the Section A file inventory was last refreshed at v1.9, so for v2.0 and v2.1 additions see Updates 15 and 16)
 
 ---
 
@@ -87,7 +87,7 @@ DIOs/
             │   ├── DecisionLoopStrip.tsx
             │   ├── ExecutiveBriefModal.tsx
             │   ├── FinancialsView.tsx
-            │   ├── GuidedOnboardingModal.tsx
+            │   ├── GuidedOnboardingModal.tsx   # removed in v2.1 (87aa6ff); see Update 16
             │   ├── HistoricalBacktestModal.tsx
             │   ├── LoginGate.tsx
             │   ├── PinScenarioButton.tsx
@@ -199,7 +199,7 @@ DIOs/
 | `frontend/src/components/DecisionLoopStrip.tsx` | 5-stage horizontal snap-scroll strip (`1. Model → 2. Sense → 3. Optimize → 4. Command → 5. Adapt`) with live risk, status, constraint, and savings badges. | `DecisionLoopStrip` | `lib/store.tsx`, `lib/i18n.ts` |
 | `frontend/src/components/ScopeView.tsx` | Tab 1 (`Plant Scope & Readiness`): Saved Workspaces, 1-Month Historical Backtest & 5-Step Guided Setup action banner, Current Specs Readiness Checklist, Quick-Add Hub, 6 KPI pills, Risk Radar, inline Resin & Mold PM health, Pre-Solve Diagnostics, Press Fleet. | `ScopeView` | `RiskRadarPanel`, `lib/store.tsx` |
 | `frontend/src/components/HistoricalBacktestModal.tsx` | Bilingual 1-Month Historical Backtest / Replay modal ("The Proof Engine") with CSV/XLSX template downloads, file uploader, 1-click sample 30-day replay, and Actual vs. Mini-DIOS ROI Replay Card. | `HistoricalBacktestModal` | `lib/api.ts`, `lib/store.tsx`, `lib/format.ts` |
-| `frontend/src/components/GuidedOnboardingModal.tsx` | Bilingual 5-Step Process-First Guided Plant Setup Wizard + "Current Specs Only" 3-Hour Readiness Checklist. | `GuidedOnboardingModal` | `lib/api.ts`, `lib/store.tsx`, `lib/i18n.ts` |
+| `frontend/src/components/GuidedOnboardingModal.tsx` | **Removed in v2.1 (`87aa6ff`)**, replaced by `PilotOnboardingWizard.tsx` (see Update 16). Was: Bilingual 5-Step Process-First Guided Plant Setup Wizard + "Current Specs Only" 3-Hour Readiness Checklist. | `GuidedOnboardingModal` | `lib/api.ts`, `lib/store.tsx`, `lib/i18n.ts` |
 | `frontend/src/components/ScheduleExportMenu.tsx` | Integration-Ready Schedule Export button bar (`Excel .xlsx`, `Flat CSV .csv`, `ERP JSON Odoo / SAP B1`). | `ScheduleExportMenu` | `lib/api.ts`, `lib/store.tsx` |
 | `frontend/src/components/RiskRadarPanel.tsx` | Full & compact Risk Radar cards displaying `Plant Risk Score`, financial exposure, Resin Silo Depletion Clock, Warehouse Congestion alerts, and one-click `Mitigate in Copilot` / `Inspect` actions. | `RiskRadarPanel` | `lib/store.tsx`, `lib/format.ts` |
 | `frontend/src/components/DataStudioView.tsx` | Tab 2 (`Plant Data & Parameters`): Sticky action bar, validation pill, and 5 Studio sub-tabs. | `DataStudioView` | `studio/*`, `lib/store.tsx` |
@@ -258,6 +258,18 @@ DIOs/
 ---
 
 ## Section B — Complete Code Update Ledger (Newest First)
+
+### Update 16 — `2026-12-01` • Commits `edb1d14`, `da83152`, `87aa6ff`, `2b142c3` • `v2.1 (Pilot Input Wizard, Walkthrough Split & UX Simplification)`
+- **Title & Why:** Stop prospects from mistaking sample data for their own plant, let them enter a real plant by hand without losing work, and cut the interface down to what a plant manager uses every day. The demo becomes an explicit read-only System Walkthrough, new prospects start on a clean Brand-New Project hub with a 6-step Pilot Input Wizard, and the 6 numbered tabs become 4 screens (`Today`, `Schedule`, `People`, `Money`) with one `Ask` door and one `Share` door.
+- **Files Changed:**
+  - *Added (Backend):* `backend/adapters/plastics_wizard.py`, `backend/tests/test_pilot_wizard.py`
+  - *Modified (Backend):* `backend/api/routes.py` (`POST /api/pilot-wizard/validate`)
+  - *Added (Frontend):* `components/BrandNewProjectHub.tsx`, `components/PilotOnboardingWizard.tsx`, `components/WalkthroughBanner.tsx`, `components/ShareMenu.tsx`, `lib/pilotWizard.ts`, `lib/savings.ts`, `lib/uiLabels.ts`, `lib/attention.ts`
+  - *Removed (Frontend):* `components/GuidedOnboardingModal.tsx`
+  - *Modified (Frontend):* `app/page.tsx`, `TopBar.tsx`, `WorkspaceSwitcher.tsx`, `GuidedTour.tsx`, `CopilotDrawer.tsx`, `ScopeView.tsx`, `ProductionGanttView.tsx`, `WorkforceView.tsx`, `FinancialsView.tsx`, `TradeoffConsole.tsx`, `ScenarioComparisonMatrix.tsx`, `MoneyFirstSummaryStrip.tsx`, `ExecutiveBriefModal.tsx`, `ExecutivePrintReport.tsx`, `RiskRadarPanel.tsx`, `DecisionLoopStrip.tsx`, `DataStudioView.tsx`, `ScheduleExportMenu.tsx`, `studio/MoldsEditor.tsx`, `studio/OrdersEditor.tsx`, `studio/PressesEditor.tsx`, `studio/ResinsEditor.tsx`, `lib/api.ts`, `lib/i18n.ts`, `lib/store.tsx`, `lib/types.ts`
+- **Granular Code Changes:** See Technical Reference §15.1–§15.5. In short: `workspaceMode` / `projectView` state in `store.tsx`; wizard draft autosave per access-code label in `localStorage`; two-phase save + solve that never duplicates a workspace; a pure, never-solving `validate_wizard()` adapter with EN/AR step/field issues; one headline savings source (`headlineSavings()` over `financials.total_weekly_savings`); `buildAttentionItems()` replacing the risk-score alarm; a one-row top bar with a `⚙` Plant settings panel and a 5-button phone bar; `TradeoffConsole` moved into the `Ask → What-if` tab; proof/DMN/BPMN moved to Admin and to a Proof section in the Brief and PDF.
+- **Impact & Dependencies:** No new runtime dependencies, no new DB tables and no solver, objective or `solver_config` change, so engine parity and the default baseline (16,527.84 SAR/week) are unchanged. The new endpoint is additive and auth-gated. `POST /api/onboarding/generate` remains for API compatibility but has no UI caller. Controls cut from 86 to 27 on `Today` and from 366 to 44 on `People`.
+- **Verification Status:** `pytest`: 193 passed, 0 failed, 5 skipped (opt-in benchmarks). `npm.cmd run build`: clean. Headless Chromium EN/AR at 1440 px, `375x812` and `430x932`: 0 console, page or 5xx errors and 0 horizontal overflow.
 
 ### Update 15 — `2026-11-30 → 2026-12-01` • Commits `c40155f`, `5e46cc3`, `e8cfb31`, `2a33007`, `7224755`, `481840c` • `v2.0 (Pilot Readiness)`
 - **Title & Why:** Prepare the product for a real plant pilot. Make sure physics stops impossible mold-to-press placements, let each pilot keep and import its own plant, make the money result the first thing on screen, recover cleanly from a mid-shift breakdown, and explain plans in plain EN/AR.
