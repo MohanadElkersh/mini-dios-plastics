@@ -3,7 +3,7 @@
 > **Track B — Dedicated Engineering Ledger (For Engineers, DevOps & AI Agents)**
 > **Scope:** Complete, granular, file-by-file map of what the codebase currently contains (**Section A**) and a chronological, newest-first ledger of every code update ever made (**Section B**).
 > **Security Guardrail:** NEVER store `.env` values, API keys, passwords, `AUTH_SECRET_KEY`, `GEMINI_API_KEY`, or private tokens in this file (reference variable names only).
-> **Last Synchronized:** 2026-11-28 (`v1.9 / Visual Decision Intelligence Blueprint & Causal Trace Inspector` • **119** active repository files mapped • **13** code updates logged)
+> **Last Synchronized:** 2026-12-01 (`v2.0 / Pilot Readiness` • **15** code updates logged; the Section A file inventory was last refreshed at v1.9, so for v2.0 additions see Update 15)
 
 ---
 
@@ -258,6 +258,20 @@ DIOs/
 ---
 
 ## Section B — Complete Code Update Ledger (Newest First)
+
+### Update 15 — `2026-11-30 → 2026-12-01` • Commits `c40155f`, `5e46cc3`, `e8cfb31`, `2a33007`, `7224755`, `481840c` • `v2.0 (Pilot Readiness)`
+- **Title & Why:** Prepare the product for a real plant pilot. Make sure physics stops impossible mold-to-press placements, let each pilot keep and import its own plant, make the money result the first thing on screen, recover cleanly from a mid-shift breakdown, and explain plans in plain EN/AR.
+- **Files Changed:**
+  - *Added (Backend):* `backend/adapters/plastics_csv.py`, `backend/adapters/plastics_advisor.py`, `backend/core/pilot_workspaces.py`, `backend/core/replan.py`, `backend/tests/test_pilot_workspaces.py`, `backend/tests/test_replan_freeze.py`, `backend/tests/test_replan_warnings.py`, `backend/tests/test_unknown_press_422.py`, `backend/tests/test_advisor.py`
+  - *Modified (Backend):* `adapters/plastics.py`, `api/routes.py`, `core/ctp.py`, `core/kpi.py`, `core/financials.py`, `core/ontology.py`, `core/seed.py`, `core/solver.py`, `core/solver_config.py`, `core/uem.py`, `core/uem_compiler.py`, `core/uem_verify.py`, `core/copilot.py`, `core/dispatch.py`, `core/disruptions.py`, `core/audit.py`, `core/excel_io.py`, `main.py`, plus the 4 default snapshots (`default_factory_*.json.gz`) and the existing test files
+  - *Added (Frontend):* `WorkspaceSwitcher.tsx`, `PlantCsvImportModal.tsx`, `MoneyFirstSummaryStrip.tsx`, `AdvisorPanel.tsx`, `GuidedTour.tsx`, `RemChip.tsx`, `ReplanWarningBanner.tsx`
+  - *Modified (Frontend):* `TopBar.tsx`, `CopilotDrawer.tsx`, `ProductionGanttView.tsx`, `ExecutivePrintReport.tsx`, `ExecutiveBriefModal.tsx`, `FinancialsView.tsx`, `ScopeView.tsx`, `WhatsAppDispatchModal.tsx`, `DecisionCheckpointsDrawer.tsx`, `LoginGate.tsx`, `app/page.tsx`, `app/globals.css`, `lib/api.ts`, `lib/store.tsx`, `lib/i18n.ts`, `lib/types.ts`, `lib/format.ts`
+  - *Agents:* `.claude/agents/operations-engineer.md` and `CLAUDE.md` §7 (`2a33007`)
+- **Granular Code Changes:** See Technical Reference §14.1–§14.6 for the details of each area.
+- **Impact & Dependencies:** No new runtime dependencies (the CSV import uses the stdlib `csv` module). All new API fields are optional with safe defaults, and `pilot_workspaces` is an additive table. The Login Gate, `DEMO_ACCESS_CODES` and snapshot compatibility are preserved. Default weekly savings are 16,527.84 SAR.
+- **Verification Status:** `pytest`: 171 passed, 0 failed, 5 skipped (opt-in benchmarks). Headless Chromium: 120/120 checks passed with 0 console, page or 5xx errors. `npm.cmd run build`: clean. Default baseline: 16,527.84 SAR/week (826,392.00 SAR/year indicative).
+
+---
 
 ### Update 14 — `2026-11-28` • Commit `f9547b9` (code) + `2026-11-30` docs • `v1.9.1 (Tiered CP-SAT Time Limits — Deep Optimal / Fast Demo + Cross-Engine Solver Parity)`
 - **Title & Why:** Give every CP-SAT entry point one shared, env-driven parameter source so `legacy_cpsat_v1` and `uem_di_v1` run under identical budgets. Let users choose between a thorough 25s plan and a 5s demo plan. Raise proxy and client ceilings so deep solves on Render Free tier do not time out.

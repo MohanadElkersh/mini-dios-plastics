@@ -4,6 +4,24 @@ All updates to the canonical Master Living Documents (`docs/MASTER_USER_GUIDE_AN
 
 ---
 
+## v2.0 (Pilot Readiness — Tonnage & CTP Floor, Pilot Workspaces & CSV Import, Money-First Summary, Mid-Shift Replan, IE Advisor & Guided Tour) — 2026-12-01
+
+Covers code commits `c40155f`, `5e46cc3`, `e8cfb31`, `2a33007`, `7224755` and `481840c`.
+
+**Verified default baseline (replaces the pre-tonnage-fix figure):** **16,527.84 SAR/week**, or **826,392.00 SAR/year** as an indicative figure over 50 operating weeks. The Tab 1 hero card shows the rounded `SAR 16,528`, while the API and IE Advisor report the exact `16,527.84 SAR/week`.
+
+### Application & Documentation Changes
+- **Press tonnage & CTP break-even floor (`c40155f`):** Optional `Mold.required_tonnage`. `compatible_active_presses` now excludes undersized injection presses, and both engines use it for parity. Clamp-force derivation (safety factor 1.15, cavity pressure by mold class) lives in `adapters/plastics.py`. CTP now computes a break-even floor (resin, masterbatch, packaging, run scrap, time-of-use slot energy, purge, overtime and displaced lateness) and returns optional `floor_price`, `floor_applied` and `margin_flag` fields. The KPI always bills the 13–17h ×1.4 peak surcharge, and penalties use SAR-cent helpers shared by both engines. Default snapshots were rebuilt, and default weekly savings are now **16,527.84 SAR** on 1, 2 and 4 workers.
+- **Persistent pilot workspaces & 1-click plant CSV import (`5e46cc3`):** `/api/pilot-workspaces` CRUD scoped by an HMAC owner key of the access-code label (max 10 per owner, Guided Demo label blocked) on a new additive `pilot_workspaces` table. Bilingual CSV templates (`GET /api/workspaces/templates/{kind}.csv`) and a non-destructive validator (`POST /api/workspaces/import/validate`) return row-level EN/AR errors. Plastics rules live in `adapters/plastics_csv.py`. New frontend components: `WorkspaceSwitcher.tsx` and `PlantCsvImportModal.tsx`.
+- **Sprint 2: money-first summary, Gantt upgrade, shop-floor shocks (`e8cfb31`):** `MoneyFirstSummaryStrip` on Tab 1. The Gantt gains masterbatch swatches, a clamp-tonnage badge, separate mold-change and colour-purge markers, and a per-press FIFO delta. The Copilot adds 4 EN/AR shock chips (`P-350T breakdown 8h`, `PP shortage −30% / +15% price`, `Ramadan 6h shifts`, `Peak tariff +25%`), the last one using `peak_tariff_increase_pct`. There is also a new pure-CSS 1-page Print/PDF Boardroom Brief (`Download PDF`), plus EN/AR RTL and mobile polish (`375x812` / `430x932`). Parity fix: `uem_compiler` now emits tariff overlap variables in legacy order, and the Copilot uses the shared fast tier. A solve cut short by the wall clock reports `reproducible=False` with `stopped_by` and `wall_time_used_s`.
+- **Agent playbook (`2a33007`):** Added the `operations-engineer` reviewer, so the team has 6 agents (see `CLAUDE.md` §7).
+- **Pilot readiness fixes (`7224755`):** Shift dispatch no longer falls back to the whole day, shows an explicit empty-shift line, and adds `plan_id` and `plan_stamp_utc`. An unknown press id returns `422` with bilingual detail. A mid-horizon breakdown freezes finished and undisturbed jobs through the shared `core/replan.py` and splits the interrupted job into a done part and a `-REM` remainder, with an identical pin map on both engines. A central 401 handler returns to the Login Gate, and Studio drafts are restored on re-login.
+- **Sprint 3: IE Advisor, guided tour, REM P&L (`481840c`):** New `POST /api/advisor/ask` (auth-gated, 500-char cap, never takes the solver slot) answers with a deterministic EN/AR explainer (`adapters/plastics_advisor.py`) that can optionally be polished by AI within 6 s, with automatic fallback. `-REM` remainders now count toward their parent order's P&L and OTIF. `SolveResult` gains `replan_warnings`, `locks_dropped` and `timezone`, and a per-sandbox baseline cache is added. Frontend: Ask IE Engineer tab, `GuidedTour`, lock-dropped banner, REM chip, and local+UTC plan stamps.
+- **Quality gate:** Backend `pytest`: 171 passed, 0 failed, 5 skipped (opt-in benchmarks). Headless Chromium checks: 120/120 passed with 0 console, page or 5xx errors. The frontend build is clean.
+- **Docs:** The Track A guide covers every new screen and behaviour. Track B adds Technical Reference §14 and Codebase Ledger Update 15. The §13.5 strict benchmark table was re-run on the v2.0 build, which retires the stale pre-tonnage savings figures in both tracks. All 5 modes now prove OPTIMAL on both engines.
+
+---
+
 ## v1.9.1 (Tiered CP-SAT Time Limits — Deep Optimal / Fast Demo + Cross-Engine Solver Parity) — 2026-11-30
 
 ### Application & Documentation Changes

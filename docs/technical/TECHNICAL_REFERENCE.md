@@ -1,7 +1,7 @@
 # Mini-DIOS Plastics — Technical Reference & Engineering Architecture
 
 > **Track B — Dedicated Technical Documentation (For Engineers, DevOps, IT & AI Agents)**
-> **Repository:** `mini-dios-workforce/` • **Last Synchronized:** 2026-11-28 (`v1.9 — Visual Decision Intelligence Blueprint & Causal Trace Inspector`)
+> **Repository:** `mini-dios-workforce/` • **Last Synchronized:** 2026-12-01 (`v2.0 — Pilot Readiness: Tonnage, Pilot Workspaces, Mid-Shift Replan & IE Advisor`)
 > **Security Note:** This document lists environment variable *names* and architectural specs only. It NEVER stores real API keys, passwords, OAuth tokens, or `.env` values.
 
 ---
@@ -21,6 +21,7 @@
 12. [Deferred CP-SAT Constraint Extensions (Design Notes — Parked / Not Yet Implemented)](#12-deferred-cp-sat-constraint-extensions-design-notes--parked--not-yet-implemented)
 13. [5-Layer Decision Intelligence + 6-Primitive UEMGraph Compiler Architecture (`USE_UEM_ENGINE`)](#13-5-layer-decision-intelligence--6-primitive-uemgraph-compiler-architecture-use_uem_engine)
    - 13.5 Tiered CP-SAT Time Limits & Cross-Engine Solver Parity
+14. [Pilot Readiness Layer (v2.0)](#14-pilot-readiness-layer-v20)
 
 ---
 
@@ -224,6 +225,10 @@ Defined in `backend/api/routes.py` under prefix `/api`:
 - `POST /api/onboarding/generate` — Generates and solves a 5-step guided plant workspace + Readiness Checklist.
 - `GET /api/export/schedule.xlsx`, `GET /api/export/schedule.csv`, `GET /api/export/erp-payload.json` — Sandbox-scoped live schedule exports (auto-solves active workspace if needed).
 - `GET/POST /api/workspaces`, `GET/DELETE /api/workspaces/{workspace_id}` — Saved plant workspace CRUD (`saved_workspaces`).
+- `GET /api/workspaces/templates/{kind}.csv` — Bilingual (UTF-8 BOM, EN/AR headers) plastics CSV import templates.
+- `POST /api/workspaces/import/validate` — Non-destructive CSV validation with row-level EN/AR errors.
+- `GET/POST /api/pilot-workspaces`, `POST /api/pilot-workspaces/import`, `GET/PATCH/DELETE /api/pilot-workspaces/{workspace_id}` — Persistent pilot workspace CRUD (see §14.2).
+- `POST /api/advisor/ask` — IE Advisor explainer (see §14.5).
 - `GET /api/audit-log`, `GET /api/audit-log/{run_id}` — Cryptographic audit trail retrieval.
 - `GET /api/template.xlsx`, `POST /api/export-dataset.xlsx`, `POST /api/export-brief.xlsx` — Programmatic Excel bridge.
 
@@ -237,7 +242,8 @@ Defined in `backend/api/routes.py` under prefix `/api`:
   - Reads `DATABASE_URL` from environment variables.
   - When `DATABASE_URL` is set (PostgreSQL on Neon, Supabase, or Render Postgres), normalizes `postgres://` → `postgresql://`, appends `sslmode=require` on remote cloud hosts, and configures a bounded connection pool safe for Render Free tier (`pool_size=3`, `max_overflow=2`, `pool_pre_ping=True`).
   - When `DATABASE_URL` is unset (or connection fails), falls back cleanly to local SQLite (`data/mini_dios.db` or `DIOS_AUDIT_DB`) so the application never crashes on startup.
-  - Auto-migrates 5 tables scoped by `sandbox_id` (`session_id`) and `access_code` (`client_label`): `plastics_audit_runs`, `saved_workspaces` (plus legacy `plastics_workspaces` mirror), `pinned_scenarios`, `backtest_runs`, and `decision_checkpoints`.
+  - Auto-migrates 5 tables scoped by `sandbox_id` (`session_id`) and `access_code` (`client_label`): `plastics_audit_runs`, `saved_workspaces` (plus legacy `plastics_workspaces` mirror), `pinned_scenarios`, `backtest_runs`, and `decision_checkpoints`. v2.0 adds the additive `pilot_workspaces` table (Postgres + SQLite fallback), scoped by an HMAC owner key instead of the sandbox.
+- **Session expiry (frontend):** A central 401 handler in `lib/api.ts` returns the user to the Login Gate with an EN/AR session-expired banner. Studio drafts are keyed by client label, restored on re-login, and cleared only on Sign Out or reset.
 
 ---
 
@@ -361,19 +367,64 @@ Zero plastics-specific logic exists in `backend/core/uem*.py` or `backend/core/d
 - **Named tiers (`TIER_ENV_DEFAULTS`, all env-overridable, invalid/NaN values fall back to defaults):** `deep_optimal` 25s · `fast` 5s · `ctp` 15s · `backtest` 8s · `labor_feedback` 4s. `get_solver_tier_summary()` exposes the active snapshot for diagnostics.
 - **API (`/api/solve`, `/api/optimize`):** Optional `solve_mode: "deep_optimal" | "fast"` (default `deep_optimal`; unknown literals → `HTTP 422`). `_apply_solve_mode()` sets `max_solve_seconds` from the tier; `_stamp_solve_mode()` records `audit.solver_params.solve_mode`. Fully backward-compatible — omitting the field keeps prior behaviour.
 - **Frontend:** `SolveModeToggle.tsx` (in `TopBar.tsx`, EN/AR via `i18n.ts`) drives `solveMode` in `lib/store.tsx` (persisted in `localStorage` key `mini_dios_plastics_solve_mode_v1`, read through `solveModeRef` so every solve path sends the current tier). `lib/api.ts` uses a `90s` client fetch ceiling (`SOLVE_FETCH_TIMEOUT_MS`) and the `app/api/[...path]/route.ts` proxy declares `maxDuration = 90` with a `PROXY_TIMEOUT_MS` floor of `90000`; timeouts return a message suggesting Fast Demo.
-- **Verification (2026-11-30, local 16-core host, `SOLVER_NUM_WORKERS=4`, `relative_gap_limit=0.0`, 60s limit):**
+- **Verification (re-run 2026-12-01 on the v2.0 build, local 16-core host, `SOLVER_NUM_WORKERS=4`, `relative_gap_limit=0.0`, 60s limit):**
 
 | Mode | Engine | Status | Time-to-optimal | Gap % | Objective | Weekly savings (SAR) | Peak RAM (MB) |
 |---|---|---|---|---|---|---|---|
-| Default | legacy_cpsat_v1 | OPTIMAL | 4.1 s | 0.00 | 937,766,216 | 23,819.24 | 177.7 |
-| Default | uem_di_v1 | OPTIMAL | 3.3 s | 0.00 | 937,766,216 | 23,819.24 | 177.4 |
-| Peak Tariff Avoid | legacy_cpsat_v1 | OPTIMAL | 47.0 s | 0.00 | 1,734,859,385 | 26,199.76 | 303.0 |
-| Peak Tariff Avoid | uem_di_v1 | OPTIMAL | 34.0 s | 0.00 | 1,734,859,385 | 26,247.76 | 255.2 |
-| Ramadan | legacy_cpsat_v1 | OPTIMAL | 4.5 s | 0.00 | 981,260,952 | 19,204.90 | 192.7 |
-| Ramadan | uem_di_v1 | OPTIMAL | 4.1 s | 0.00 | 981,260,952 | 19,204.90 | 195.7 |
-| Auto PM | legacy_cpsat_v1 | OPTIMAL | 7.0 s | 0.00 | 937,766,216 | 23,819.24 | 204.3 |
-| Auto PM | uem_di_v1 | OPTIMAL | 5.1 s | 0.00 | 937,766,216 | 23,819.24 | 196.9 |
-| Export Container Sync | legacy_cpsat_v1 | FEASIBLE (60s limit) | — | 1.41–1.62 | 2,582,574,675 | 24,642.16 | 274.1 |
-| Export Container Sync | uem_di_v1 | FEASIBLE (60s limit) | — | 1.41 | 2,582,574,675 | 24,642.16 | 284.6 |
+| Default | legacy_cpsat_v1 | OPTIMAL | 6.0 s | 0.00 | 1,011,507,606 | 16,527.84 | 171.1 |
+| Default | uem_di_v1 | OPTIMAL | 6.4 s | 0.00 | 1,011,507,606 | 16,527.84 | 175.8 |
+| Peak Tariff Avoid | legacy_cpsat_v1 | OPTIMAL | 39.3 s | 0.00 | 2,002,939,218 | 18,524.26 | 306.3 |
+| Peak Tariff Avoid | uem_di_v1 | OPTIMAL | 39.9 s | 0.00 | 2,002,939,218 | 18,524.26 | 313.1 |
+| Ramadan | legacy_cpsat_v1 | OPTIMAL | 14.6 s | 0.00 | 1,068,946,007 | 13,248.49 | 208.3 |
+| Ramadan | uem_di_v1 | OPTIMAL | 15.5 s | 0.00 | 1,068,946,007 | 13,248.49 | 208.1 |
+| Auto PM | legacy_cpsat_v1 | OPTIMAL | 14.2 s | 0.00 | 1,011,507,606 | 16,527.84 | 209.0 |
+| Auto PM | uem_di_v1 | OPTIMAL | 13.4 s | 0.00 | 1,011,507,606 | 16,527.84 | 209.2 |
+| Export Container Sync | legacy_cpsat_v1 | OPTIMAL | 36.7 s | 0.00 | 2,656,966,773 | 18,823.15 | 235.1 |
+| Export Container Sync | uem_di_v1 | OPTIMAL | 35.3 s | 0.00 | 2,656,966,773 | 18,823.15 | 236.4 |
 
-  - Objectives are identical across engines in every mode; Peak Tariff savings differ by SAR 48 because the two engines picked different schedules with the same optimal objective. Export Container Sync does not prove optimality within 60s on either engine (the gap varies from run to run). When both engines prove OPTIMAL, the benchmark requires a 0% gap and exactly equal objectives. Otherwise it falls back to a parity check: both engines must report OPTIMAL or FEASIBLE, pass every hard constraint, keep the gap at or below `STRICT_PARITY_MAX_GAP_PCT` (2.0%), and stay within 2.0% of each other's objective. All 5 strict modes and all 13 standard parity tests pass. Peak RAM stays below 310 MB, under the 512 MB Render ceiling.
+  - On the v2.0 build, all 5 modes prove OPTIMAL on both engines, with identical objectives and identical weekly savings. Export Container Sync, which stopped at FEASIBLE before the tonnage fix, now proves optimal in about 36 s. If a mode ever fails to prove OPTIMAL, the benchmark falls back to a parity check: both engines must report OPTIMAL or FEASIBLE, pass every hard constraint, keep the gap at or below `STRICT_PARITY_MAX_GAP_PCT` (2.0%), and stay within 2.0% of each other's objective. All 5 strict modes pass (`5 passed` in 241 s). Peak RAM stays at or below 314 MB, under the 512 MB Render ceiling.
+
+---
+
+## 14. Pilot Readiness Layer (v2.0)
+
+**Verified default baseline:** `16,527.84 SAR/week` (`financials.total_weekly_savings` on the seeded plant), the same on 1, 2 and 4 workers, or an indicative `826,392.00 SAR/year` over 50 operating weeks. The Tab 1 hero card (`MoneyFirstSummaryStrip.tsx`) shows the rounded `SAR 16,528`, while the API and IE Advisor report the exact value.
+
+**Quality gate:** Backend `pytest`: 171 passed, 0 failed, 5 skipped (opt-in benchmarks). Headless Chromium: 120/120 checks passed with 0 console, page or 5xx errors. `npm.cmd run build` is clean.
+
+### 14.1 Press Tonnage, CTP Break-Even Floor & Penalty Calibration
+- `Mold.required_tonnage` is optional. When it is unset, `adapters/plastics.py` derives the clamp force from projected area × cavity pressure by mold class × safety factor 1.15. `compatible_active_presses` excludes undersized injection presses, and both engines share that filter so parity holds.
+- `core/ctp.py` uses a shared `peak_surcharge_energy_sar` helper. The KPI always bills the 13–17h ×1.4 surcharge. The break-even floor is resin + masterbatch + packaging + run scrap + TOU slot energy + purge + overtime + displaced lateness. The quote returns optional `floor_price`, `floor_applied` and `margin_flag` fields. The changeover double-count is removed, and the default late penalty is value-based.
+- SAR-cent penalty helpers are shared by both engines. The drop penalty scales with horizon and order value.
+
+### 14.2 Persistent Pilot Workspaces & CSV Import
+- `core/pilot_workspaces.py` scopes records by an HMAC owner key derived from the access-code label. Each owner can keep up to 10 records, and the Guided Demo label is blocked. The existing session-scoped `/api/workspaces` is unchanged.
+- `adapters/plastics_csv.py` (stdlib `csv` only) holds every plastics import rule. It checks clamp tonnage, mold versus press tonnage, resin and color enums, cycle-time ranges and dates, and reports row-level EN/AR errors. Validation never writes data.
+- Frontend: `WorkspaceSwitcher.tsx` and `PlantCsvImportModal.tsx`, with EN and RTL AR.
+
+### 14.3 Mid-Horizon Replan, Unknown Press 422 & Dispatch Stamps
+- `core/replan.py`: For a breakdown with `start_hr > 0`, jobs that finished before T, and undisturbed runs on other presses, are locked. The job cut on the broken press splits into a done part and a `-REM` remainder (`parent_order_id`, `is_remainder`). The identical pin map feeds `legacy_cpsat_v1`, `uem_di_v1` (through neutral UEM fields) and the FIFO baseline. The no-breakdown path is unchanged.
+- `SolveResult` carries structured `replan_warnings`, `locks_dropped` and `timezone` on both engines. A per-sandbox baseline cache skips the redundant reference solve on custom plants.
+- An unknown press id raises `UnknownMachineError`, which returns `HTTP 422` with bilingual detail on the solve, Copilot and CTP paths.
+- `core/dispatch.py` drops the whole-day fallback under a shift header and adds an explicit EN/AR empty-shift line. Every message is stamped with `plan_id` (an 8-hex schedule hash) and `plan_stamp_utc`. Both are optional response fields.
+- P&L (`core/financials.py`, `core/kpi.py`): `-REM` remainders roll into the parent order. Lateness is measured on the final part only, and OTIF is computed per parent order.
+
+### 14.4 Solver Reproducibility & Parity Fixes
+- `uem_compiler` emits the time-window tariff overlap variables activity-outer, right after the timeliness terms, which matches the `legacy_cpsat_v1` variable order 1:1.
+- The Copilot's `_solve_interactive` uses the shared `solver_config` fast tier, split across the live solves in each turn.
+- A solve that the wall clock cuts off before its deterministic budget reports `reproducible=False`, along with `stopped_by` and `wall_time_used_s`.
+
+### 14.5 IE Advisor (`POST /api/advisor/ask`)
+- The endpoint is auth-gated, caps questions at 500 characters, and never takes the solver slot.
+- `adapters/plastics_advisor.py` produces a deterministic EN/AR explanation grounded in the current plan: order and press IDs, clamp tonnage, purge kg, changeover hours, purge rules, `reproducible`/`stopped_by`, and SAR/EGP savings.
+- An optional AI polish runs through the Neon AI Gateway only when `NEON_AI_GATEWAY_BASE_URL` and `NEON_AI_GATEWAY_TOKEN` are set. It has a 6 s budget and falls back to the deterministic answer automatically. All numbers come from the deterministic layer.
+- Frontend: an Ask IE Engineer tab in `CopilotDrawer.tsx` (`AdvisorPanel.tsx`).
+
+### 14.6 Frontend Pilot UX
+- `MoneyFirstSummaryStrip.tsx` shows savings, purge kg and on-time export %, with WhatsApp and PDF actions.
+- `GuidedTour.tsx` is a 3-step tour stored in `localStorage`, with Skip/Esc and replay from `TopBar`.
+- `ReplanWarningBanner.tsx` (locks dropped) and `RemChip.tsx` support the replan flow.
+- Gantt: masterbatch swatches, clamp-tonnage badge, mold-change versus colour-purge markers, and a per-press FIFO delta.
+- Local and UTC plan stamps (`lib/format.ts`). Overlays are hidden in print.
+- Copilot: 4 EN/AR shop-floor shock chips (`P-350T breakdown 8h`, `PP shortage −30% / +15% price`, `Ramadan 6h shifts`, `Peak tariff +25%`). The tariff chip sets `peak_tariff_increase_pct`, which takes the multiplier from ×1.4 to ×1.75 and turns on `avoid_peak`.
+- Print: a pure-CSS 1-page Boardroom Brief (`Download PDF`), with overlays hidden in print. Layout is verified at `375x812` and `430x932` with no horizontal overflow, in both EN LTR and AR RTL.
