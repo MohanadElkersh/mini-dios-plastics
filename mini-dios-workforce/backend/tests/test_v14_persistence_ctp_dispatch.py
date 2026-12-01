@@ -210,6 +210,86 @@ def test_whatsapp_shift_dispatch_en_and_ar(tmp_path: Path) -> None:
     assert ar_data["jobs_included"] >= 10
 
 
+def _snapshot_result():
+    from core.default_snapshot import serve_default_snapshot
+
+    res = serve_default_snapshot(demo_dataset(), default_config(), "legacy_cpsat_v1")
+    assert res is not None
+    return res.model_copy(deep=True)
+
+
+def test_dispatch_empty_shift_no_leak() -> None:
+    from core.dispatch import format_whatsapp_shift_dispatch
+
+    res = _snapshot_result()
+    # Keep only Sunday work, then ask for a specific shift on Wednesday (no jobs that shift, jobs elsewhere).
+    res.optimized.jobs = [j for j in res.optimized.jobs if j.scheduled and j.end_min <= 1440]
+    assert res.optimized.jobs
+    sunday_ids = {j.order_id for j in res.optimized.jobs}
+
+    en = format_whatsapp_shift_dispatch(res, scope="day_shift", day=3, shift="Morning", language="en")
+    assert en.jobs_included == 0
+    assert (
+        "• No press runs scheduled this shift. Check the day view or send the All-Shifts dispatch; "
+        "if you expected work, ask the planner to re-solve."
+    ) in en.message_text
+    assert not any(oid in en.message_text for oid in sunday_ids)  # no whole-day fallback leak
+
+    ar = format_whatsapp_shift_dispatch(res, scope="day_shift", day=3, shift="Morning", language="ar")
+    assert ar.jobs_included == 0
+    assert "• لا توجد أوامر مجدولة على المكابس في هذه الوردية." in ar.message_text
+    assert not any(oid in ar.message_text for oid in sunday_ids)
+
+    # ALL-shifts and full-week windows keep the generic line.
+    all_day = format_whatsapp_shift_dispatch(res, scope="day_shift", day=3, shift="ALL", language="en")
+    assert "• No active press runs scheduled inside this window." in all_day.message_text
+    assert "No press runs scheduled this shift" not in all_day.message_text
+    full = format_whatsapp_shift_dispatch(res, scope="full_week", day=0, shift="ALL", language="en")
+    assert full.jobs_included >= 1
+
+
+def test_dispatch_plan_stamp_and_id_stable_and_changes_on_move() -> None:
+    import re
+
+    from core.dispatch import format_whatsapp_shift_dispatch
+
+    res = _snapshot_result()
+    res.created_at = "2026-12-01T14:05:33.123456+00:00"
+    first = format_whatsapp_shift_dispatch(res, scope="full_week", day=0, shift="ALL", language="en")
+    again = format_whatsapp_shift_dispatch(res, scope="full_week", day=0, shift="ALL", language="en")
+    assert re.fullmatch(r"[0-9A-F]{8}", first.plan_id)
+    assert first.plan_id == again.plan_id
+    assert first.plan_stamp_utc == "2026-12-01 14:05 UTC"
+    assert f"🧾 *Plan:* #{first.plan_id} | solved 2026-12-01 14:05 UTC" in first.message_text
+    # Stamp sits directly under the Scope line, before Targets.
+    lines = first.message_text.split("\n")
+    scope_idx = next(i for i, ln in enumerate(lines) if "*Scope:*" in ln)
+    assert lines[scope_idx + 1].startswith("🧾 *Plan:*")
+    assert lines[scope_idx + 2].startswith("🎯 *Targets:*")
+    assert "re-planned" not in first.message_text
+
+    ar = format_whatsapp_shift_dispatch(res, scope="full_week", day=0, shift="ALL", language="ar")
+    assert f"🧾 *الخطة:* #{first.plan_id} | تم الحل 2026-12-01 14:05 UTC" in ar.message_text
+    ar_lines = ar.message_text.split("\n")
+    ar_scope = next(i for i, ln in enumerate(ar_lines) if "*النطاق:*" in ln)
+    assert ar_lines[ar_scope + 1].startswith("🧾 *الخطة:*")
+
+    # Any job move changes the plan id.
+    moved = res.model_copy(deep=True)
+    moved.optimized.jobs[0].start_min += 7
+    moved_msg = format_whatsapp_shift_dispatch(moved, scope="full_week", day=0, shift="ALL", language="en")
+    assert moved_msg.plan_id != first.plan_id
+
+    # Re-plan clause when a mid-horizon freeze applied.
+    replanned = res.model_copy(deep=True)
+    replanned.audit.solver_params["replan_from_min"] = 2880
+    en = format_whatsapp_shift_dispatch(replanned, scope="full_week", day=0, shift="ALL", language="en")
+    assert f"solved 2026-12-01 14:05 UTC | re-planned from H48" in en.message_text
+    ar_re = format_whatsapp_shift_dispatch(replanned, scope="full_week", day=0, shift="ALL", language="ar")
+    assert "| أعيدت الجدولة من الساعة H48" in ar_re.message_text
+    assert en.plan_id == first.plan_id  # the clause does not alter the plan fingerprint
+
+
 # --------------------------------------------------------------------------------------------
 # CTP price floor & TOU peak costing (v1.5)
 # --------------------------------------------------------------------------------------------

@@ -70,12 +70,28 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
         scheduled.append(sch)
 
         lb = min(act.earliest_start_min, max(0, horizon_mins - dur))
-        s_var = model.NewIntVar(lb, horizon_mins - dur, f"start_{i}")
+        # Optional re-plan pins: a pinned activity keeps its start and busy start; an unpinned one with a
+        # busy floor may not begin earlier. Defaults leave the variable domains exactly as before.
+        is_pinned = (
+            act.fixed_primary_id is not None
+            and act.fixed_start_min is not None
+            and act.fixed_busy_start_min is not None
+        )
+        s_lo, s_hi = lb, horizon_mins - dur
+        b_lo, b_hi = 0, horizon_mins - dur
+        if is_pinned:
+            s_lo = s_hi = int(act.fixed_start_min)  # type: ignore[arg-type]
+            b_lo = b_hi = int(act.fixed_busy_start_min)  # type: ignore[arg-type]
+        elif act.busy_floor_min > 0:
+            lb = max(lb, min(act.busy_floor_min, max(0, horizon_mins - dur)))
+            s_lo = lb
+            b_lo = min(act.busy_floor_min, horizon_mins - dur)
+        s_var = model.NewIntVar(s_lo, s_hi, f"start_{i}")
         e_var = model.NewIntVar(lb + dur, horizon_mins, f"end_{i}")
         model.Add(e_var == s_var + dur)
 
         stp_var = model.NewIntVar(0, max_setup, f"setup_{i}")
-        b_start = model.NewIntVar(0, horizon_mins - dur, f"bstart_{i}")
+        b_start = model.NewIntVar(b_lo, b_hi, f"bstart_{i}")
         b_size = model.NewIntVar(dur, dur + max_setup, f"bsize_{i}")
         model.Add(b_start + stp_var == s_var)
         model.Add(b_size == dur + stp_var)
@@ -116,6 +132,11 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
             p_bools.append(pv)
         if p_bools:
             model.Add(sum(p_bools) == sch)
+            if is_pinned:
+                for rid, pv in zip(act.compatible_primary_ids, p_bools):
+                    model.Add(pv == (1 if rid == act.fixed_primary_id else 0))
+                if act.optional:
+                    model.Add(sch == 1)
         else:
             model.Add(sch == 0)
 
@@ -152,10 +173,11 @@ def compile_and_solve_uem(graph: UEMGraph) -> UEMSolution:
                 eff_dl = m_mins
             else:
                 eff_dl = min(horizon_mins, max(m_mins, dl_min))
-                pm_s = model.NewIntVar(0, max(0, eff_dl - m_mins), f"pm_start_{s_rid}")
+                pm_lo = min(sg.earliest_start_min, max(0, eff_dl - m_mins))
+                pm_s = model.NewIntVar(pm_lo, max(0, eff_dl - m_mins), f"pm_start_{s_rid}")
                 pm_e = model.NewIntVar(m_mins, max(m_mins, eff_dl), f"pm_end_{s_rid}")
                 model.Add(pm_e == pm_s + m_mins)
-                model.AddHint(pm_s, 0)
+                model.AddHint(pm_s, pm_lo)
                 pm_tiebreak_terms.append(pm_s)
 
             secondary_intervals[s_rid].append(

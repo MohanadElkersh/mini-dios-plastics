@@ -18,7 +18,7 @@ const ALLOW_INSTANT_DEMO_ENV =
   (process.env.NEXT_PUBLIC_ALLOW_INSTANT_DEMO || "").toLowerCase() === "true";
 
 export function LoginGate() {
-  const { lang, setLang, auth, loginWithPasscode, loginInstantDemo } = useApp();
+  const { lang, setLang, auth, sessionExpired, loginWithPasscode, loginInstantDemo } = useApp();
   const t = COPY[lang];
 
   const [passcode, setPasscode] = useState("");
@@ -104,6 +104,17 @@ export function LoginGate() {
           <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">{t.loginTitle}</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{t.loginSubtitle}</p>
         </div>
+
+        {sessionExpired && (
+          <div
+            data-testid="login-session-expired"
+            role="status"
+            className="mb-4 flex items-start gap-2 break-words rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-100"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <span className="min-w-0 text-start">{t.loginSessionExpired}</span>
+          </div>
+        )}
 
         {/* Error Alert */}
         {errorMsg && (

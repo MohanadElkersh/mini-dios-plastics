@@ -39,6 +39,7 @@ from core.di import (
     validate_business_architecture,
 )
 from core.disruptions import apply_plant_scenarios
+from core.replan import FreezeSpec, ReplanReference, annotate_applied_scenarios, build_freeze
 from core.financials import compute_financial_report
 from core.kpi import build_schedule_plan, build_scorecard
 from core.ontology import (
@@ -857,6 +858,7 @@ def compile_plastics_to_uem_graph(
     dmn_registry: Optional[DMNRegistry] = None,
     tightened_shift_caps: Optional[dict[tuple[int, int], int]] = None,
     max_solve_seconds_override: Optional[float] = None,
+    freeze: Optional[FreezeSpec] = None,
 ) -> UEMGraph:
     """Compile effective `PlantDataset` + `SolverConfig` + DMN rules into a 6-primitive `UEMGraph`."""
     dmn = dmn_registry or build_plastics_dmn_registry(config)
@@ -866,6 +868,9 @@ def compile_plastics_to_uem_graph(
     molds_by_id = {m.mold_id: m for m in eff_ds.molds}
     resins_by_code = {r.resin_code: r for r in eff_ds.resins}
     orders = eff_ds.orders
+    # Mid-horizon re-plan pins (neutral UEM fields); None without a freeze -> graph unchanged.
+    fixed_map = freeze.fixed if (freeze is not None and freeze.fixed) else None
+    t_now = int(freeze.now_min) if fixed_map else 0
 
     # 1. Primitive 1: ResourceNode (Primary Presses, Secondary Molds, Consumable Resin Pools)
     resources: list[ResourceNode] = []
@@ -1007,6 +1012,12 @@ def compile_plastics_to_uem_graph(
                 safety_buffer_penalty_cents_per_min=safety_buf_pen,
                 unscheduled_penalty_cents=drop_pen,
                 sync_group_id=o.container_group_id,
+                fixed_primary_id=(fixed_map[o.order_id].machine_id if fixed_map and o.order_id in fixed_map else None),
+                fixed_start_min=(fixed_map[o.order_id].start_min if fixed_map and o.order_id in fixed_map else None),
+                fixed_busy_start_min=(
+                    fixed_map[o.order_id].setup_start_min if fixed_map and o.order_id in fixed_map else None
+                ),
+                busy_floor_min=(t_now if fixed_map and o.order_id not in fixed_map else 0),
                 attributes={
                     "unscheduled_reason_default": f"Unscheduled due to {o.resin_code} virgin resin shortage cap",
                     "compliance_tier": rg_decision.get("compliance_tier", "standard"),
@@ -1182,6 +1193,7 @@ def compile_plastics_to_uem_graph(
                 maintenance_deadline_min=pm_deadline_min,
                 max_cycles_before_maintenance=rem_shots,
                 force_start_at_zero=force_t0,
+                earliest_start_min=(t_now if (fixed_map and not force_t0) else 0),
                 trigger_reason=pm_reason,
             )
         )
@@ -1687,7 +1699,11 @@ def build_plastics_causal_decision_model(
 # --------------------------------------------------------------------------------------------
 # Full End-to-End 5-Layer UEM + DI Plastics Optimization Pipeline (with Two-Way Labor Coupling)
 # --------------------------------------------------------------------------------------------
-def solve_plastics_via_uem(dataset: PlantDataset, config: SolverConfig) -> SolveResult:
+def solve_plastics_via_uem(
+    dataset: PlantDataset,
+    config: SolverConfig,
+    freeze: Optional[ReplanReference] = None,
+) -> SolveResult:
     """Execute the full 5-Layer Decision Intelligence + 6-Primitive UEMGraph Plastics Solver:
 
     1. Layer 1 & 2: Build `BusinessOntologyGraph` & run `validate_plastics_architecture`.
@@ -1707,18 +1723,28 @@ def solve_plastics_via_uem(dataset: PlantDataset, config: SolverConfig) -> Solve
     eff_ds = eff_state.dataset
     pm_map = eff_state.mold_pm_durations_hrs
 
-    molds_by_id = {m.mold_id: m for m in eff_ds.molds}
-    total_dur = sum(order_duration_mins(o, molds_by_id[o.mold_id]) for o in eff_ds.orders)
-    total_bd = sum(
-        int(round((dw.end_hr - dw.start_hr) * 60))
-        for p in eff_ds.presses
-        for dw in p.downtime_windows
-    )
-    base_horizon_mins = config.physics.horizon_hrs * 60
-    min_tail_mins = EXTENDED_HORIZON_MINS if config.physics.horizon_hrs == 168 else int(round(base_horizon_mins * 1.5))
-    horizon_mins = max(base_horizon_mins, min_tail_mins, total_dur + total_bd + 2880)
+    # Mid-horizon breakdown: lock what already ran (same shared build_freeze + pins as the legacy engine).
+    freeze_spec: Optional[FreezeSpec] = None
+    if freeze is not None and freeze.ref_plan is not None:
+        eff_ds, freeze_spec = build_freeze(eff_ds, config, freeze.ref_plan, freeze.now_min)
+    replan_warning = freeze.warning if freeze is not None else ""
 
-    baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins)
+    def _horizon_for(ds: PlantDataset) -> int:
+        molds_by_id = {m.mold_id: m for m in ds.molds}
+        total_dur = sum(order_duration_mins(o, molds_by_id[o.mold_id]) for o in ds.orders)
+        total_bd = sum(
+            int(round((dw.end_hr - dw.start_hr) * 60))
+            for p in ds.presses
+            for dw in p.downtime_windows
+        )
+        base_horizon_mins = config.physics.horizon_hrs * 60
+        min_tail_mins = (
+            EXTENDED_HORIZON_MINS if config.physics.horizon_hrs == 168 else int(round(base_horizon_mins * 1.5))
+        )
+        return max(base_horizon_mins, min_tail_mins, total_dur + total_bd + 2880)
+
+    horizon_mins = _horizon_for(eff_ds)
+    baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins, freeze=freeze_spec)
     dmn_registry = build_plastics_dmn_registry(config)
 
     # Pass 1: Compile into 6-Primitive UEMGraph and Solve
@@ -1730,8 +1756,30 @@ def solve_plastics_via_uem(dataset: PlantDataset, config: SolverConfig) -> Solve
         horizon_mins=horizon_mins,
         baseline_plan=baseline_plan,
         dmn_registry=dmn_registry,
+        freeze=freeze_spec,
     )
     uem_sol = compile_and_solve_uem(uem_graph)
+    if freeze_spec is not None and uem_sol.status not in ("OPTIMAL", "FEASIBLE"):
+        # Safety net: pins made the model infeasible -> re-solve once without the lock and say so.
+        assert freeze is not None
+        freeze_spec = None
+        replan_warning = (
+            f"Warning: locked schedule was infeasible; re-solved without locking jobs before "
+            f"H{freeze.now_min / 60.0:.0f}."
+        )
+        eff_ds = eff_state.dataset
+        horizon_mins = _horizon_for(eff_ds)
+        baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins)
+        uem_graph = compile_plastics_to_uem_graph(
+            eff_ds=eff_ds,
+            config=config,
+            mold_pm_durations_hrs=pm_map,
+            mold_pm_reasons=eff_state.mold_pm_reasons,
+            horizon_mins=horizon_mins,
+            baseline_plan=baseline_plan,
+            dmn_registry=dmn_registry,
+        )
+        uem_sol = compile_and_solve_uem(uem_graph)
     opt_plan = _uem_solution_to_schedule_plan(eff_ds, config, pm_map, uem_sol, baseline_plan)
     workforce = solve_workforce(eff_ds, config, opt_plan)
 
@@ -1774,6 +1822,7 @@ def solve_plastics_via_uem(dataset: PlantDataset, config: SolverConfig) -> Solve
                 dmn_registry=dmn_registry,
                 tightened_shift_caps=tightened_caps,
                 max_solve_seconds_override=get_tier_time_limit("labor_feedback"),
+                freeze=freeze_spec,
             )
             fb_sol = compile_and_solve_uem(fb_graph)
             total_solve_ms += fb_sol.solve_time_ms
@@ -1846,6 +1895,10 @@ def solve_plastics_via_uem(dataset: PlantDataset, config: SolverConfig) -> Solve
         },
         "uem_primitives_verified": [uc.model_dump() for uc in uem_checks],
     }
+    if freeze is not None:
+        annotate_applied_scenarios(eff_state.applied_scenarios, freeze.now_min, freeze_spec, replan_warning)
+        if freeze_spec is not None:
+            solver_params["replan_from_min"] = int(freeze_spec.now_min)
 
     audit = AuditRecord(
         inputs_sha256=inputs_sha,

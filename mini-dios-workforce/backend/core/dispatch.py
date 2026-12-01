@@ -7,6 +7,9 @@ zero messy markdown tables) in English (LTR) and Arabic (RTL) for:
 """
 from __future__ import annotations
 
+import hashlib
+import json
+from datetime import datetime, timezone
 from typing import Literal, Optional
 from urllib.parse import quote
 
@@ -73,6 +76,29 @@ class WhatsAppDispatchResponse(BaseModel):
     open_gaps_count: int
     message_text: str
     whatsapp_url: str
+    plan_id: str = ""
+    plan_stamp_utc: str = ""
+
+
+def _plan_id(jobs: list) -> str:
+    """8-hex plan fingerprint over the scheduled job placements (same plan -> same id; any move -> new id)."""
+    rows = sorted(
+        (j.order_id, j.machine_id, int(j.setup_start_min), int(j.start_min), int(j.end_min))
+        for j in jobs
+        if j.scheduled
+    )
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode("utf-8")).hexdigest()[:8].upper()
+
+
+def _solved_stamp_utc(created_at: str) -> str:
+    """`result.created_at` rendered as `YYYY-MM-DD HH:MM UTC` (never the wall clock at dispatch time)."""
+    try:
+        dt = datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
 
 def _fmt_day_clock(minute_val: int, lang: Literal["en", "ar"]) -> str:
@@ -133,20 +159,29 @@ def format_whatsapp_shift_dispatch(
         for j in plan.jobs
         if j.scheduled and min(j.end_min, win_end_min) > max(j.setup_start_min, win_start_min)
     ]
-    # If a specific shift has 0 overlapping jobs (e.g. late week), fall back to that day's jobs so dispatch is never empty
-    if not overlapping_jobs and scope == "day_shift" and shift != "ALL":
-        day_s = day * 1440
-        day_e = day_s + 1440
-        overlapping_jobs = [
-            j for j in plan.jobs if j.scheduled and min(j.end_min, day_e) > max(j.setup_start_min, day_s)
-        ]
-
     overlapping_jobs.sort(key=lambda j: (j.machine_id, j.start_min))
+
+    plan_id = _plan_id(plan.jobs)
+    stamp_utc = _solved_stamp_utc(result.created_at)
+    replan_from = result.audit.solver_params.get("replan_from_min") if result.audit else None
+    replan_hr: Optional[int] = None
+    if replan_from:
+        try:
+            replan_hr = int(round(float(replan_from) / 60.0))
+        except (TypeError, ValueError):
+            replan_hr = None
+    solved_part_en = f" | solved {stamp_utc}" if stamp_utc else ""
+    solved_part_ar = f" | تم الحل {stamp_utc}" if stamp_utc else ""
+    replan_en = f" | re-planned from H{replan_hr}" if replan_hr else ""
+    replan_ar = f" | أعيدت الجدولة من الساعة H{replan_hr}" if replan_hr else ""
+    plan_stamp_line_en = f"🧾 *Plan:* #{plan_id}{solved_part_en}{replan_en}"
+    plan_stamp_line_ar = f"🧾 *الخطة:* #{plan_id}{solved_part_ar}{replan_ar}"
 
     lines: list[str] = []
     if is_ar:
         lines.append(f"🏭 *أمر تشغيل وتوزيع وردية — {plant_name}*")
         lines.append(f"🗓️ *النطاق:* {win_label}")
+        lines.append(plan_stamp_line_ar)
         lines.append(
             f"🎯 *المستهدفات:* التسليم بالموعد OTIF *{plan.kpis.otif_pct:.0f}%* | سقف هالك التنظيف الأسبوعي *{plan.kpis.purge_scrap_kg:.1f} كجم* | الكفاءة OEE *{plan.kpis.oee_pct:.1f}%*"
         )
@@ -155,6 +190,7 @@ def format_whatsapp_shift_dispatch(
     else:
         lines.append(f"🏭 *MINI-DIOS SHIFT DISPATCH — {plant_name}*")
         lines.append(f"🗓️ *Scope:* {win_label}")
+        lines.append(plan_stamp_line_en)
         lines.append(
             f"🎯 *Targets:* OTIF *{plan.kpis.otif_pct:.0f}%* | Planned Purge Cap *{plan.kpis.purge_scrap_kg:.1f} kg* | OEE *{plan.kpis.oee_pct:.1f}%*"
         )
@@ -162,11 +198,18 @@ def format_whatsapp_shift_dispatch(
         lines.append("⚙️ *PRESS RUN SEQUENCE & PURGE ALERTS:*")
 
     if not overlapping_jobs:
-        lines.append(
-            "• لا توجد أوامر مجدولة في هذه النافذة الزمنية."
-            if is_ar
-            else "• No active press runs scheduled inside this window."
-        )
+        if scope == "day_shift" and shift in shift_by_name:
+            lines.append(
+                "• لا توجد أوامر مجدولة على المكابس في هذه الوردية. راجع جدول اليوم أو أرسل رسالة جميع الورديات، وإن كنت تتوقع عملًا فاطلب من المخطط إعادة الحل."
+                if is_ar
+                else "• No press runs scheduled this shift. Check the day view or send the All-Shifts dispatch; if you expected work, ask the planner to re-solve."
+            )
+        else:
+            lines.append(
+                "• لا توجد أوامر مجدولة في هذه النافذة الزمنية."
+                if is_ar
+                else "• No active press runs scheduled inside this window."
+            )
     else:
         by_press: dict[str, list] = {}
         for j in overlapping_jobs:
@@ -303,4 +346,6 @@ def format_whatsapp_shift_dispatch(
         open_gaps_count=open_gaps,
         message_text=msg_text,
         whatsapp_url=wa_url,
+        plan_id=plan_id,
+        plan_stamp_utc=stamp_utc,
     )

@@ -108,7 +108,7 @@ def bind_sandbox_engine_context(sandbox_id: Optional[str]):
 import ortools
 from ortools.sat.python import cp_model
 
-from .disruptions import apply_plant_scenarios
+from .disruptions import apply_plant_scenarios, validate_scenario_presses
 from .financials import compute_financial_report
 from .kpi import build_schedule_plan, build_scorecard
 from .ontology import (
@@ -134,6 +134,13 @@ from .ontology import (
     transition_penalty,
     unscheduled_penalty_cents,
     validate_plant_data,
+)
+from .replan import (
+    FreezeSpec,
+    ReplanReference,
+    annotate_applied_scenarios,
+    build_freeze,
+    compute_replan_now_min,
 )
 from .risk_radar import compute_risk_radar
 from .solver_config import build_solve_metadata, configure_cp_solver
@@ -219,6 +226,7 @@ def run_fifo_baseline(
     config: SolverConfig,
     mold_pm_durations_hrs: dict[str, float],
     horizon_mins: int,
+    freeze: Optional[FreezeSpec] = None,
 ) -> SchedulePlan:
     """Naive Factory Spreadsheet FIFO Scheduler.
 
@@ -252,7 +260,51 @@ def run_fifo_baseline(
     sorted_orders = sorted(dataset.orders, key=lambda o: (o.due_hr, o.order_id))
     raw_assignments: list[dict] = []
 
+    # Mid-horizon re-plan: pre-seed the already-run jobs (same pins the CP-SAT engines receive) so the
+    # savings comparison stays like-for-like. Never executed without a freeze.
+    fixed_ids: set[str] = set()
+    t_floor = 0
+    if freeze is not None and freeze.fixed:
+        t_floor = int(freeze.now_min)
+        orders_by_id = {o.order_id: o for o in dataset.orders}
+        for fa in sorted(freeze.fixed.values(), key=lambda f: (f.start_min, f.order_id)):
+            f_order = orders_by_id.get(fa.order_id)
+            if f_order is None or fa.machine_id not in press_last_order:
+                continue
+            f_mold = molds_by_id[f_order.mold_id]
+            f_dur = order_duration_mins(f_order, f_mold)
+            f_last = press_last_order[fa.machine_id]
+            if f_last is None:
+                f_setup, f_purge = 0, 0.0
+            else:
+                f_setup, f_purge, _ = transition_penalty(f_last[0], f_order, f_last[1], f_mold, physics=config.physics)
+            f_gross = order_gross_weight_kg(f_order, f_mold)
+            f_max_rg = round(f_gross * (f_order.max_regrind_pct / 100.0), 2)
+            f_rg = round(min(f_max_rg, rem_regrind[f_order.resin_code]), 2)
+            f_vg = round(f_gross - f_rg, 2)
+            rem_virgin[f_order.resin_code] = round(max(0.0, rem_virgin[f_order.resin_code] - (f_vg + f_purge)), 2)
+            rem_regrind[f_order.resin_code] = round(max(0.0, rem_regrind[f_order.resin_code] - f_rg), 2)
+            f_end = fa.start_min + f_dur
+            press_blocked[fa.machine_id].append((fa.start_min - f_setup, f_end))
+            press_free_at[fa.machine_id] = f_end
+            press_last_order[fa.machine_id] = (f_order, f_mold)
+            mold_blocked[f_mold.mold_id].append((fa.start_min, f_end))
+            fixed_ids.add(fa.order_id)
+            raw_assignments.append(
+                {
+                    "order_id": fa.order_id,
+                    "scheduled": True,
+                    "machine_id": fa.machine_id,
+                    "start_min": int(fa.start_min),
+                    "end_min": int(f_end),
+                    "virgin_kg": f_vg,
+                    "regrind_kg": f_rg,
+                }
+            )
+
     for order in sorted_orders:
+        if order.order_id in fixed_ids:
+            continue
         mold = molds_by_id[order.mold_id]
         resin = resins_by_code[order.resin_code]
         dur_mins = order_duration_mins(order, mold)
@@ -277,6 +329,8 @@ def run_fifo_baseline(
                 setup_m, purge_kg, _ = transition_penalty(last[0], order, last[1], mold, physics=config.physics)
 
             earliest = max(floor_min, press_free_at[p.machine_id] + setup_m)
+            if t_floor:
+                earliest = max(earliest, t_floor + setup_m)
             cand_start = _next_feasible_start(
                 earliest_prod_start=earliest,
                 dur_mins=dur_mins,
@@ -339,6 +393,7 @@ def _solve_cpsat_model(
     mold_pm_reasons: dict[str, str],
     horizon_mins: int,
     baseline_plan: SchedulePlan,
+    freeze: Optional[FreezeSpec] = None,
 ) -> tuple[SchedulePlan, str, int, float, float, float, dict]:
     """Build and solve the deterministic OR-Tools CP-SAT parallel-machine scheduling model.
 
@@ -406,6 +461,8 @@ def _solve_cpsat_model(
         int(round(ph.dark_to_light_purge_mins * 1.5)) + 480,
         int(ph.incompatible_resin_purge_mins) + 480,
     )
+    fixed_map = freeze.fixed if (freeze is not None and freeze.fixed) else None
+    t_now = int(freeze.now_min) if fixed_map else 0
 
     for i, o in enumerate(orders):
         mold = molds_by_id[o.mold_id]
@@ -426,12 +483,26 @@ def _solve_cpsat_model(
         pm_floor = 0 if config.autonomous_pm_window else int(round(mold_pm_durations_hrs.get(mold.mold_id, 0.0) * 60))
         start_lb = max(dry_floor, pm_floor)
 
-        s_var = model.NewIntVar(start_lb, horizon_mins - dur_mins[i], f"start_{i}")
+        # Re-plan pins (None / no-op without a mid-horizon breakdown): fixed orders keep start & busy
+        # start; free orders may not begin before `t_now`.
+        fa_i = fixed_map.get(o.order_id) if fixed_map else None
+        s_lo, s_hi = start_lb, horizon_mins - dur_mins[i]
+        b_lo, b_hi = 0, horizon_mins - dur_mins[i]
+        if fixed_map:
+            if fa_i is not None:
+                s_lo = s_hi = int(fa_i.start_min)
+                b_lo = b_hi = int(fa_i.setup_start_min)
+            else:
+                start_lb = max(start_lb, min(t_now, max(0, horizon_mins - dur_mins[i])))
+                s_lo = start_lb
+                b_lo = min(t_now, horizon_mins - dur_mins[i])
+
+        s_var = model.NewIntVar(s_lo, s_hi, f"start_{i}")
         e_var = model.NewIntVar(start_lb + dur_mins[i], horizon_mins, f"end_{i}")
         model.Add(e_var == s_var + dur_mins[i])
 
         stp_var = model.NewIntVar(0, max_possible_setup, f"setup_{i}")
-        b_start = model.NewIntVar(0, horizon_mins - dur_mins[i], f"bstart_{i}")
+        b_start = model.NewIntVar(b_lo, b_hi, f"bstart_{i}")
         b_size = model.NewIntVar(dur_mins[i], dur_mins[i] + max_possible_setup, f"bsize_{i}")
         model.Add(b_start + stp_var == s_var)
         model.Add(b_size == dur_mins[i] + stp_var)
@@ -472,6 +543,11 @@ def _solve_cpsat_model(
             press_to_orders[mid].append(i)
             p_bools.append(pv)
         model.Add(sum(p_bools) == sch)
+        if fa_i is not None:
+            for mid, pv in zip(c_ids, p_bools):
+                model.Add(pv == (1 if mid == fa_i.machine_id else 0))
+            if is_scarce:
+                model.Add(sch == 1)
 
         # HC3: Physical mold exclusivity interval
         if is_scarce:
@@ -504,10 +580,11 @@ def _solve_cpsat_model(
                     pm_dl_hr = round(pm_hrs, 1)
                 else:
                     pm_deadline_min = min(horizon_mins, max(pm_mins, int(round(base_h_mins * 0.75))))
-                    pm_s = model.NewIntVar(0, max(0, pm_deadline_min - pm_mins), f"pm_start_{mold.mold_id}")
+                    pm_lo = min(t_now, max(0, pm_deadline_min - pm_mins)) if fixed_map else 0
+                    pm_s = model.NewIntVar(pm_lo, max(0, pm_deadline_min - pm_mins), f"pm_start_{mold.mold_id}")
                     pm_e = model.NewIntVar(pm_mins, max(pm_mins, pm_deadline_min), f"pm_end_{mold.mold_id}")
                     model.Add(pm_e == pm_s + pm_mins)
-                    model.AddHint(pm_s, 0)
+                    model.AddHint(pm_s, pm_lo)
                     pm_dl_hr = round(pm_deadline_min / 60.0, 1)
                     pm_tiebreak_terms.append(pm_s)
 
@@ -1012,8 +1089,47 @@ def solve_plant_schedule(
     sandbox_id: Optional[str] = None,
 ) -> SolveResult:
     """Concurrency-guarded entrypoint: at most `SOLVER_MAX_CONCURRENT` solves run at once."""
+    validate_scenario_presses(dataset, config)  # unknown press -> UnknownMachineError (HTTP 422), both engines
     with solver_slot():
         return _solve_plant_schedule_unguarded(dataset, config, sandbox_id=sandbox_id)
+
+
+def _freeze_prepass(
+    dataset: PlantDataset,
+    config: SolverConfig,
+    active_engine: str,
+    sandbox_id: Optional[str],
+) -> Optional[ReplanReference]:
+    """Mid-horizon breakdown only: build the as-planned reference (same plant, breakdowns removed).
+
+    Returns None when there is no breakdown or it starts at hour 0 (nothing else runs, model unchanged).
+    The solver lock is already held by the caller, so the reference is solved on the unguarded path
+    with the same engine and solver tier; a matching default-factory snapshot is reused when present.
+    """
+    now_min = compute_replan_now_min(config)
+    if now_min <= 0:
+        return None
+    from .default_snapshot import serve_default_snapshot
+
+    ref_cfg = config.model_copy(
+        update={"scenarios": config.scenarios.model_copy(update={"machine_breakdowns": []})}
+    )
+    ref_res: Optional[SolveResult] = serve_default_snapshot(dataset, ref_cfg, active_engine)
+    if ref_res is None:
+        try:
+            ref_res = _solve_plant_schedule_unguarded(dataset, ref_cfg, sandbox_id=sandbox_id)
+        except (DatasetValidationError, SolverBusyError):
+            raise
+        except Exception as exc:  # reference is advisory: never block the actual re-plan
+            print(f"[Replan] Reference solve failed ({exc!r}); solving without lock.", flush=True)
+            ref_res = None
+    if ref_res is None or ref_res.status not in ("OPTIMAL", "FEASIBLE"):
+        return ReplanReference(
+            now_min=now_min,
+            ref_plan=None,
+            warning=f"Warning: as-planned reference unavailable; jobs before H{now_min / 60.0:.0f} were not locked.",
+        )
+    return ReplanReference(now_min=now_min, ref_plan=ref_res.optimized)
 
 
 def _solve_plant_schedule_unguarded(
@@ -1030,10 +1146,13 @@ def _solve_plant_schedule_unguarded(
     6. Compute side-by-side ROI Scorecard & cryptographic SHA-256 audit hashes.
     """
     active_engine = get_effective_engine(sandbox_id)
+    replan_ref = _freeze_prepass(dataset, config, active_engine, sandbox_id)
     if active_engine == "uem_di_v1":
         from adapters.plastics import solve_plastics_via_uem
 
-        return solve_plastics_via_uem(dataset, config)
+        if replan_ref is None:
+            return solve_plastics_via_uem(dataset, config)
+        return solve_plastics_via_uem(dataset, config, freeze=replan_ref)
 
     validation = validate_plant_data(dataset, config)
     if not validation.ready:
@@ -1043,23 +1162,50 @@ def _solve_plant_schedule_unguarded(
     eff_ds = eff_state.dataset
     pm_map = eff_state.mold_pm_durations_hrs
 
-    # Dynamic horizon driven by PlantPhysicsConfig.horizon_hrs with extended scheduling tail
-    # so extreme breakdowns or rush orders stay schedulable and accurately penalized.
-    molds_by_id = {m.mold_id: m for m in eff_ds.molds}
-    total_dur = sum(order_duration_mins(o, molds_by_id[o.mold_id]) for o in eff_ds.orders)
-    total_bd = sum(
-        int(round((dw.end_hr - dw.start_hr) * 60))
-        for p in eff_ds.presses
-        for dw in p.downtime_windows
-    )
-    base_horizon_mins = config.physics.horizon_hrs * 60
-    min_tail_mins = EXTENDED_HORIZON_MINS if config.physics.horizon_hrs == 168 else int(round(base_horizon_mins * 1.5))
-    horizon_mins = max(base_horizon_mins, min_tail_mins, total_dur + total_bd + 2880)
+    # Mid-horizon breakdown: lock what already ran (identical pins feed both engines).
+    freeze_spec: Optional[FreezeSpec] = None
+    if replan_ref is not None and replan_ref.ref_plan is not None:
+        eff_ds, freeze_spec = build_freeze(eff_ds, config, replan_ref.ref_plan, replan_ref.now_min)
+    replan_warning = replan_ref.warning if replan_ref is not None else ""
 
-    baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins)
+    def _horizon_for(ds: PlantDataset) -> int:
+        # Dynamic horizon driven by PlantPhysicsConfig.horizon_hrs with extended scheduling tail
+        # so extreme breakdowns or rush orders stay schedulable and accurately penalized.
+        molds_by_id = {m.mold_id: m for m in ds.molds}
+        total_dur = sum(order_duration_mins(o, molds_by_id[o.mold_id]) for o in ds.orders)
+        total_bd = sum(
+            int(round((dw.end_hr - dw.start_hr) * 60))
+            for p in ds.presses
+            for dw in p.downtime_windows
+        )
+        base_horizon_mins = config.physics.horizon_hrs * 60
+        min_tail_mins = (
+            EXTENDED_HORIZON_MINS if config.physics.horizon_hrs == 168 else int(round(base_horizon_mins * 1.5))
+        )
+        return max(base_horizon_mins, min_tail_mins, total_dur + total_bd + 2880)
+
+    horizon_mins = _horizon_for(eff_ds)
+    baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins, freeze=freeze_spec)
     opt_plan, status_str, solve_ms, obj_val, best_bound, gap_pct, solver_params = _solve_cpsat_model(
-        eff_ds, config, pm_map, eff_state.mold_pm_reasons, horizon_mins, baseline_plan
+        eff_ds, config, pm_map, eff_state.mold_pm_reasons, horizon_mins, baseline_plan, freeze=freeze_spec
     )
+    if freeze_spec is not None and status_str not in ("OPTIMAL", "FEASIBLE"):
+        # Safety net: pins made the model infeasible -> re-solve once without the lock and say so.
+        freeze_spec = None
+        replan_warning = (
+            f"Warning: locked schedule was infeasible; re-solved without locking jobs before "
+            f"H{replan_ref.now_min / 60.0:.0f}."
+        )
+        eff_ds = eff_state.dataset
+        horizon_mins = _horizon_for(eff_ds)
+        baseline_plan = run_fifo_baseline(eff_ds, config, pm_map, horizon_mins)
+        opt_plan, status_str, solve_ms, obj_val, best_bound, gap_pct, solver_params = _solve_cpsat_model(
+            eff_ds, config, pm_map, eff_state.mold_pm_reasons, horizon_mins, baseline_plan
+        )
+    if replan_ref is not None:
+        annotate_applied_scenarios(eff_state.applied_scenarios, replan_ref.now_min, freeze_spec, replan_warning)
+        if freeze_spec is not None:
+            solver_params["replan_from_min"] = int(freeze_spec.now_min)
 
     scorecard = build_scorecard(baseline_plan, opt_plan, config)
     # Coupled floor-workforce CP-SAT: demand is derived from the solved Press Gantt above.

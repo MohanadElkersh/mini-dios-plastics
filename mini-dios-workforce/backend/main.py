@@ -14,6 +14,7 @@ load_neon_env()
 load_dotenv()
 
 from api.routes import router
+from core.disruptions import UnknownMachineError
 from core.solver import SolverBusyError
 
 app = FastAPI(
@@ -58,6 +59,12 @@ async def solver_busy_handler(request: Request, exc: SolverBusyError) -> JSONRes
             "retry_after_s": 5,
         },
     )
+
+
+@app.exception_handler(UnknownMachineError)
+async def unknown_press_handler(request: Request, exc: UnknownMachineError) -> JSONResponse:
+    """A scenario that targets a press id missing from the plant is a client error, not a skipped shock."""
+    return JSONResponse(status_code=422, content={"detail": str(exc), "code": "unknown_press"})
 
 
 @app.get("/")

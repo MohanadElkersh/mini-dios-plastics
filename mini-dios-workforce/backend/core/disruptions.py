@@ -17,6 +17,28 @@ from .ontology import (
 )
 
 
+class UnknownMachineError(ValueError):
+    """A scenario references a press id that does not exist in the plant (maps to HTTP 422)."""
+
+    def __init__(self, machine_id: str, valid_ids: list[str]):
+        self.machine_id = machine_id
+        self.valid_ids = list(valid_ids)
+        ids = ", ".join(self.valid_ids) or "-"
+        super().__init__(
+            f'Press "{machine_id}" was not found in this plant. Valid presses: {ids}. / '
+            f'المكبس "{machine_id}" غير موجود في هذا المصنع. المكابس المتاحة: {ids}.'
+        )
+
+
+def validate_scenario_presses(dataset: PlantDataset, config: SolverConfig) -> None:
+    """Raise `UnknownMachineError` when any breakdown targets a press id absent from `dataset`."""
+    valid = [p.machine_id for p in dataset.presses]
+    known = set(valid)
+    for bd in config.scenarios.machine_breakdowns:
+        if bd.machine_id not in known:
+            raise UnknownMachineError(bd.machine_id, valid)
+
+
 @dataclass
 class EffectivePlantState:
     dataset: PlantDataset
@@ -28,6 +50,7 @@ class EffectivePlantState:
 def apply_plant_scenarios(dataset: PlantDataset, config: SolverConfig) -> EffectivePlantState:
     """Apply ANY simultaneous combination of breakdowns, resin shortages, mold PM locks,
     rush orders, regrind override, peak tariff avoidance, and Ramadan shift mode."""
+    validate_scenario_presses(dataset, config)
     eff = dataset.model_copy(deep=True)
     applied: list[AppliedScenario] = []
     sc = config.scenarios
@@ -38,9 +61,7 @@ def apply_plant_scenarios(dataset: PlantDataset, config: SolverConfig) -> Effect
 
     # 1. Machine Breakdowns -> appended as blocked downtime windows on target presses
     for bd in sc.machine_breakdowns:
-        press = presses_by_id.get(bd.machine_id)
-        if press is None:
-            continue
+        press = presses_by_id[bd.machine_id]
         end_hr = bd.start_hr + bd.duration_hrs
         press.downtime_windows.append(
             DowntimeWindow(

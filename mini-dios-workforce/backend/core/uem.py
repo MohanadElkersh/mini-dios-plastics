@@ -83,6 +83,13 @@ class ActivityNode(BaseModel):
     safety_buffer_penalty_cents_per_min: int = Field(default=0, ge=0)
     unscheduled_penalty_cents: int = Field(default=0, ge=0)
     sync_group_id: Optional[str] = None
+    # Optional re-plan pins: when `fixed_primary_id` is set the activity is locked to that primary
+    # resource, `fixed_start_min` (run start) and `fixed_busy_start_min` (busy/setup start).
+    # `busy_floor_min` forbids a free activity's busy interval from starting before that minute.
+    fixed_primary_id: Optional[str] = None
+    fixed_start_min: Optional[int] = Field(default=None, ge=0)
+    fixed_busy_start_min: Optional[int] = Field(default=None, ge=0)
+    busy_floor_min: int = Field(default=0, ge=0)
     attributes: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -151,6 +158,7 @@ class SynchronizationGroup(BaseModel):
     maintenance_deadline_min: int = Field(default=0, ge=0)
     max_cycles_before_maintenance: Optional[int] = None
     force_start_at_zero: bool = False
+    earliest_start_min: int = Field(default=0, ge=0, description="Floor for a floating maintenance block start")
     wait_holding_cents_per_min_by_activity: dict[str, int] = Field(default_factory=dict)
     trigger_reason: str = "scheduled"
     attributes: dict[str, Any] = Field(default_factory=dict)

@@ -135,6 +135,24 @@ def verify_uem_solution(graph: UEMGraph, solution: UEMSolution) -> list[UEMVerif
             p5_v.append(
                 f"{sa.activity_id}: start {sa.start_min}m violates release/lead-time floor {lead_floor}m"
             )
+        if (
+            spec.fixed_primary_id is not None
+            and spec.fixed_start_min is not None
+            and spec.fixed_busy_start_min is not None
+        ):
+            if sa.primary_resource_id != spec.fixed_primary_id:
+                p5_v.append(
+                    f"{sa.activity_id}: pinned to resource {spec.fixed_primary_id} but placed on {sa.primary_resource_id}"
+                )
+            if sa.start_min != spec.fixed_start_min or sa.setup_start_min != spec.fixed_busy_start_min:
+                p5_v.append(
+                    f"{sa.activity_id}: pinned activity moved (start {sa.start_min}m / busy start {sa.setup_start_min}m, "
+                    f"locked {spec.fixed_start_min}m / {spec.fixed_busy_start_min}m)"
+                )
+        elif spec.busy_floor_min > 0 and sa.setup_start_min < spec.busy_floor_min:
+            p5_v.append(
+                f"{sa.activity_id}: busy start {sa.setup_start_min}m is before busy floor {spec.busy_floor_min}m"
+            )
         if spec.max_secondary_consumable_units_10 <= 0 and sa.secondary_consumable_units_10 > 0:
             p5_v.append(
                 f"{sa.activity_id}: assigned {sa.secondary_consumable_units_10 / 10.0:.1f} secondary consumable units when max allowed is 0"

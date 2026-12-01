@@ -43,6 +43,34 @@ import type {
 // so HttpOnly SameSite=Lax auth cookies work seamlessly in both local dev and hosted HTTPS.
 export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/+$/, "");
 
+export class SessionExpiredError extends Error {
+  readonly sessionExpired = true;
+  constructor(message = "Session expired") {
+    super(message);
+    this.name = "SessionExpiredError";
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+let unauthorizedFired = false;
+
+/** Register the single 401 callback (store). Passing null unregisters. Re-arms the debounce. */
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn;
+  unauthorizedFired = false;
+}
+
+/** Re-arm 401 handling after a successful login. */
+export function resetUnauthorizedLatch(): void {
+  unauthorizedFired = false;
+}
+
+const AUTH_EXEMPT_PATHS = ["/api/auth/login", "/api/auth/me", "/api/auth/logout"];
+
+function isAuthExempt(url: string): boolean {
+  return AUTH_EXEMPT_PATHS.some((p) => url.includes(p));
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   // Read the response body stream strictly once to avoid
   // "Failed to execute 'text' on 'Response': body stream already read".
@@ -54,6 +82,18 @@ async function handleJson<T>(res: Response): Promise<T> {
     } catch {
       parsed = undefined;
     }
+  }
+
+  if (res.status === 401 && !isAuthExempt(res.url || "")) {
+    if (!unauthorizedFired) {
+      unauthorizedFired = true;
+      try {
+        unauthorizedHandler?.();
+      } catch {
+        // never let the handler break callers
+      }
+    }
+    throw new SessionExpiredError();
   }
 
   if (!res.ok) {

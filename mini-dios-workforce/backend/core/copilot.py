@@ -44,7 +44,7 @@ from .ontology import (
     order_duration_mins,
     validate_plant_data,
 )
-from .disruptions import apply_plant_scenarios
+from .disruptions import UnknownMachineError, apply_plant_scenarios
 from .financials import compute_financial_report
 from .neon_services import call_neon_ai_gateway_narration, load_neon_env
 from .risk_radar import compute_risk_radar
@@ -379,6 +379,8 @@ def _merge_scenario_args(
                 if mid.upper() in vp.upper():
                     mid = vp
                     break
+        if mid not in valid_presses:
+            raise UnknownMachineError(mid, [p.machine_id for p in dataset.presses])
         if mid in valid_presses:
             max_hr = float(current_config.physics.horizon_hrs)
             bd = MachineBreakdown(
@@ -2189,6 +2191,8 @@ def run_plastics_copilot(
             )
         except SolverBusyError:
             raise  # surface a clean 429 instead of queuing a second offline solve
+        except UnknownMachineError:
+            raise  # surface a clean bilingual 422 instead of silently skipping the shock
         except Exception as exc:
             print(
                 f"[Copilot] Gemini error/guard triggered ({exc!r}); using deterministic offline engine.",

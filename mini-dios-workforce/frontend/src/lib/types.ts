@@ -1139,6 +1139,8 @@ export interface WhatsAppDispatchResponse {
   open_gaps_count: number;
   message_text: string;
   whatsapp_url: string;
+  plan_id?: string;
+  plan_stamp_utc?: string;
 }
 
 // --------------------------------------------------------------------------------------------

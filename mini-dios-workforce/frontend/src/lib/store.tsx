@@ -24,6 +24,8 @@ import {
   loginInstantDemoApi,
   loginWithPasscodeApi,
   logoutApi,
+  resetUnauthorizedLatch,
+  setUnauthorizedHandler,
   resetSandboxApi,
   restoreCheckpointApi,
   saveWorkspaceApi,
@@ -84,6 +86,29 @@ const PIN_SLOTS: PinnedSlotId[] = ["A", "B", "C"];
 function storageKeyForSession(base: string, sessionId?: string | null): string {
   if (!sessionId || sessionId === "local") return base;
   return `${base}_${sessionId}`;
+}
+
+const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function slugLabel(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+}
+
+/** Studio draft key: stable per client_label (survives session-id rotation); 'local' keeps base. */
+function draftStorageKey(
+  base: string,
+  sessionId?: string | null,
+  clientLabel?: string | null
+): string {
+  if (!sessionId || sessionId === "local") return base;
+  const slug = clientLabel ? slugLabel(clientLabel) : "";
+  if (!slug) return `${base}_${sessionId}`;
+  return `${base}_label_${slug}`;
 }
 
 function deriveScenarioLabel(cfg: SolverConfig, lang: Lang): string {
@@ -473,6 +498,7 @@ interface AppState {
   // Part 2: Hosted Demo Auth Gate & Session Sandbox
   auth: AuthStatus;
   authChecked: boolean;
+  sessionExpired: boolean;
   loginWithPasscode: (passcode: string) => Promise<void>;
   loginInstantDemo: () => Promise<void>;
   logout: () => Promise<void>;
@@ -626,11 +652,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     is_admin: false,
   });
   const [authChecked, setAuthChecked] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionExpiredRef = useRef(false);
+  const clientLabelRef = useRef<string | null>(null);
+  const langRef = useRef<Lang>("en");
 
   const initializedRef = useRef(false);
   const readyForPersistRef = useRef(false);
   const workspaceSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+  const draftKey = useCallback(
+    () => draftStorageKey(STUDIO_STORAGE_KEY, sessionIdRef.current, clientLabelRef.current),
+    []
+  );
   const datasetRef = useRef<PlantDataset | null>(null);
   const configRef = useRef<SolverConfig>(DEFAULT_CONFIG);
   const resultRef = useRef<SolveResult | null>(null);
@@ -839,7 +873,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       try {
         if (typeof window !== "undefined") {
-          window.localStorage.removeItem(storageKeyForSession(STUDIO_STORAGE_KEY, sessionIdRef.current));
+          window.localStorage.removeItem(draftKey());
         }
         const { dataset: demoDs, default_config } = await fetchDemoData();
         const nextCfg = normalizeConfig({ ...default_config, currency });
@@ -866,7 +900,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
       }
     },
-    [currency, markSolvedSignature, refreshAudit]
+    [currency, draftKey, markSolvedSignature, refreshAudit]
   );
 
   const bootstrapSessionData = useCallback(
@@ -890,13 +924,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const restoredAfterExpiry = sessionExpiredRef.current;
+      sessionExpiredRef.current = false;
+      setSessionExpired(false);
       let saved: { dataset: PlantDataset; config: SolverConfig } | null = null;
       if (typeof window !== "undefined") {
         try {
-          const raw = window.localStorage.getItem(storageKeyForSession(STUDIO_STORAGE_KEY, sid));
+          const raw = window.localStorage.getItem(draftKey());
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed?.dataset?.presses && parsed?.dataset?.molds && parsed?.dataset?.resins && parsed?.dataset?.orders) {
+            const savedAtMs = typeof parsed?.savedAt === "number" ? parsed.savedAt : null;
+            const stale = savedAtMs !== null && Date.now() - savedAtMs > DRAFT_MAX_AGE_MS;
+            const labelOk =
+              parsed?.clientLabel === undefined ||
+              parsed.clientLabel === null ||
+              parsed.clientLabel === clientLabelRef.current;
+            if (
+              !stale &&
+              labelOk &&
+              parsed?.dataset?.presses && parsed?.dataset?.molds && parsed?.dataset?.resins && parsed?.dataset?.orders
+            ) {
               saved = {
                 dataset: parsed.dataset as PlantDataset,
                 config: normalizeConfig(parsed.config),
@@ -939,6 +986,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setValidation(solved.validation);
         }
         readyForPersistRef.current = true;
+        if (restoredAfterExpiry) {
+          setCheckpointToast(langRef.current === "ar" ? "تمت استعادة المسودة" : "Draft restored");
+          setTimeout(() => setCheckpointToast(null), 3000);
+        }
         await refreshAudit();
         void loadWorkspaces();
         void refreshCheckpoints(true);
@@ -948,7 +999,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
       }
     },
-    [loadDemo, markSolvedSignature, refreshAudit]
+    [draftKey, loadDemo, markSolvedSignature, refreshAudit]
   );
 
   // Initial mount: check auth status first, then bootstrap workspace if authorized
@@ -959,6 +1010,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const init = async () => {
       try {
         const status = await fetchAuthMe();
+        clientLabelRef.current = status.client_label;
         setAuth(status);
         setAuthChecked(true);
         void syncEngineStatusFromAuth(status);
@@ -967,6 +1019,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         // Backend warming up or unreachable in local dev; fallback to open bootstrap
+        clientLabelRef.current = "Local Plant";
         setAuth({
           auth_enabled: false,
           authenticated: true,
@@ -986,15 +1039,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Persist Studio edits to localStorage (scoped per session)
   useEffect(() => {
     if (!readyForPersistRef.current || !dataset || typeof window === "undefined") return;
+    if (sessionExpiredRef.current) return;
     try {
       window.localStorage.setItem(
-        storageKeyForSession(STUDIO_STORAGE_KEY, sessionIdRef.current),
-        JSON.stringify({ dataset, config })
+        draftKey(),
+        JSON.stringify({
+          dataset,
+          config,
+          savedAt: Date.now(),
+          clientLabel: clientLabelRef.current,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [dataset, config]);
+  }, [dataset, config, draftKey]);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  // Central 401 handling: return to the Login Gate without clearing any local draft.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      readyForPersistRef.current = false;
+      sessionExpiredRef.current = true;
+      setSessionExpired(true);
+      setAuth((prev) => ({ ...prev, authenticated: false, is_admin: false }));
+      setLoading(false);
+      setError(null);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   // Persist pinned scenarios to localStorage (scoped per session)
   useEffect(() => {
@@ -2049,6 +2125,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const loginWithPasscode = useCallback(
     async (passcode: string) => {
       const status = await loginWithPasscodeApi(passcode);
+      resetUnauthorizedLatch();
+      clientLabelRef.current = status.client_label;
       setAuth(status);
       setAuthChecked(true);
       readyForPersistRef.current = false;
@@ -2060,6 +2138,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loginInstantDemo = useCallback(async () => {
     const status = await loginInstantDemoApi();
+    resetUnauthorizedLatch();
+    clientLabelRef.current = status.client_label;
     setAuth(status);
     setAuthChecked(true);
     readyForPersistRef.current = false;
@@ -2073,7 +2153,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Clear local client state regardless
     }
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(draftKey());
+      } catch {
+        // ignore
+      }
+    }
     readyForPersistRef.current = false;
+    sessionExpiredRef.current = false;
+    setSessionExpired(false);
+    clientLabelRef.current = null;
     sessionIdRef.current = null;
     setDataset(null);
     setResult(null);
@@ -2093,7 +2183,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       session_id: null,
       is_admin: false,
     }));
-  }, []);
+  }, [draftKey]);
 
   const resetHostedSandbox = useCallback(async () => {
     setLoading(true);
@@ -2101,7 +2191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await resetSandboxApi();
       if (typeof window !== "undefined") {
-        window.localStorage.removeItem(storageKeyForSession(STUDIO_STORAGE_KEY, sessionIdRef.current));
+        window.localStorage.removeItem(draftKey());
         window.localStorage.removeItem(storageKeyForSession(PINNED_STORAGE_KEY, sessionIdRef.current));
       }
       setPinnedScenarios([]);
@@ -2123,7 +2213,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [currency, loadWorkspaces, markSolvedSignature, refreshAudit]);
+  }, [currency, draftKey, loadWorkspaces, markSolvedSignature, refreshAudit]);
 
   const saveManualCheckpoint = useCallback(async () => {
     const ds = datasetRef.current;
@@ -2384,6 +2474,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loginWithPasscode,
         loginInstantDemo,
         logout,
+        sessionExpired,
         resetHostedSandbox,
         pilotWorkspaces,
         pilotMaxWorkspaces,
