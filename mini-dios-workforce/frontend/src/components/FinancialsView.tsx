@@ -12,7 +12,6 @@ import {
   DollarSign,
   History,
   Loader2,
-  Play,
   Recycle,
   Search,
   Sparkles,
@@ -31,7 +30,6 @@ import {
   YAxis,
 } from "recharts";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
-import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { Currency } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
@@ -51,7 +49,6 @@ export function FinancialsView() {
     dataset,
     config,
     result,
-    loading,
     updatePhysics,
     upsertOrder,
     runSolve,
@@ -592,16 +589,6 @@ export function FinancialsView() {
           </label>
         </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void runSolve()}
-          data-testid="fin-sync-solve"
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50 sm:w-auto md:min-h-0"
-        >
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-          <span>{isAr ? "مزامنة CP-SAT" : "Run CP-SAT Optimization"}</span>
-        </button>
       </div>
 
       {/* 3. Visual Charts (Recharts, RTL-safe dir="ltr") */}

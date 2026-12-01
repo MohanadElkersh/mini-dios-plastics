@@ -12,6 +12,7 @@ import {
   Send,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { askCopilotApi } from "@/lib/api";
 import { convertCurrency, formatMoney } from "@/lib/format";
@@ -20,6 +21,7 @@ import { headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 import type { CopilotResult } from "@/lib/types";
 import { AdvisorPanel } from "./AdvisorPanel";
+import { TradeoffConsole } from "./TradeoffConsole";
 import { PinScenarioButton } from "./PinScenarioButton";
 import { ReplanWarningBanner } from "./ReplanWarningBanner";
 
@@ -48,6 +50,7 @@ export function CopilotDrawer() {
     setCopilotDraftPrompt,
     copilotMode,
     setCopilotMode,
+    setCtpModalOpen,
   } = useApp();
 
   const t = COPY[lang];
@@ -146,7 +149,7 @@ export function CopilotDrawer() {
     <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/65 backdrop-blur-sm md:items-stretch print:hidden">
       <div
         data-testid="copilot-drawer"
-        className="flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-[#070b14] shadow-2xl md:h-dvh md:max-h-dvh md:max-w-xl md:rounded-none md:border-s md:border-t-0"
+        className={`flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-[#070b14] shadow-2xl transition-[max-width] md:h-dvh md:max-h-dvh ${copilotMode === "whatif" ? "md:max-w-[min(1120px,94vw)]" : "md:max-w-xl"} md:rounded-none md:border-s md:border-t-0`}
         role="dialog"
         aria-modal="true"
       >
@@ -158,12 +161,9 @@ export function CopilotDrawer() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="truncate text-sm font-bold text-white">{t.copilotTitle}</h2>
-                <span className="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
-                  3 Tools • CP-SAT
-                </span>
+                <h2 className="truncate text-sm font-bold text-white">{t.askBtn}</h2>
               </div>
-              <p className="truncate text-[11px] text-slate-400">{t.copilotSubtitle}</p>
+              <p className="truncate text-[11px] text-slate-400">{t.askBtnTitle}</p>
             </div>
           </div>
           <button
@@ -178,7 +178,7 @@ export function CopilotDrawer() {
 
         {/* Segmented mode tabs */}
         <div className="shrink-0 border-b border-slate-800 px-4 py-2 sm:px-5">
-          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1">
+          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1">
             <button
               type="button"
               role="tab"
@@ -203,10 +203,36 @@ export function CopilotDrawer() {
             >
               {t.advTabAsk}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={copilotMode === "whatif"}
+              data-testid="whatif-tab"
+              onClick={() => setCopilotMode("whatif")}
+              className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                copilotMode === "whatif" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {t.askTabWhatIf}
+            </button>
           </div>
+          <button
+            type="button"
+            data-testid="btn-open-ctp-ask"
+            onClick={() => setCtpModalOpen(true)}
+            className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-[38px]"
+          >
+            <Zap className="h-4 w-4 shrink-0 text-amber-400" />
+            <span>{t.ctpBtn}</span>
+            <span className="hidden font-medium text-amber-200/70 sm:inline">· {t.askCtpHint}</span>
+          </button>
         </div>
 
-        {copilotMode === "advisor" ? (
+        {copilotMode === "whatif" ? (
+          <div data-testid="whatif-panel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
+            <TradeoffConsole />
+          </div>
+        ) : copilotMode === "advisor" ? (
           <AdvisorPanel />
         ) : (
           <>

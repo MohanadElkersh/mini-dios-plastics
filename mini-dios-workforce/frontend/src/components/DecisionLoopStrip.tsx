@@ -24,6 +24,7 @@ export function DecisionLoopStrip() {
     loading,
     workforceLoading,
     setActiveView,
+    openWhatIf,
     setCopilotOpen,
     openDiBlueprintInspector,
   } = useApp();
@@ -100,7 +101,7 @@ export function DecisionLoopStrip() {
       tone: result
         ? "text-cyan-200 border-cyan-500/30 bg-cyan-500/10"
         : "text-slate-300 border-slate-700/70 bg-slate-900/70",
-      onClick: () => setActiveView("console"),
+      onClick: () => openWhatIf(),
     },
     {
       id: "command",

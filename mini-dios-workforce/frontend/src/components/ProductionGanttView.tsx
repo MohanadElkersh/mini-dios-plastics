@@ -6,9 +6,11 @@ import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
+  ClipboardList,
   Layers,
   Maximize2,
   Minimize2,
+  Plus,
   Recycle,
   Droplet,
   Wrench,
@@ -41,7 +43,7 @@ const PLASTIC_BLOCK_STYLE: Record<PlasticColor, { bg: string; text: string; bord
 };
 
 export function ProductionGanttView() {
-  const { lang, config, result, dataset } = useApp();
+  const { lang, config, result, dataset, openQuickModal, navigateToStudioSubTab } = useApp();
   const t = COPY[lang];
   const days = DAY_NAMES_I18N[lang];
   const [planMode, setPlanMode] = useState<"optimized" | "baseline">("optimized");
@@ -116,6 +118,27 @@ export function ProductionGanttView() {
   return (
     <div className="w-full max-w-full min-w-0 space-y-6">
       <ReplanWarningBanner />
+      {/* Order shortcuts: add or edit orders without leaving the schedule */}
+      <div data-testid="schedule-order-shortcuts" className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid="schedule-add-order"
+          onClick={() => openQuickModal("order")}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-cyan-500/45 bg-cyan-500/15 px-3.5 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/25 md:min-h-[36px]"
+        >
+          <Plus className="h-4 w-4 shrink-0" />
+          <span>{COPY[lang].addOrderBtn}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="schedule-edit-orders"
+          onClick={() => navigateToStudioSubTab("orders")}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white md:min-h-[36px]"
+        >
+          <ClipboardList className="h-4 w-4 shrink-0 text-cyan-400" />
+          <span>{COPY[lang].editOrdersBtn}</span>
+        </button>
+      </div>
       {/* Compact Proactive Risk Radar Strip */}
       <RiskRadarPanel compact />
 

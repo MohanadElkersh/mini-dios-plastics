@@ -58,7 +58,6 @@ export function TradeoffConsole() {
     clearAllScenarios,
     loadAuditRunById,
     toggleContainerSyncMode,
-    setCtpModalOpen,
     openDiBlueprintInspector,
   } = useApp();
 
@@ -379,15 +378,6 @@ export function TradeoffConsole() {
               >
                 <GitBranch className="h-3.5 w-3.5 text-cyan-300" />
                 <span>{t.consoleDiTraceBtn}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="btn-open-ctp-console"
-                onClick={() => setCtpModalOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
-              >
-                <Zap className="h-3.5 w-3.5 text-amber-400" />
-                <span>{t.ctpBtn}</span>
               </button>
               {activeCount > 0 && (
                 <button

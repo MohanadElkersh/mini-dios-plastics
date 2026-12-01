@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, CheckCircle2, Factory, Loader2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Factory, Loader2, X } from "lucide-react";
 import { BrandNewProjectHub } from "@/components/BrandNewProjectHub";
 import { CopilotDrawer } from "@/components/CopilotDrawer";
 import { CTPQuoterModal } from "@/components/CTPQuoterModal";
@@ -13,7 +13,6 @@ import { ExecutiveBriefModal } from "@/components/ExecutiveBriefModal";
 import { ExecutivePrintReport } from "@/components/ExecutivePrintReport";
 import { FinancialsView } from "@/components/FinancialsView";
 import { GuidedTour } from "@/components/GuidedTour";
-import { GuidedOnboardingModal } from "@/components/GuidedOnboardingModal";
 import { HistoricalBacktestModal } from "@/components/HistoricalBacktestModal";
 import { LoginGate } from "@/components/LoginGate";
 import { PilotOnboardingWizard } from "@/components/PilotOnboardingWizard";
@@ -21,7 +20,6 @@ import { ProductionGanttView } from "@/components/ProductionGanttView";
 import { QuickAddModal } from "@/components/QuickAddModal";
 import { ScopeView } from "@/components/ScopeView";
 import { TopBar } from "@/components/TopBar";
-import { TradeoffConsole } from "@/components/TradeoffConsole";
 import { WalkthroughBanner } from "@/components/WalkthroughBanner";
 import { WhatsAppDispatchModal } from "@/components/WhatsAppDispatchModal";
 import { WorkforceView } from "@/components/WorkforceView";
@@ -264,9 +262,21 @@ function DashboardShell() {
         {showDashboard && (
           <>
             <div className="w-full max-w-full min-w-0">
-              {activeView === "scope" && <ScopeView />}
-              {activeView === "studio" && <DataStudioView />}
-              {activeView === "console" && <TradeoffConsole />}
+              {(activeView === "scope" || activeView === "console") && <ScopeView />}
+              {activeView === "studio" && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="btn-back-to-today"
+                    onClick={() => setActiveView("scope")}
+                    className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-xs font-semibold text-cyan-300 hover:text-cyan-200 md:min-h-[32px]"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" />
+                    <span>{t.backToToday}</span>
+                  </button>
+                  <DataStudioView />
+                </>
+              )}
               {activeView === "gantt" && <ProductionGanttView />}
               {activeView === "financials" && <FinancialsView />}
               {activeView === "workforce" && <WorkforceView />}
@@ -274,7 +284,6 @@ function DashboardShell() {
             <CopilotDrawer />
             <ExecutiveBriefModal />
             <HistoricalBacktestModal />
-            <GuidedOnboardingModal />
             <QuickAddModal />
             <DecisionCheckpointsDrawer />
             <CTPQuoterModal />

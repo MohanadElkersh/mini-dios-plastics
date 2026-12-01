@@ -83,6 +83,7 @@ import type {
   WorkspaceSummary,
 } from "./types";
 
+export type AskMode = "copilot" | "advisor" | "whatif";
 export type QuickModalType = "press" | "mold" | "resin" | "order" | "physics";
 export type StudioSubTab = "presses" | "molds" | "resins" | "orders" | "physics";
 
@@ -458,9 +459,13 @@ interface AppState {
   copilotDraftPrompt: string | null;
   setCopilotDraftPrompt: (prompt: string | null) => void;
   openCopilotWithPrompt: (prompt: string) => void;
-  copilotMode: "copilot" | "advisor";
-  setCopilotMode: (mode: "copilot" | "advisor") => void;
+  copilotMode: AskMode;
+  setCopilotMode: (mode: AskMode) => void;
   openAdvisor: () => void;
+  /** Open the Ask drawer on the What-if tab (scenario composer, trade-off weights, rush-order quote). */
+  openWhatIf: () => void;
+  plantSettingsOpen: boolean;
+  setPlantSettingsOpen: (open: boolean) => void;
   tourOpen: boolean;
   startTour: () => void;
   closeTour: () => void;
@@ -674,11 +679,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCopilotDraftPrompt(prompt);
     setCopilotOpen(true);
   }, []);
-  const [copilotMode, setCopilotMode] = useState<"copilot" | "advisor">("copilot");
+  const [copilotMode, setCopilotMode] = useState<AskMode>("copilot");
   const openAdvisor = useCallback(() => {
     setCopilotMode("advisor");
     setCopilotOpen(true);
   }, []);
+  const openWhatIf = useCallback(() => {
+    setCopilotMode("whatif");
+    setCopilotOpen(true);
+  }, []);
+  const [plantSettingsOpen, setPlantSettingsOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const startTour = useCallback(() => setTourOpen(true), []);
   const closeTour = useCallback(() => setTourOpen(false), []);
@@ -2888,6 +2898,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         copilotMode,
         setCopilotMode,
         openAdvisor,
+        openWhatIf,
+        plantSettingsOpen,
+        setPlantSettingsOpen,
         tourOpen,
         startTour,
         closeTour,
