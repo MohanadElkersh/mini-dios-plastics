@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Edit3,
   Factory,
   Flame,
@@ -16,7 +17,8 @@ import {
 } from "lucide-react";
 import { MoneyFirstSummaryStrip } from "@/components/MoneyFirstSummaryStrip";
 import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
-import { RiskRadarPanel } from "@/components/RiskRadarPanel";
+import { buildAttentionItems, type AttentionAction, type AttentionUrgency } from "@/lib/attention";
+import { convertCurrency, formatMoney } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
@@ -28,14 +30,13 @@ export function ScopeView() {
     validation,
     resetMoldShots,
     openQuickModal,
-    navigateToStudioSubTab,
-    setActiveView,
   } = useApp();
 
   const t = COPY[lang];
   const summary = validation?.summary;
 
   const [resetFeedback, setResetFeedback] = useState<string | null>(null);
+  const [plantCheckOpen, setPlantCheckOpen] = useState(false);
 
   const handleResetMold = (moldId: string) => {
     resetMoldShots(moldId);
@@ -58,60 +59,28 @@ export function ScopeView() {
         </div>
       )}
 
-      {/* Clickable KPI Summary Strip (Navigates to Studio Sub-Tabs & Tab 6 Workforce) */}
-      {summary && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <ClickableStatPill
-            label={lang === "ar" ? "الماكينات النشطة" : "Active Presses"}
-            value={`${summary.presses_active} / ${summary.presses_total}`}
-            testId="stat-pill-presses"
-            onClick={() => navigateToStudioSubTab("presses")}
-          />
-          <ClickableStatPill
-            label={lang === "ar" ? "القوالب الفيزيائية" : "Physical Molds"}
-            value={`${summary.molds_total} (${summary.molds_needing_pm} PM)`}
-            highlight={summary.molds_needing_pm > 0}
-            testId="stat-pill-molds"
-            onClick={() => navigateToStudioSubTab("molds")}
-          />
-          <ClickableStatPill
-            label={lang === "ar" ? "درجات الخامات" : "Resin Grades"}
-            value={String(summary.resins_total)}
-            testId="stat-pill-resins"
-            onClick={() => navigateToStudioSubTab("resins")}
-          />
-          <ClickableStatPill
-            label={lang === "ar" ? "الأوامر الأسبوعية" : "Weekly Orders"}
-            value={`${summary.orders_total} (${summary.export_orders} ${uiLabel(lang, "Export")})`}
-            testId="stat-pill-orders"
-            onClick={() => navigateToStudioSubTab("orders")}
-          />
-          <ClickableStatPill
-            label={lang === "ar" ? "حمل المصنع" : "Plant Load"}
-            value={`${summary.plant_load_pct}% (${summary.total_production_hrs}h)`}
-            testId="stat-pill-physics"
-            onClick={() => navigateToStudioSubTab("physics")}
-          />
-          <ClickableStatPill
-            label={lang === "ar" ? "القوى العاملة" : "Floor Workforce"}
-            value={(() => {
-              const workers = dataset?.workers ?? [];
-              const activeCount = summary.workers_active ?? workers.filter((w) => w.status === "active").length;
-              const sickCount = summary.workers_sick ?? workers.filter((w) => w.status === "sick").length;
-              return lang === "ar"
-                ? `${activeCount} نشط | ${sickCount} مرضي`
-                : `${activeCount} Active | ${sickCount} Sick`;
-            })()}
-            highlight={(summary.workers_sick ?? 0) > 0}
-            testId="stat-pill-workforce"
-            onClick={() => setActiveView("workforce")}
-          />
-        </div>
-      )}
+      <NeedsAttentionCard />
 
-      {/* Proactive Delay & Bottleneck Risk Radar */}
-      <RiskRadarPanel />
+      <PressWeekSnapshot />
 
+      {/* Folded by default: resin stock, mold counters and plant data checks. */}
+      {(summary || validation) && (
+        <section data-testid="plant-check" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629]">
+          <button
+            type="button"
+            data-testid="plant-check-toggle"
+            aria-expanded={plantCheckOpen}
+            onClick={() => setPlantCheckOpen((v) => !v)}
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 px-5 py-3 text-start"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-white">{t.plantCheckTitle}</span>
+              <span className="block text-[11px] text-slate-400">{t.plantCheckSub}</span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${plantCheckOpen ? "rotate-180" : ""}`} />
+          </button>
+          {plantCheckOpen && (
+          <div className="space-y-6 border-t border-slate-800 p-4 sm:p-5">
       {/* Middle Row: Resin Stock vs Demand + Mold Shot-Count Health */}
       {summary && (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -323,88 +292,202 @@ export function ScopeView() {
         </div>
       )}
 
-      {/* Press Fleet Cards */}
-      {dataset && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Factory className="h-4 w-4 text-indigo-400" />
-              <h3 className="text-sm font-bold text-white">{t.pressFleetTitle}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigateToStudioSubTab("presses")}
-              className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-cyan-400 hover:text-cyan-300 md:min-h-0 md:text-[11px]"
-            >
-              <span>{t.studioSubPresses}</span>
-              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-            </button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {dataset.presses.map((p) => (
-              <div
-                key={p.machine_id}
-                onClick={() => openQuickModal("press", p)}
-                className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 text-xs hover:border-cyan-500/50 hover:bg-slate-900 transition-all group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-cyan-300 group-hover:text-cyan-200">{p.machine_id}</span>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                    {p.tonnage}T • {uiLabel(lang, p.process_type)}
-                  </span>
-                </div>
-                <div className="mt-1 font-semibold text-white">{p.name}</div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{uiLabel(lang, p.supports_hot_runner ? "Hot-Runner Ready" : "Cold-Runner Only")}</span>
-                  <span dir="ltr" className="font-mono">
-                    {p.hourly_energy_kwh} kWh/h
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          )}
+        </section>
       )}
     </div>
   );
 }
 
-function ClickableStatPill({
-  label,
-  value,
-  testId,
-  highlight = false,
-  onClick,
-}: {
-  label: string;
-  value: string;
-  testId: string;
-  highlight?: boolean;
-  onClick: () => void;
-}) {
+const URGENCY_CHIP: Record<AttentionUrgency, string> = {
+  today: "border-amber-400/40 bg-amber-400/10 text-amber-200",
+  week: "border-sky-400/30 bg-sky-400/10 text-sky-200",
+  watch: "border-slate-600 bg-slate-800/60 text-slate-300",
+};
+
+const URGENCY_DOT: Record<AttentionUrgency, string> = {
+  today: "bg-amber-400",
+  week: "bg-sky-400",
+  watch: "bg-slate-500",
+};
+
+/** Calm replacement for the old risk-score alarm: top 3 things to act on, one action each. */
+function NeedsAttentionCard() {
+  const {
+    lang,
+    currency,
+    result,
+    validation,
+    setActiveView,
+    openCopilotWithPrompt,
+    navigateToStudioSubTab,
+  } = useApp();
+  const t = COPY[lang];
+  const [showAll, setShowAll] = useState(false);
+  if (!result) return null;
+
+  const items = buildAttentionItems(result, validation, lang);
+  const visible = showAll ? items : items.slice(0, 3);
+  const money = (amt: number) =>
+    formatMoney(convertCurrency(amt, result.currency, currency, result.fx_egp_per_sar), currency);
+
+  const urgencyLabel: Record<AttentionUrgency, string> = {
+    today: t.attnUrgToday,
+    week: t.attnUrgWeek,
+    watch: t.attnUrgWatch,
+  };
+  const actionLabel: Record<AttentionAction, string> = {
+    people: t.attnActPeople,
+    schedule: t.attnActSchedule,
+    ask: t.attnActAsk,
+    molds: t.attnActMolds,
+    plantData: t.attnActPlantData,
+  };
+  const runAction = (action: AttentionAction, prompt?: string) => {
+    if (action === "people") setActiveView("workforce");
+    else if (action === "schedule") setActiveView("gantt");
+    else if (action === "molds") navigateToStudioSubTab("molds");
+    else if (action === "plantData") navigateToStudioSubTab("presses");
+    else openCopilotWithPrompt(prompt ?? "");
+  };
+
   return (
-    <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      data-testid={testId}
-      className={`cursor-pointer rounded-xl border px-3.5 py-3 transition-all hover:border-cyan-500/60 hover:bg-slate-900 group ${
-        highlight ? "border-amber-500/40 bg-amber-500/10" : "border-slate-800 bg-[#0f1629]"
-      }`}
+    <section
+      data-testid="needs-attention"
+      data-tour="needs-attention"
+      className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5"
     >
-      <div className="flex items-center justify-between text-[11px] text-slate-400">
-        <span>{label}</span>
-        <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 rtl:rotate-180" />
+      <div className="mb-3 min-w-0">
+        <h2 className="text-sm font-bold text-white">{t.needsAttentionTitle}</h2>
+        <p className="text-[11px] text-slate-400">{t.needsAttentionSub}</p>
       </div>
-      <div className={`mt-1 text-sm font-bold ${highlight ? "text-amber-300" : "text-white"}`}>
-        {value}
+
+      {items.length === 0 ? (
+        <div
+          data-testid="attn-all-clear"
+          className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{t.attnAllClear}</span>
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {visible.map((item) => (
+            <li
+              key={item.key}
+              data-testid={`attn-item-${item.key}`}
+              className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${URGENCY_DOT[item.urgency]}`} aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="text-[13px] font-semibold text-slate-100">{item.title}</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${URGENCY_CHIP[item.urgency]}`}>
+                      {urgencyLabel[item.urgency]}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 break-words text-[11px] text-slate-400">
+                    <span dir="auto">{item.detail}</span>
+                    {item.exposure > 0 && (
+                      <>
+                        {" · "}
+                        <span dir="ltr" className="font-semibold text-slate-300">
+                          {money(item.exposure)}
+                        </span>{" "}
+                        {t.attnAtRisk}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid={`attn-action-${item.key}`}
+                onClick={() => runAction(item.action, item.prompt)}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/20 md:min-h-[36px]"
+              >
+                <span>{actionLabel[item.action]}</span>
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {items.length > 3 && (
+        <button
+          type="button"
+          data-testid="attn-show-all"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-xs font-semibold text-slate-300 hover:text-white md:min-h-[32px]"
+        >
+          <ChevronDown className={`h-4 w-4 shrink-0 transition ${showAll ? "rotate-180" : ""}`} />
+          <span>
+            {showAll ? t.attnShowLess : t.attnShowAll} <span dir="ltr">({items.length})</span>
+          </span>
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** One row per press: how the week is split between running, changeovers and stops. */
+function PressWeekSnapshot() {
+  const { lang, result, config, setActiveView } = useApp();
+  const t = COPY[lang];
+  if (!result) return null;
+  const presses = result.optimized.press_summaries ?? [];
+  if (presses.length === 0) return null;
+  const horizon = Math.max(1, config.physics?.horizon_hrs ?? 168);
+  const pct = (h: number) => Math.max(0, Math.min(100, (h / horizon) * 100));
+
+  return (
+    <section data-testid="press-snapshot" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Factory className="h-4 w-4 shrink-0 text-indigo-400" />
+          <h2 className="text-sm font-bold text-white">{t.pressSnapTitle}</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-cyan-500" />{t.pressSnapRun}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-amber-400" />{t.pressSnapChange}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-slate-500" />{t.pressSnapDown}</span>
+        </div>
       </div>
-    </div>
+      <ul className="space-y-2.5">
+        {presses.map((p) => {
+          const loadPct = Math.round(pct(p.run_hrs + p.changeover_hrs));
+          return (
+            <li key={p.machine_id} data-testid={`press-snap-${p.machine_id}`}>
+              <button
+                type="button"
+                onClick={() => setActiveView("gantt")}
+                className="block w-full min-w-0 rounded-lg px-1 py-1 text-start transition hover:bg-slate-900/70"
+              >
+                <div className="flex min-w-0 flex-col gap-0.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span dir="ltr" className="shrink-0 font-mono font-bold text-cyan-300">{p.machine_id}</span>
+                    <span dir="ltr" className="min-w-0 truncate text-slate-400">{p.name}</span>
+                  </span>
+                  <span className="shrink-0 text-[11px] text-slate-300">
+                    <span dir="ltr" className="font-mono">{Math.round(p.run_hrs)}</span> {t.pressSnapHoursRun} ·{" "}
+                    <span dir="ltr" className="font-mono">{p.jobs_count}</span> {t.pressSnapJobs} ·{" "}
+                    <span dir="ltr" className="font-mono">{loadPct}%</span>
+                  </span>
+                </div>
+                <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-full bg-cyan-500" style={{ width: `${pct(p.run_hrs)}%` }} />
+                  <div className="h-full bg-amber-400" style={{ width: `${pct(p.changeover_hrs)}%` }} />
+                  <div className="h-full bg-slate-500" style={{ width: `${pct(p.downtime_hrs)}%` }} />
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

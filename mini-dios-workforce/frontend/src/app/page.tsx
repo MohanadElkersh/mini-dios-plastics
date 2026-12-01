@@ -24,7 +24,7 @@ import { WalkthroughBanner } from "@/components/WalkthroughBanner";
 import { WhatsAppDispatchModal } from "@/components/WhatsAppDispatchModal";
 import { WorkforceView } from "@/components/WorkforceView";
 import { COPY } from "@/lib/i18n";
-import { AppProvider, useApp } from "@/lib/store";
+import { AppProvider, isAdminAuth, useApp } from "@/lib/store";
 
 function DashboardShell() {
   const {
@@ -71,9 +71,7 @@ function DashboardShell() {
 
   const showDashboard = workspaceMode === "walkthrough" || projectView === "dashboard";
   // Technical "decision loop" telemetry is for admins; plant users get the plain money strip.
-  const isAdmin = Boolean(
-    auth.is_admin || !auth.auth_enabled || (auth.client_label && auth.client_label.toLowerCase() === "admin")
-  );
+  const isAdmin = isAdminAuth(auth);
 
   return (
     <div className="flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip">

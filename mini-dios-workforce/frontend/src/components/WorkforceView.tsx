@@ -38,6 +38,7 @@ import {
 } from "recharts";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
 import {
+  COPY,
   DAY_NAMES_I18N,
   SHIFT_LABELS,
   WORKER_ROLE_LABELS,
@@ -150,6 +151,8 @@ export function WorkforceView() {
   const [chartRoleFilter, setChartRoleFilter] = useState<"ALL" | WorkerRole>("ALL");
   const [chartGroupMode, setChartGroupMode] = useState<"day" | "slot">("slot");
   const [dirSearch, setDirSearch] = useState("");
+  // The worker directory (leave days, status, add/edit) is folded so the daily view stays on roster + gaps.
+  const [editWorkers, setEditWorkers] = useState(false);
   const [dirRoleFilter, setDirRoleFilter] = useState<"ALL" | WorkerRole>("ALL");
   const [hasPendingEdits, setHasPendingEdits] = useState(false);
 
@@ -1276,19 +1279,33 @@ export function WorkforceView() {
             <div className="flex items-center gap-2">
               <UserCheck className="h-4 w-4 text-cyan-400" />
               <h3 className="text-sm font-bold text-white">
-                {isAr
-                  ? "ج. دليل العمال والمحرر المباشر (إضافة / تعديل / إجازات / مرضي)"
-                  : "C. Worker Directory & Inline CRUD Editor"}
+                {isAr ? `العمال (${workers.length})` : `Workers (${workers.length})`}
               </h3>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
               {isAr
-                ? "اضغط على أيام الأسبوع لتفعيل الإجازات المعتمدة، أو بدّل الحالة بين نشط/مرضي. كل تعديل يُحفظ تلقائياً في مساحة العمل."
-                : "Click day pills to toggle Approved Leave Days or flip Active/Sick status. Every edit auto-saves to the active Plant Workspace."}
+                ? "إجازات العمال وحالتهم (نشط / مرضي) وإضافة عامل. كل تعديل يُحفظ تلقائياً."
+                : "Leave days, active / sick status and new workers. Every edit saves automatically."}
             </p>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            data-testid="btn-edit-workers"
+            aria-expanded={editWorkers}
+            onClick={() => setEditWorkers((v) => !v)}
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition md:min-h-[36px] ${
+              editWorkers
+                ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200"
+                : "border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-500/50 hover:text-white"
+            }`}
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+            <span>{editWorkers ? COPY[lang].doneEditingWorkers : COPY[lang].editWorkersBtn}</span>
+          </button>
+
+          {editWorkers && (
+          <div className="flex w-full flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
@@ -1324,6 +1341,7 @@ export function WorkforceView() {
               <span>{isAr ? "إضافة عامل" : "Add Worker"}</span>
             </button>
           </div>
+          )}
         </div>
 
         {/* Inline Add / Edit Form Drawer */}
@@ -1602,6 +1620,7 @@ export function WorkforceView() {
         )}
 
         {/* Directory Table */}
+        {editWorkers && (
         <div className="overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[720px] text-start text-xs">
             <thead className="bg-slate-900/70 text-[11px] uppercase text-slate-400">
@@ -1766,6 +1785,7 @@ export function WorkforceView() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );

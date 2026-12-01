@@ -93,16 +93,13 @@ export function RiskRadarPanel({ compact = false }: RiskRadarPanelProps) {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-100">
                   {t.riskRadarTitle}
                 </h3>
-                <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${SEVERITY_BADGE[radar.risk_level]}`}>
-                  {radar.overall_risk_score}/100 • {isAr ? SEVERITY_LABEL_AR[radar.risk_level] : SEVERITY_LABEL_EN[radar.risk_level]}
-                </span>
               </div>
               <p className="truncate text-[11px] text-slate-400">
                 {radar.alerts.length === 0
                   ? t.riskAllClear
                   : isAr
-                    ? `${radar.critical_count} حرج • ${radar.elevated_count} مرتفع • تعرض مالي ${fmtExposure(radar.total_financial_exposure)}`
-                    : `${radar.critical_count} Critical • ${radar.elevated_count} Elevated • Exposure ${fmtExposure(radar.total_financial_exposure)}`}
+                    ? `${radar.alerts.length} للمراجعة • ${fmtExposure(radar.total_financial_exposure)} معرّضة للخطر`
+                    : `${radar.alerts.length} to review • ${fmtExposure(radar.total_financial_exposure)} at risk`}
               </p>
             </div>
           </div>
@@ -114,9 +111,9 @@ export function RiskRadarPanel({ compact = false }: RiskRadarPanelProps) {
                   key={a.alert_id}
                   type="button"
                   onClick={() => openCopilotWithPrompt(isAr ? a.suggested_prompt_ar : a.suggested_prompt_en)}
-                  className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition hover:brightness-110 ${SEVERITY_BADGE[a.severity]}`}
+                  className="inline-flex min-h-[36px] max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white"
                 >
-                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <AlertTriangle className="h-3 w-3 shrink-0 text-amber-300" />
                   <span className="max-w-[220px] truncate">{isAr ? a.title_ar : a.title_en}</span>
                   <Sparkles className="h-3 w-3 shrink-0 opacity-80" />
                 </button>

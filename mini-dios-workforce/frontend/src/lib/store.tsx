@@ -131,6 +131,13 @@ function computeLabelKind(status: AuthStatus): LabelKind {
   return "prospect";
 }
 
+/** Technical proof panels (constraint checks, audit trail, decision blueprint) are admin-only. */
+export function isAdminAuth(status: AuthStatus): boolean {
+  return Boolean(
+    status.is_admin || !status.auth_enabled || (status.client_label ?? "").trim().toLowerCase() === "admin"
+  );
+}
+
 function wizardDraftStorageKey(label: string | null | undefined): string {
   return `dios_pilot_wizard_v1_${slugLabel(label ?? "") || "default"}`;
 }

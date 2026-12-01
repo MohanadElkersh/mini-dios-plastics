@@ -29,6 +29,7 @@ import {
   Zap,
 } from "lucide-react";
 import { downloadDiBlueprintArtifact } from "@/lib/api";
+import { buildAttentionItems } from "@/lib/attention";
 import { COPY, STATUS_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { ViewTab } from "@/lib/types";
@@ -113,8 +114,8 @@ export function TopBar() {
     return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
   })();
 
-  const activeRiskCount =
-    (result?.risk_radar?.critical_count ?? 0) + (result?.risk_radar?.elevated_count ?? 0);
+  // Same count as the "Needs your attention" card on Today (one per kind of problem).
+  const activeRiskCount = result ? buildAttentionItems(result, validation, lang).length : 0;
 
   const modes = [
     {
@@ -220,7 +221,7 @@ export function TopBar() {
                     {tab.icon}
                     <span>{tab.label}</span>
                     {tab.id === "scope" && activeRiskCount > 0 && (
-                      <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                      <span data-testid="today-attention-count" className="rounded-full bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
                         {activeRiskCount}
                       </span>
                     )}
@@ -572,7 +573,7 @@ export function TopBar() {
                 <span className="[&>svg]:h-5 [&>svg]:w-5">{tab.icon}</span>
                 <span className="max-w-full truncate">{tab.label}</span>
                 {tab.id === "scope" && activeRiskCount > 0 && (
-                  <span className="absolute end-2 top-1 h-2 w-2 rounded-full bg-rose-400" />
+                  <span className="absolute end-2 top-1 h-2 w-2 rounded-full bg-amber-400" />
                 )}
               </button>
             );
@@ -580,6 +581,7 @@ export function TopBar() {
           <button
             type="button"
             data-testid="mobile-btn-open-copilot"
+            data-tour="ctp-advisor"
             onClick={() => setCopilotOpen(true)}
             title={t.askBtnTitle}
             className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-bold transition ${

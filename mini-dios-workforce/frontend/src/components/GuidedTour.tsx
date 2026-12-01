@@ -28,6 +28,16 @@ interface Box {
   height: number;
 }
 
+/** First match that is actually rendered (desktop and phone copies of a button can share a target). */
+function findTarget(target: string): HTMLElement | null {
+  const all = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
+  for (const el of Array.from(all)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return el;
+  }
+  return null;
+}
+
 function markDone() {
   try {
     window.localStorage.setItem(TOUR_STORAGE_KEY, "1");
@@ -72,7 +82,7 @@ export function GuidedTour() {
 
   const [step, setStep] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
-  const [narrow, setNarrow] = useState(false);
+  const [cardH, setCardH] = useState(200);
   const [vh, setVh] = useState(800);
   const [vw, setVw] = useState(1200);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -114,19 +124,15 @@ export function GuidedTour() {
   }, [visible, current.view, setActiveView]);
 
   const measure = useCallback(() => {
-    setNarrow(window.innerWidth < 640);
     setVh(window.innerHeight);
     setVw(window.innerWidth);
-    const el = document.querySelector<HTMLElement>(`[data-tour="${current.target}"]`);
+    if (cardRef.current) setCardH(cardRef.current.offsetHeight || 200);
+    const el = findTarget(current.target);
     if (!el) {
       setBox(null);
       return;
     }
     const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) {
-      setBox(null);
-      return;
-    }
     setBox({ top: r.top, left: r.left, width: r.width, height: r.height });
   }, [current.target]);
 
@@ -135,8 +141,19 @@ export function GuidedTour() {
     if (!visible) return;
     const timers: number[] = [];
     const run = () => {
-      const el = document.querySelector<HTMLElement>(`[data-tour="${current.target}"]`);
-      el?.scrollIntoView({ block: "center", behavior: "auto" });
+      const el = findTarget(current.target);
+      if (el) {
+        // Tall panels go to the top of the screen so the card can sit underneath without covering them.
+        const tall = el.getBoundingClientRect().height > window.innerHeight * 0.4;
+        el.scrollIntoView({ block: tall ? "start" : "center", behavior: "auto" });
+        if (tall) {
+          // Keep the panel's title clear of a sticky top bar.
+          const hdr = document.querySelector<HTMLElement>("header");
+          const pos = hdr ? window.getComputedStyle(hdr).position : "";
+          const hdrBottom = hdr && (pos === "sticky" || pos === "fixed") ? hdr.getBoundingClientRect().bottom : 0;
+          window.scrollBy(0, -(Math.max(0, hdrBottom) + 16));
+        }
+      }
       measure();
     };
     timers.push(window.setTimeout(run, 60));
@@ -178,34 +195,65 @@ export function GuidedTour() {
   if (!visible) return null;
 
   const isLast = step === STEPS.length - 1;
-  const showSpotlight = !!box && !narrow;
   const PAD = 8;
-  const CARD_W = Math.min(360, vw - 24);
+  const GAP = 10;
+  const EDGE = 12;
+  const CARD_W = Math.min(360, vw - EDGE * 2);
 
+  // Visible part of the target, then a card position that never covers it:
+  // below, above, beside, or (for panels taller than the screen) pinned to the bottom
+  // with the spotlight trimmed to the part left uncovered.
+  let spot: Box | null = null;
   let cardStyle: React.CSSProperties | undefined;
-  if (showSpotlight && box) {
-    const below = box.top + box.height + PAD + 200 < vh;
-    const top = below ? box.top + box.height + PAD + 8 : Math.max(12, box.top - PAD - 8 - 200);
-    const left = Math.min(Math.max(12, box.left), Math.max(12, vw - CARD_W - 12));
-    cardStyle = { position: "fixed", top, left, width: CARD_W };
+  if (box) {
+    const top = Math.max(box.top, 0);
+    const bottom = Math.min(box.top + box.height, vh);
+    if (bottom - top > 8) spot = { top, left: box.left, width: box.width, height: bottom - top };
   }
+  if (spot) {
+    const clampLeft = (l: number) => Math.min(Math.max(EDGE, l), Math.max(EDGE, vw - CARD_W - EDGE));
+    const alignedLeft = isAr ? spot.left + spot.width - CARD_W : spot.left;
+    const spotBottom = spot.top + spot.height + PAD;
+    const spotTop = spot.top - PAD;
+    if (spotBottom + GAP + cardH <= vh - EDGE) {
+      cardStyle = { position: "fixed", top: spotBottom + GAP, left: clampLeft(alignedLeft), width: CARD_W };
+    } else if (spotTop - GAP - cardH >= EDGE) {
+      cardStyle = { position: "fixed", top: spotTop - GAP - cardH, left: clampLeft(alignedLeft), width: CARD_W };
+    } else {
+      const sideTop = Math.min(Math.max(EDGE, spot.top), Math.max(EDGE, vh - cardH - EDGE));
+      const rightFree = vw - (spot.left + spot.width + PAD) - GAP - EDGE;
+      const leftFree = spot.left - PAD - GAP - EDGE;
+      if (rightFree >= CARD_W) {
+        cardStyle = { position: "fixed", top: sideTop, left: spot.left + spot.width + PAD + GAP, width: CARD_W };
+      } else if (leftFree >= CARD_W) {
+        cardStyle = { position: "fixed", top: sideTop, left: spot.left - PAD - GAP - CARD_W, width: CARD_W };
+      } else {
+        const cardTop = vh - cardH - EDGE;
+        const maxBottom = cardTop - GAP - PAD;
+        const height = Math.min(spot.height, maxBottom - spot.top);
+        spot = height > 24 ? { ...spot, height } : null;
+        cardStyle = { position: "fixed", top: cardTop, left: clampLeft(alignedLeft), width: CARD_W };
+      }
+    }
+  }
+  const showSpotlight = !!spot;
 
   const Prev = isAr ? ArrowRight : ArrowLeft;
   const Next = isAr ? ArrowLeft : ArrowRight;
 
   return (
-    <div data-testid="tour-root" className="fixed inset-0 z-[70] print:hidden" dir={isAr ? "rtl" : "ltr"}>
+    <div data-testid="tour-root" data-tour-step={step + 1} className="fixed inset-0 z-[70] print:hidden" dir={isAr ? "rtl" : "ltr"}>
       {/* Click shield + dimming */}
       <div className={`absolute inset-0 ${showSpotlight ? "" : "bg-black/65"}`} aria-hidden="true" />
-      {showSpotlight && box && (
+      {showSpotlight && spot && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed rounded-xl ring-2 ring-cyan-400"
           style={{
-            top: box.top - PAD,
-            left: box.left - PAD,
-            width: box.width + PAD * 2,
-            height: box.height + PAD * 2,
+            top: spot.top - PAD,
+            left: spot.left - PAD,
+            width: spot.width + PAD * 2,
+            height: spot.height + PAD * 2,
             boxShadow: "0 0 0 9999px rgba(2, 6, 23, 0.72)",
           }}
         />

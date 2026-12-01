@@ -5,7 +5,7 @@ import { Printer, X } from "lucide-react";
 import { convertCurrency, formatMoney, formatNumber, formatPlanStamp } from "@/lib/format";
 import { getReplanWarningText } from "@/components/ReplanWarningBanner";
 import { computeOnTimeExportPct } from "@/components/MoneyFirstSummaryStrip";
-import { COLOR_LABELS, COPY } from "@/lib/i18n";
+import { COLOR_LABELS, CONSTRAINT_LABELS, COPY } from "@/lib/i18n";
 import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
@@ -346,6 +346,28 @@ export function ExecutivePrintReport() {
               +{opt.jobs.filter((j) => j.scheduled).length - 8} {t.mfMoreRows}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Proof page: every hard rule the plan was checked against */}
+      {result && (
+        <div data-testid="print-proof" className="brief-block mt-5 break-inside-avoid">
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            {isAr ? "٤. " : "4. "}
+            {t.briefProofTitle}
+          </h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-800">
+            {Object.entries(CONSTRAINT_LABELS[lang]).map(([code, label]) => {
+              const chk = result.audit.constraints_verified.find((c) => c.id === code);
+              const ok = chk ? chk.passed : true;
+              return (
+                <li key={code} className="flex items-center gap-1.5">
+                  <span className={ok ? "font-bold text-emerald-700" : "font-bold text-rose-700"}>{ok ? "✓" : "✗"}</span>
+                  <span>{label}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

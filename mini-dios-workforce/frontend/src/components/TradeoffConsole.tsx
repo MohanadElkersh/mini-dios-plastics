@@ -24,7 +24,7 @@ import { convertCurrency, formatMoney } from "@/lib/format";
 import { COLOR_LABELS, CONSTRAINT_LABELS, COPY, STATUS_LABELS } from "@/lib/i18n";
 import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { uiLabel } from "@/lib/uiLabels";
-import { useApp } from "@/lib/store";
+import { isAdminAuth, useApp } from "@/lib/store";
 import type { PlasticColor, ResinCode } from "@/lib/types";
 import { PinScenarioButton } from "./PinScenarioButton";
 import { ScenarioComparisonMatrix } from "./ScenarioComparisonMatrix";
@@ -59,9 +59,11 @@ export function TradeoffConsole() {
     loadAuditRunById,
     toggleContainerSyncMode,
     openDiBlueprintInspector,
+    auth,
   } = useApp();
 
   const t = COPY[lang];
+  const isAdmin = isAdminAuth(auth);
   const [scTab, setScTab] = useState<ScenarioTab>("breakdown");
 
   // Breakdown form state
@@ -370,6 +372,7 @@ export function TradeoffConsole() {
               <p className="text-xs text-slate-400">{t.scenarioBuilderDesc}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
               <button
                 type="button"
                 data-testid="btn-console-di-trace"
@@ -379,6 +382,7 @@ export function TradeoffConsole() {
                 <GitBranch className="h-3.5 w-3.5 text-cyan-300" />
                 <span>{t.consoleDiTraceBtn}</span>
               </button>
+              )}
               {activeCount > 0 && (
                 <button
                   type="button"
@@ -777,8 +781,8 @@ export function TradeoffConsole() {
         </div>
       </div>
 
-      {/* Bottom Row: 6/6 Hard Constraint Verification + Audit Trail */}
-      {result && (
+      {/* Bottom Row: 6/6 Hard Constraint Verification + Audit Trail (admin only; plant users see the proof in the Brief) */}
+      {result && isAdmin && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">

@@ -393,6 +393,11 @@ export function ExecutiveBriefModal() {
                 </div>
               </div>
 
+              {/* Proof page: constraint checks, resin audit and run details */}
+              <div data-testid="brief-proof" className="border-t border-slate-800 pt-4">
+                <h3 className="text-sm font-bold text-white">{t.briefProofTitle}</h3>
+              </div>
+
               {/* 6/6 Hard Constraint Verification */}
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="flex items-center justify-between mb-3">

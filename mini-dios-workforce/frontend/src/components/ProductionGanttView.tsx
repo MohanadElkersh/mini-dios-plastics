@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
+  ChevronDown,
   ClipboardList,
   Layers,
   Maximize2,
@@ -48,6 +49,7 @@ export function ProductionGanttView() {
   const days = DAY_NAMES_I18N[lang];
   const [planMode, setPlanMode] = useState<"optimized" | "baseline">("optimized");
   const [zoomDetailed, setZoomDetailed] = useState(false);
+  const [showSequence, setShowSequence] = useState(false);
   const [hovered, setHovered] = useState<GanttBlock | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<GanttBlock | null>(null);
 
@@ -628,13 +630,24 @@ export function ProductionGanttView() {
 
       {/* Detailed Press Execution Sequence Table */}
       <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
-        <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          data-testid="toggle-order-sequence"
+          aria-expanded={showSequence}
+          onClick={() => setShowSequence((v) => !v)}
+          className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 text-start"
+        >
+          <span className="flex min-w-0 items-center gap-2">
             <BarChart3 className="h-4 w-4 shrink-0 text-indigo-400" />
-            <h3 className="truncate text-sm font-bold text-white">{t.sequenceTableTitle}</h3>
-          </div>
-        </div>
-        <div className="w-full max-w-full min-w-0 overflow-x-auto touch-pan-x">
+            <span className="truncate text-sm font-bold text-white">{t.sequenceTableTitle}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-cyan-300">
+            <span className="hidden sm:inline">{showSequence ? t.orderSeqHide : t.orderSeqShow}</span>
+            <ChevronDown className={`h-4 w-4 transition ${showSequence ? "rotate-180" : ""}`} />
+          </span>
+        </button>
+        {showSequence && (
+        <div data-testid="order-sequence-table" className="mt-3 w-full max-w-full min-w-0 overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[680px] text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400">
@@ -707,6 +720,7 @@ export function ProductionGanttView() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );
