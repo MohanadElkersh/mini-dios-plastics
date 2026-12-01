@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AlertCircle, CheckCircle2, Factory, Loader2, X } from "lucide-react";
+import { BrandNewProjectHub } from "@/components/BrandNewProjectHub";
 import { CopilotDrawer } from "@/components/CopilotDrawer";
 import { CTPQuoterModal } from "@/components/CTPQuoterModal";
 import { DataStudioView } from "@/components/DataStudioView";
@@ -15,11 +16,13 @@ import { GuidedTour } from "@/components/GuidedTour";
 import { GuidedOnboardingModal } from "@/components/GuidedOnboardingModal";
 import { HistoricalBacktestModal } from "@/components/HistoricalBacktestModal";
 import { LoginGate } from "@/components/LoginGate";
+import { PilotOnboardingWizard } from "@/components/PilotOnboardingWizard";
 import { ProductionGanttView } from "@/components/ProductionGanttView";
 import { QuickAddModal } from "@/components/QuickAddModal";
 import { ScopeView } from "@/components/ScopeView";
 import { TopBar } from "@/components/TopBar";
 import { TradeoffConsole } from "@/components/TradeoffConsole";
+import { WalkthroughBanner } from "@/components/WalkthroughBanner";
 import { WhatsAppDispatchModal } from "@/components/WhatsAppDispatchModal";
 import { WorkforceView } from "@/components/WorkforceView";
 import { COPY } from "@/lib/i18n";
@@ -38,6 +41,14 @@ function DashboardShell() {
     clearCheckpointToast,
     auth,
     authChecked,
+    workspaceMode,
+    projectView,
+    optimizeFailed,
+    solveBlocked,
+    unsavedProject,
+    optimizeError,
+    retryOptimize,
+    loading,
   } = useApp();
   const t = COPY[lang];
   const isAr = lang === "ar";
@@ -60,10 +71,13 @@ function DashboardShell() {
     return <LoginGate />;
   }
 
+  const showDashboard = workspaceMode === "walkthrough" || projectView === "dashboard";
+
   return (
     <div className="flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip">
       <TopBar />
-      <DecisionLoopStrip />
+      {workspaceMode === "walkthrough" && <WalkthroughBanner />}
+      {showDashboard && <DecisionLoopStrip />}
       <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3.5 py-4 sm:px-6 sm:py-6 print:hidden">
         {checkpointToast && (
           <div
@@ -189,24 +203,82 @@ function DashboardShell() {
           </div>
         )}
 
-        <div className="w-full max-w-full min-w-0">
-          {activeView === "scope" && <ScopeView />}
-          {activeView === "studio" && <DataStudioView />}
-          {activeView === "console" && <TradeoffConsole />}
-          {activeView === "gantt" && <ProductionGanttView />}
-          {activeView === "financials" && <FinancialsView />}
-          {activeView === "workforce" && <WorkforceView />}
-        </div>
-        <CopilotDrawer />
-        <ExecutiveBriefModal />
-        <HistoricalBacktestModal />
-        <GuidedOnboardingModal />
-        <QuickAddModal />
-        <DecisionCheckpointsDrawer />
-        <CTPQuoterModal />
-        <WhatsAppDispatchModal />
-        <DIBlueprintModal />
-        <GuidedTour />
+        {workspaceMode === "project" && projectView === "hub" && <BrandNewProjectHub />}
+        {workspaceMode === "project" && projectView === "wizard" && <PilotOnboardingWizard />}
+
+        {showDashboard && workspaceMode === "project" && optimizeFailed && (
+          <div
+            role="status"
+            data-testid="optimize-failed-banner"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100"
+          >
+            <span className="min-w-0 flex-1 break-words font-semibold">
+              {t.wizOptimizeFailed}
+              {optimizeError ? ` ${optimizeError}` : ""}
+            </span>
+            <button
+              type="button"
+              data-testid="btn-retry-optimize"
+              disabled={loading}
+              onClick={() => void retryOptimize()}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50 md:min-h-[36px]"
+            >
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {t.wizRetryOptimize}
+            </button>
+          </div>
+        )}
+
+        {showDashboard && workspaceMode === "project" && solveBlocked && (
+          <div
+            role="status"
+            data-testid="validation-blocked-banner"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100"
+          >
+            <span className="min-w-0 flex-1 break-words font-semibold">{t.wizBlockedBanner}</span>
+            <button
+              type="button"
+              data-testid="btn-open-studio-fix"
+              onClick={() => setActiveView("studio")}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-slate-950 hover:bg-amber-300 md:min-h-[36px]"
+            >
+              {t.wizOpenStudio}
+            </button>
+          </div>
+        )}
+
+        {showDashboard && workspaceMode === "project" && unsavedProject && (
+          <div
+            role="status"
+            data-testid="unsaved-project-notice"
+            className="mb-5 rounded-xl border border-slate-600 bg-slate-800/70 px-4 py-3 text-xs font-semibold text-slate-200"
+          >
+            {t.wizUnsavedNotice}
+          </div>
+        )}
+
+        {showDashboard && (
+          <>
+            <div className="w-full max-w-full min-w-0">
+              {activeView === "scope" && <ScopeView />}
+              {activeView === "studio" && <DataStudioView />}
+              {activeView === "console" && <TradeoffConsole />}
+              {activeView === "gantt" && <ProductionGanttView />}
+              {activeView === "financials" && <FinancialsView />}
+              {activeView === "workforce" && <WorkforceView />}
+            </div>
+            <CopilotDrawer />
+            <ExecutiveBriefModal />
+            <HistoricalBacktestModal />
+            <GuidedOnboardingModal />
+            <QuickAddModal />
+            <DecisionCheckpointsDrawer />
+            <CTPQuoterModal />
+            <WhatsAppDispatchModal />
+            <DIBlueprintModal />
+            {workspaceMode === "walkthrough" && <GuidedTour />}
+          </>
+        )}
       </main>
       <ExecutivePrintReport />
       <footer className="border-t border-slate-800/70 px-4 pt-3 pb-24 text-center text-[11px] text-slate-500 lg:pb-3 print:hidden">

@@ -1484,3 +1484,195 @@ export interface AdvisorAnswer {
   facts: AdvisorFacts;
   ai_error: string | null;
 }
+
+// --------------------------------------------------------------------------------------------
+// Brand-New Project: 5-step Pilot Input Wizard
+// --------------------------------------------------------------------------------------------
+export type WorkspaceMode = "walkthrough" | "project";
+export type ProjectView = "hub" | "wizard" | "dashboard";
+export type PilotListStatus = "idle" | "ok" | "forbidden" | "unavailable";
+
+export interface PilotWizardMaintenanceWindow {
+  start_hr: number | null;
+  end_hr: number | null;
+}
+
+export interface PilotWizardPlantInput {
+  name: string;
+  currency: Currency;
+  fx_egp_per_sar: number | null;
+  plan_start?: string;
+  horizon_hrs: number | null;
+  shifts_per_day: number | null;
+  shift_hours: number | null;
+  weekly_off_days: number[];
+  base_tariff_per_kwh: number | null;
+  peak_start_hr: number | null;
+  peak_end_hr: number | null;
+  peak_tariff_multiplier: number | null;
+  avoid_peak_tariff_hrs: boolean;
+}
+
+export interface PilotWizardPressInput {
+  press_id: string;
+  name?: string;
+  tonnage_t: number | null;
+  hourly_cost: number | null;
+  energy_kwh_per_hr?: number | null;
+  supports_hot_runner?: boolean;
+  status?: string;
+  maintenance?: PilotWizardMaintenanceWindow[];
+}
+
+export interface PilotWizardMoldInput {
+  mold_id: string;
+  name?: string;
+  required_tonnage_t: number | null;
+  cavities: number | null;
+  cycle_time_s: number | null;
+  is_hot_runner?: boolean;
+  changeover_min?: number | null;
+  compatible_presses?: string[];
+  default_resin?: string;
+  masterbatch_code?: string;
+  current_shots?: number | null;
+  pm_interval_shots?: number | null;
+  pm_duration_h?: number | null;
+}
+
+export interface PilotWizardChangeoverInput {
+  light_to_dark_purge_mins: number | null;
+  light_to_dark_purge_kg: number | null;
+  dark_to_light_purge_mins: number | null;
+  dark_to_light_purge_kg: number | null;
+  incompatible_resin_purge_mins: number | null;
+  incompatible_resin_purge_kg: number | null;
+}
+
+export interface PilotWizardOrderInput {
+  order_id: string;
+  customer?: string;
+  sku_name?: string;
+  mold_id: string;
+  resin: string;
+  color: string;
+  quantity_pcs: number | null;
+  part_weight_g: number | null;
+  due_date: string;
+  due_hour?: number | null;
+  is_export?: boolean;
+  export_buffer_hrs?: number | null;
+  container_id?: string;
+  unit_price?: number | null;
+  discount_pct?: number | null;
+  late_penalty_per_hr?: number | null;
+}
+
+export interface PilotWizardRequest {
+  plant: PilotWizardPlantInput;
+  presses: PilotWizardPressInput[];
+  molds: PilotWizardMoldInput[];
+  changeover: PilotWizardChangeoverInput;
+  orders: PilotWizardOrderInput[];
+}
+
+export interface PilotWizardIssue {
+  step: 1 | 2 | 3 | 4 | 5;
+  section: "plant" | "presses" | "molds" | "changeover" | "orders";
+  row_id: string | null;
+  index: number | null;
+  field: string | null;
+  code: string;
+  severity: "error" | "warning" | "info";
+  message_en: string;
+  message_ar: string;
+}
+
+export interface PilotWizardResponse {
+  ok: boolean;
+  errors: PilotWizardIssue[];
+  warnings: PilotWizardIssue[];
+  counts: { presses: number; molds: number; orders: number };
+  plan_start: string;
+  dataset: PlantDataset | null;
+  config: SolverConfig | null;
+}
+
+/** Form-state (all numeric inputs kept as strings so partially typed values never get coerced). */
+export interface WizardPlantForm {
+  name: string;
+  currency: Currency;
+  fx: string;
+  planStart: string;
+  horizon: string;
+  shiftsPerDay: string;
+  shiftHours: string;
+  weeklyOff: number[];
+  tariff: string;
+  peakStart: string;
+  peakEnd: string;
+  peakMult: string;
+  avoidPeak: boolean;
+}
+export interface WizardPressForm {
+  id: string;
+  name: string;
+  tonnage: string;
+  cost: string;
+  energy: string;
+  hotRunner: boolean;
+  maint: { start: string; end: string }[];
+}
+export interface WizardMoldForm {
+  id: string;
+  name: string;
+  reqTonnage: string;
+  cavities: string;
+  cycle: string;
+  hotRunner: boolean;
+  changeover: string;
+  compatible: string[];
+  resin: string;
+  masterbatch: string;
+  shots: string;
+  pmInterval: string;
+  pmHours: string;
+}
+export interface WizardOrderForm {
+  id: string;
+  customer: string;
+  moldId: string;
+  resin: string;
+  color: string;
+  qty: string;
+  weight: string;
+  dueDate: string;
+  dueHour: string;
+  isExport: boolean;
+  buffer: string;
+  container: string;
+  price: string;
+  discount: string;
+  penalty: string;
+}
+export interface WizardChangeoverForm {
+  l2dMins: string;
+  l2dKg: string;
+  d2lMins: string;
+  d2lKg: string;
+  incMins: string;
+  incKg: string;
+}
+export interface WizardData {
+  plant: WizardPlantForm;
+  presses: WizardPressForm[];
+  molds: WizardMoldForm[];
+  changeover: WizardChangeoverForm;
+  orders: WizardOrderForm[];
+}
+export interface WizardDraft {
+  step: number;
+  maxStep: number;
+  data: WizardData;
+  savedAt: number;
+}

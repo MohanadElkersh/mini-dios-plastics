@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 import ortools
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -30,6 +30,7 @@ from core.auth import (
     sign_session_token,
     verify_passcode,
 )
+from adapters.plastics_wizard import validate_wizard as validate_pilot_wizard
 from adapters.plastics_csv import (
     COLUMNS as PLANT_CSV_COLUMNS,
     CsvTooLargeError,
@@ -1023,6 +1024,105 @@ def validate_plant_csv_endpoint(
 ) -> dict:
     """Dry-run validation of the three plant CSVs. Never writes to the database."""
     return _run_plant_csv_import(payload).report
+
+
+class _WizModel(BaseModel):
+    """Permissive wizard row: extra fields ignored, bad values become field-level issues (not 422)."""
+
+    model_config = {"extra": "ignore"}
+
+
+class WizardMaintenance(_WizModel):
+    start_hr: Any = None
+    end_hr: Any = None
+
+
+class WizardPlant(_WizModel):
+    name: Any = None
+    currency: Any = None
+    fx_egp_per_sar: Any = None
+    plan_start: Any = None
+    horizon_hrs: Any = None
+    shifts_per_day: Any = None
+    shift_hours: Any = None
+    weekly_off_days: Any = None
+    base_tariff_per_kwh: Any = None
+    peak_start_hr: Any = None
+    peak_end_hr: Any = None
+    peak_tariff_multiplier: Any = None
+    avoid_peak_tariff_hrs: Any = None
+
+
+class WizardPress(_WizModel):
+    press_id: Any = None
+    name: Any = None
+    tonnage_t: Any = None
+    hourly_cost: Any = None
+    energy_kwh_per_hr: Any = None
+    supports_hot_runner: Any = None
+    status: Any = None
+    maintenance: Optional[list[WizardMaintenance]] = Field(default=None, max_length=20)
+
+
+class WizardMold(_WizModel):
+    mold_id: Any = None
+    name: Any = None
+    required_tonnage_t: Any = None
+    cavities: Any = None
+    cycle_time_s: Any = None
+    is_hot_runner: Any = None
+    changeover_min: Any = None
+    compatible_presses: Any = None
+    default_resin: Any = None
+    masterbatch_code: Any = None
+    current_shots: Any = None
+    pm_interval_shots: Any = None
+    pm_duration_h: Any = None
+
+
+class WizardChangeover(_WizModel):
+    light_to_dark_purge_mins: Any = None
+    light_to_dark_purge_kg: Any = None
+    dark_to_light_purge_mins: Any = None
+    dark_to_light_purge_kg: Any = None
+    incompatible_resin_purge_mins: Any = None
+    incompatible_resin_purge_kg: Any = None
+
+
+class WizardOrder(_WizModel):
+    order_id: Any = None
+    customer: Any = None
+    sku_name: Any = None
+    mold_id: Any = None
+    resin: Any = None
+    color: Any = None
+    quantity_pcs: Any = None
+    part_weight_g: Any = None
+    due_date: Any = None
+    due_hour: Any = None
+    is_export: Any = None
+    export_buffer_hrs: Any = None
+    container_id: Any = None
+    unit_price: Any = None
+    discount_pct: Any = None
+    late_penalty_per_hr: Any = None
+
+
+class PilotWizardValidateRequest(_WizModel):
+    plant: WizardPlant = Field(default_factory=WizardPlant)
+    presses: list[WizardPress] = Field(default_factory=list, max_length=30)
+    molds: list[WizardMold] = Field(default_factory=list, max_length=100)
+    changeover: WizardChangeover = Field(default_factory=WizardChangeover)
+    orders: list[WizardOrder] = Field(default_factory=list, max_length=150)
+
+
+@router.post("/pilot-wizard/validate")
+def validate_pilot_wizard_endpoint(
+    payload: PilotWizardValidateRequest,
+    session: AuthSession = Depends(require_auth_session),
+) -> dict:
+    """Dry-run validation of the 5-step Pilot Input Wizard. Never writes, never solves; open to all labels."""
+    return validate_pilot_wizard(payload)
 
 
 @router.get("/pilot-workspaces")

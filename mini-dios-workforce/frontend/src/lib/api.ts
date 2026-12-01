@@ -23,6 +23,8 @@ import type {
   CsvImportRequest,
   Lang,
   PilotImportResponse,
+  PilotWizardRequest,
+  PilotWizardResponse,
   PilotWorkspaceList,
   PilotWorkspaceLoad,
   PilotWorkspaceSummary,
@@ -730,7 +732,8 @@ export class PilotApiError extends Error {
 }
 
 async function handlePilot<T>(res: Response): Promise<T> {
-  if (res.ok) return handleJson<T>(res);
+  // 401 shares the central session-expiry handling used by every other call (Login Gate, draft kept).
+  if (res.ok || res.status === 401) return handleJson<T>(res);
   const raw = await res.text();
   let parsed: unknown;
   try {
@@ -836,4 +839,14 @@ export async function downloadPlantCsvTemplate(kind: "presses" | "molds" | "orde
   a.click();
   a.remove();
   window.URL.revokeObjectURL(url);
+}
+
+export async function validatePilotWizardApi(body: PilotWizardRequest): Promise<PilotWizardResponse> {
+  const res = await fetch(`${API_BASE}/api/pilot-wizard/validate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  return handlePilot<PilotWizardResponse>(res);
 }

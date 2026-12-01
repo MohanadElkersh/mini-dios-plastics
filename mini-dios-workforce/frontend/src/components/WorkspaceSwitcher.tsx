@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, FileUp, FolderOpen, Loader2, Pencil, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Compass, FileUp, FolderOpen, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { PilotApiError } from "@/lib/api";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -23,6 +23,12 @@ export function WorkspaceSwitcher() {
     renamePilotWorkspace,
     deletePilotWorkspace,
     resetToDefaultPlant,
+    workspaceMode,
+    isSharedDemo,
+    dataset,
+    startNewProject,
+    openWizard,
+    enterWalkthrough,
   } = useApp();
   const t = COPY[lang];
 
@@ -35,7 +41,11 @@ export function WorkspaceSwitcher() {
   const [err, setErr] = useState<string | null>(null);
   const [pos, setPos] = useState<{ top: number; start: number; width: number }>({ top: 0, start: 8, width: 320 });
 
-  const activeName = pilotWorkspaces.find((w) => w.workspace_id === activePilotId)?.name ?? t.wsDefaultName;
+  const inWalkthrough = workspaceMode === "walkthrough";
+  const activeName = inWalkthrough
+    ? t.wsDefaultName
+    : pilotWorkspaces.find((w) => w.workspace_id === activePilotId)?.name ??
+      (activePilotId && dataset ? dataset.name : t.wsUntitled);
 
   const closePanel = useCallback(() => {
     setOpen(false);
@@ -129,7 +139,7 @@ export function WorkspaceSwitcher() {
                 className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
               >
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                  {activePilotId === null && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+                  {inWalkthrough && <Check className="h-3.5 w-3.5 text-emerald-400" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{t.wsDefaultName}</span>
               </button>
@@ -236,7 +246,36 @@ export function WorkspaceSwitcher() {
 
               {/* Actions */}
               <div className="mt-1 space-y-0.5 border-t border-slate-800 pt-1.5">
-                {mode.kind === "saveAs" ? (
+                <button
+                  type="button"
+                  data-testid="ws-new-project"
+                  disabled={disabled}
+                  onClick={() => {
+                    closePanel();
+                    startNewProject();
+                    openWizard();
+                  }}
+                  className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-bold text-cyan-200 transition hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                  <span className="min-w-0 flex-1 truncate">{t.wsNewProject}</span>
+                </button>
+                {!inWalkthrough && (
+                  <button
+                    type="button"
+                    data-testid="ws-open-walkthrough"
+                    disabled={disabled}
+                    onClick={() => {
+                      closePanel();
+                      void enterWalkthrough();
+                    }}
+                    className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    <Compass className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <span className="min-w-0 flex-1 truncate">{t.wsWalkthrough}</span>
+                  </button>
+                )}
+                {!inWalkthrough && dataset && mode.kind === "saveAs" ? (
                   <NameForm
                     value={nameInput}
                     onChange={setNameInput}
@@ -244,7 +283,7 @@ export function WorkspaceSwitcher() {
                     onCancel={() => setMode({ kind: "none" })}
                     disabled={disabled}
                   />
-                ) : (
+                ) : !inWalkthrough && dataset ? (
                   <button
                     type="button"
                     data-testid="ws-save-as"
@@ -259,7 +298,8 @@ export function WorkspaceSwitcher() {
                     <Save className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
                     <span className="min-w-0 flex-1 truncate">{t.wsSaveAs}</span>
                   </button>
-                )}
+                ) : null}
+                {!inWalkthrough && (
                 <button
                   type="button"
                   data-testid="ws-import-csv"
@@ -273,6 +313,7 @@ export function WorkspaceSwitcher() {
                   <FileUp className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <span className="min-w-0 flex-1 truncate">{t.wsImportCsv}</span>
                 </button>
+                )}
                 <button
                   type="button"
                   data-testid="ws-reset-default"
@@ -288,6 +329,11 @@ export function WorkspaceSwitcher() {
                 </button>
               </div>
 
+              {isSharedDemo && inWalkthrough && (
+                <p className="mt-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-2 text-[11px] text-slate-400">
+                  {t.wsSharedDemoNote}
+                </p>
+              )}
               {err && (
                 <p role="alert" className="mt-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-200">
                   {err}

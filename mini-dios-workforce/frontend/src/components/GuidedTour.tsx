@@ -65,6 +65,7 @@ export function GuidedTour() {
     adminPanelOpen,
     diBlueprintModalOpen,
     copilotOpen,
+    workspaceMode,
   } = useApp();
   const t = COPY[lang];
   const isAr = lang === "ar";
@@ -89,7 +90,7 @@ export function GuidedTour() {
     adminPanelOpen ||
     diBlueprintModalOpen ||
     copilotOpen;
-  const canShow = authed && !sessionExpired && !anyModalOpen && !!result;
+  const canShow = authed && !sessionExpired && !anyModalOpen && !!result && workspaceMode === "walkthrough";
 
   // Auto-start once per browser.
   useEffect(() => {

@@ -69,7 +69,10 @@ export function TopBar() {
     setAdminPanelOpen,
     switchOptimizationEngine,
     openDiBlueprintInspector,
+    workspaceMode,
+    projectView,
   } = useApp();
+  const inHub = workspaceMode === "project" && projectView !== "dashboard";
 
   const t = COPY[lang];
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
@@ -243,7 +246,7 @@ export function TopBar() {
             {/* Row 2 on Desktop (Full-Width Wrapping Operational Controls) / Inline-End Quick Controls on Mobile */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:col-span-2 lg:row-start-2 lg:w-full lg:min-w-0 lg:shrink lg:flex-wrap lg:items-center lg:justify-between lg:gap-2 lg:border-t lg:border-slate-800/70 lg:pt-2">
               {/* Desktop-only Physics Mode Toggles (lg:flex flex-wrap) */}
-              <div className="hidden min-w-0 flex-wrap items-center gap-2 lg:flex">
+              <div className={inHub ? "hidden" : "hidden min-w-0 flex-wrap items-center gap-2 lg:flex"}>
                 {/* Peak Electricity Tariff Avoidance Toggle */}
                 <button
                   type="button"
@@ -375,7 +378,7 @@ export function TopBar() {
                   data-testid="btn-mobile-controls"
                   aria-label={t.mobileControlsBtn}
                   onClick={() => setMobileControlsOpen(true)}
-                  className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:hidden"
+                  className={inHub ? "hidden" : "relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:hidden"}
                 >
                   <Settings2 className="h-4 w-4 text-cyan-400" />
                   <span className="hidden sm:inline">{t.mobileControlsBtn}</span>
@@ -387,7 +390,7 @@ export function TopBar() {
                 </button>
 
                 {/* Desktop-only Operations Copilot + Run CP-SAT (lg:flex) */}
-                <div className="hidden min-w-0 flex-wrap items-center gap-2 lg:flex">
+                <div className={inHub ? "hidden" : "hidden min-w-0 flex-wrap items-center gap-2 lg:flex"}>
                   <button
                     type="button"
                     data-testid="btn-open-copilot"
@@ -440,7 +443,7 @@ export function TopBar() {
           {/* Row 3: Horizontally Scrollable 6-Tab Strip on Mobile, Full Wrapping Row on Desktop */}
           <div className="flex min-w-0 items-center justify-between gap-2 border-t border-slate-800/70 py-1.5 lg:flex-wrap lg:py-2">
             <WorkspaceSwitcher />
-            <div className="relative min-w-0 flex-1">
+            <div hidden={inHub} className="relative min-w-0 flex-1">
               <nav
                 className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x snap-mandatory whitespace-nowrap pe-4 lg:flex-wrap lg:overflow-visible lg:pe-0"
                 aria-label="Workspace Views"
@@ -481,7 +484,7 @@ export function TopBar() {
             </div>
 
             {/* Desktop Status Pill + Executive Brief Button */}
-            <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <div className={inHub ? "hidden" : "hidden shrink-0 items-center gap-2 lg:flex"}>
               {result && (
                 <div className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300">
                   <Cpu className="h-3.5 w-3.5 text-emerald-400" />
@@ -784,6 +787,7 @@ export function TopBar() {
 
       {/* Sticky Bottom Action Bar on Mobile (< lg) */}
       <div
+        hidden={inHub}
         data-testid="mobile-bottom-action-bar"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#070b14]/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md lg:hidden"
       >

@@ -24,6 +24,8 @@ import {
   loginInstantDemoApi,
   loginWithPasscodeApi,
   logoutApi,
+  PilotApiError,
+  SessionExpiredError,
   resetUnauthorizedLatch,
   setUnauthorizedHandler,
   resetSandboxApi,
@@ -36,6 +38,7 @@ import {
   validatePlantJson,
 } from "./api";
 import { COPY } from "./i18n";
+import { defaultWizardData } from "./pilotWizard";
 import type {
   AppliedScenarioDelta,
   PilotWorkspaceSummary,
@@ -55,12 +58,14 @@ import type {
   Mold,
   MoldPmLock,
   PinnedScenario,
+  PilotListStatus,
   PinnedSlotId,
   PlantDataset,
   PlantPhysicsConfig,
   PlantWorkspace,
   PressMachine,
   ProductionOrder,
+  ProjectView,
   ReadinessChecklistItem,
   ResinCode,
   ResinShortage,
@@ -71,7 +76,10 @@ import type {
   SolverConfig,
   ValidationReport,
   ViewTab,
+  WizardData,
+  WizardDraft,
   WorkforceConfig,
+  WorkspaceMode,
   WorkspaceSummary,
 } from "./types";
 
@@ -109,6 +117,55 @@ function draftStorageKey(
   const slug = clientLabel ? slugLabel(clientLabel) : "";
   if (!slug) return `${base}_${sessionId}`;
   return `${base}_label_${slug}`;
+}
+
+type LabelKind = "shared" | "admin" | "prospect";
+
+/** shared = Guided Demo label; admin = admin / local dev / auth disabled; prospect = any other access-code label. */
+function computeLabelKind(status: AuthStatus): LabelKind {
+  if (!status.auth_enabled) return "admin";
+  const label = (status.client_label ?? "").trim().toLowerCase();
+  if (label === "guided demo") return "shared";
+  if (status.is_admin || label === "admin" || label === "local plant") return "admin";
+  return "prospect";
+}
+
+function wizardDraftStorageKey(label: string | null | undefined): string {
+  return `dios_pilot_wizard_v1_${slugLabel(label ?? "") || "default"}`;
+}
+
+function lastWorkspaceStorageKey(label: string | null | undefined): string {
+  return `dios_last_ws_${slugLabel(label ?? "") || "default"}`;
+}
+
+function loadWizardDraftFromStorage(label: string | null | undefined): WizardDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(wizardDraftStorageKey(label));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    const d = p?.data;
+    if (!d || typeof d !== "object" || !d.plant || !Array.isArray(d.presses) || !Array.isArray(d.molds) || !Array.isArray(d.orders) || !d.changeover) {
+      return null;
+    }
+    const base = defaultWizardData();
+    const step = Math.min(6, Math.max(1, Number(p.step) || 1));
+    const maxStep = Math.min(6, Math.max(step, Number(p.maxStep) || step));
+    return {
+      step,
+      maxStep,
+      savedAt: typeof p.savedAt === "number" ? p.savedAt : Date.now(),
+      data: {
+        plant: { ...base.plant, ...d.plant },
+        presses: d.presses,
+        molds: d.molds,
+        changeover: { ...base.changeover, ...d.changeover },
+        orders: d.orders,
+      } as WizardData,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function deriveScenarioLabel(cfg: SolverConfig, lang: Lang): string {
@@ -526,6 +583,31 @@ interface AppState {
   renamePilotWorkspace: (workspaceId: string, name: string) => Promise<void>;
   deletePilotWorkspace: (workspaceId: string) => Promise<void>;
   resetToDefaultPlant: () => Promise<void>;
+  // Walkthrough vs Brand-New Project
+  workspaceMode: WorkspaceMode;
+  projectView: ProjectView;
+  isSharedDemo: boolean;
+  pilotListStatus: PilotListStatus;
+  optimizeFailed: boolean;
+  solveBlocked: boolean;
+  optimizeError: string | null;
+  wizardDraftSaveFailed: boolean;
+  unsavedProject: boolean;
+  retryOptimize: () => Promise<void>;
+  retryProspectBootstrap: () => Promise<void>;
+  enterWalkthrough: () => Promise<void>;
+  startNewProject: () => void;
+  openWizard: () => void;
+  closeWizard: () => void;
+  wizardDraft: WizardDraft | null;
+  updateWizardDraft: (fn: (d: WizardDraft) => WizardDraft) => void;
+  discardWizardDraft: () => void;
+  wizardPhase: "idle" | "saving" | "optimizing";
+  completeWizard: (payload: {
+    name: string;
+    dataset: PlantDataset;
+    config: SolverConfig;
+  }) => Promise<{ ok: boolean; message?: string }>;
   // v1.4 Decision Checkpoints, CTP Rush-Order Quoter, Executive PDF & WhatsApp Dispatch
   checkpoints: DecisionCheckpoint[];
   storageBackend: "postgres" | "sqlite_fallback";
@@ -621,6 +703,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [pilotWorkspaces, setPilotWorkspaces] = useState<PilotWorkspaceSummary[]>([]);
   const [pilotMaxWorkspaces, setPilotMaxWorkspaces] = useState<number>(10);
   const [activePilotId, setActivePilotId] = useState<string | null>(null);
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("walkthrough");
+  const [projectView, setProjectView] = useState<ProjectView>("dashboard");
+  const [pilotListStatus, setPilotListStatus] = useState<PilotListStatus>("idle");
+  const [optimizeFailed, setOptimizeFailed] = useState(false);
+  const [solveBlocked, setSolveBlocked] = useState(false);
+  const [optimizeError, setOptimizeError] = useState<string | null>(null);
+  const [wizardDraftSaveFailed, setWizardDraftSaveFailed] = useState(false);
+  const [unsavedProject, setUnsavedProject] = useState(false);
+  const [wizardDraft, setWizardDraft] = useState<WizardDraft | null>(null);
+  const [wizardPhase, setWizardPhase] = useState<"idle" | "saving" | "optimizing">("idle");
+  const labelKindRef = useRef<LabelKind>("admin");
+  const wizardDraftRef = useRef<WizardDraft | null>(null);
+  const workspaceModeRef = useRef<WorkspaceMode>("walkthrough");
   const [briefModalOpen, setBriefModalOpen] = useState(false);
   const [backtestModalOpen, setBacktestModalOpen] = useState(false);
   const [backtestReport, setBacktestReport] = useState<BacktestReplayReport | null>(null);
@@ -675,6 +770,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false);
   const sessionExpiredRef = useRef(false);
   const clientLabelRef = useRef<string | null>(null);
+  const isSharedDemo = (auth.client_label ?? "").trim().toLowerCase() === "guided demo";
   const langRef = useRef<Lang>("en");
 
   const initializedRef = useRef(false);
@@ -724,6 +820,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     configRef.current = config;
   }, [config]);
+  useEffect(() => {
+    workspaceModeRef.current = workspaceMode;
+  }, [workspaceMode]);
+  useEffect(() => {
+    wizardDraftRef.current = wizardDraft;
+  }, [wizardDraft]);
+
+  const flushWizardDraft = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const label = clientLabelRef.current;
+    const d = wizardDraftRef.current;
+    if (!label || !d) return;
+    try {
+      window.localStorage.setItem(wizardDraftStorageKey(label), JSON.stringify(d));
+      setWizardDraftSaveFailed(false);
+    } catch {
+      setWizardDraftSaveFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flushWizardDraft();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushWizardDraft);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushWizardDraft);
+    };
+  }, [flushWizardDraft]);
+
+  // Debounced wizard draft autosave (own key per client label; never cleared by logout/401/walkthrough)
+  useEffect(() => {
+    if (!wizardDraft || typeof window === "undefined") return;
+    const label = clientLabelRef.current;
+    if (!label) return;
+    const timer = setTimeout(() => {
+      try {
+        window.localStorage.setItem(wizardDraftStorageKey(label), JSON.stringify(wizardDraft));
+        setWizardDraftSaveFailed(false);
+      } catch {
+        setWizardDraftSaveFailed(true);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+    // auth.client_label: a draft edited before the label was known is saved once it is.
+  }, [wizardDraft, auth.client_label]);
+
   useEffect(() => {
     resultRef.current = result;
     if (result?.active_engine) {
@@ -889,13 +1035,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadDemo = useCallback(
     async (autoSolve = true) => {
+      const seq = ++solveSeqRef.current;
+      const stale = () => seq !== solveSeqRef.current;
       setLoading(true);
       setError(null);
+      workspaceModeRef.current = "walkthrough";
+      setWorkspaceMode("walkthrough");
+      setProjectView("dashboard");
+      setOptimizeFailed(false);
+      setSolveBlocked(false);
+      setUnsavedProject(false);
       try {
-        if (typeof window !== "undefined") {
+        // A prospect's own Studio draft must survive a visit to the sample walkthrough.
+        if (typeof window !== "undefined" && labelKindRef.current !== "prospect") {
           window.localStorage.removeItem(draftKey());
         }
         const { dataset: demoDs, default_config } = await fetchDemoData();
+        if (stale()) return;
         const nextCfg = normalizeConfig({ ...default_config, currency });
         setDataset(demoDs);
         setConfig(nextCfg);
@@ -904,10 +1060,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (autoSolve) {
           markSolvedSignature(demoDs, nextCfg);
           const solved = await solvePlantScheduleApi(demoDs, nextCfg, solveModeRef.current);
+          if (stale()) return;
           setResult(solved);
           setValidation(solved.validation);
         } else {
           const { report } = await validatePlantJson(demoDs, nextCfg);
+          if (stale()) return;
           setValidation(report);
         }
         readyForPersistRef.current = true;
@@ -915,17 +1073,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void loadWorkspaces();
         void refreshCheckpoints(true);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load demo plant dataset");
+        if (!stale()) setError(err instanceof Error ? err.message : "Failed to load demo plant dataset");
       } finally {
-        setLoading(false);
+        if (!stale()) setLoading(false);
       }
     },
     [currency, draftKey, markSolvedSignature, refreshAudit]
   );
 
+  const prospectBootstrapRef = useRef<() => Promise<void>>(async () => {});
+
   const bootstrapSessionData = useCallback(
     async (sid: string | null) => {
       sessionIdRef.current = sid;
+      setActivePilotId(null);
+      setOptimizeFailed(false);
+      setWizardDraft(loadWizardDraftFromStorage(clientLabelRef.current));
 
       // Restore pinned scenarios for this session
       if (typeof window !== "undefined") {
@@ -947,6 +1110,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const restoredAfterExpiry = sessionExpiredRef.current;
       sessionExpiredRef.current = false;
       setSessionExpired(false);
+
+      if (labelKindRef.current === "prospect") {
+        // Prospect: never auto-load the sample plant. Saved plants, else the Brand-New Project hub.
+        setWorkspaceMode("project");
+        setProjectView("hub");
+        setPilotListStatus("idle");
+        setDataset(null);
+        setResult(null);
+        setValidation(null);
+        await prospectBootstrapRef.current();
+        return;
+      }
       let saved: { dataset: PlantDataset; config: SolverConfig } | null = null;
       if (typeof window !== "undefined") {
         try {
@@ -1031,6 +1206,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const status = await fetchAuthMe();
         clientLabelRef.current = status.client_label;
+        labelKindRef.current = computeLabelKind(status);
         setAuth(status);
         setAuthChecked(true);
         void syncEngineStatusFromAuth(status);
@@ -1040,6 +1216,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Backend warming up or unreachable in local dev; fallback to open bootstrap
         clientLabelRef.current = "Local Plant";
+        labelKindRef.current = "admin";
         setAuth({
           auth_enabled: false,
           authenticated: true,
@@ -1060,6 +1237,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!readyForPersistRef.current || !dataset || typeof window === "undefined") return;
     if (sessionExpiredRef.current) return;
+    // Walkthrough what-ifs for a prospect are in-memory only (never overwrite their own project draft).
+    if (labelKindRef.current === "prospect" && workspaceMode === "walkthrough") return;
     try {
       window.localStorage.setItem(
         draftKey(),
@@ -1073,7 +1252,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage quota errors
     }
-  }, [dataset, config, draftKey]);
+  }, [dataset, config, draftKey, workspaceMode]);
 
   useEffect(() => {
     langRef.current = lang;
@@ -1082,6 +1261,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Central 401 handling: return to the Login Gate without clearing any local draft.
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      flushWizardDraft();
       readyForPersistRef.current = false;
       sessionExpiredRef.current = true;
       setSessionExpired(true);
@@ -1090,7 +1270,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setError(null);
     });
     return () => setUnauthorizedHandler(null);
-  }, []);
+  }, [flushWizardDraft]);
 
   // Persist pinned scenarios to localStorage (scoped per session)
   useEffect(() => {
@@ -1876,10 +2056,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const activatePilotPayload = useCallback(
-    async (payload: { workspace: PilotWorkspaceSummary; dataset: PlantDataset; config: SolverConfig }) => {
+  /** Loads a saved/created pilot plant, validates and solves it. Returns true when a plan was produced. */
+  const activateInternal = useCallback(
+    async (
+      payload: { workspace: PilotWorkspaceSummary; dataset: PlantDataset; config: SolverConfig },
+      quiet = false
+    ): Promise<boolean> => {
+      const seq = ++solveSeqRef.current;
+      const stale = () => seq !== solveSeqRef.current;
       setLoading(true);
       setError(null);
+      setOptimizeFailed(false);
+      setSolveBlocked(false);
+      setOptimizeError(null);
+      setUnsavedProject(false);
+      let loaded = false;
+      let solvedOk = false;
+      let attemptedAndThrew = false;
+      let blocked = false;
       try {
         const nextCfg = normalizeConfig(payload.config);
         markSolvedSignature(payload.dataset, nextCfg);
@@ -1888,24 +2082,63 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCurrencyState(nextCfg.currency);
         setActivePilotId(payload.workspace.workspace_id);
         setAppliedDelta(null);
+        loaded = true;
+        readyForPersistRef.current = true;
+        if (typeof window !== "undefined" && payload.workspace.workspace_id !== "local-session") {
+          try {
+            window.localStorage.setItem(lastWorkspaceStorageKey(clientLabelRef.current), payload.workspace.workspace_id);
+          } catch {
+            // Non-fatal
+          }
+        }
         const { report } = await validatePlantJson(payload.dataset, nextCfg);
+        if (stale()) return false;
         setValidation(report);
         if (report.ready) {
-          const solved = await solvePlantScheduleApi(payload.dataset, nextCfg, solveModeRef.current);
-          setResult(solved);
-          setValidation(solved.validation);
+          try {
+            const solved = await solvePlantScheduleApi(payload.dataset, nextCfg, solveModeRef.current);
+            if (stale()) return false;
+            setResult(solved);
+            setValidation(solved.validation);
+            solvedOk = true;
+          } catch (solveErr) {
+            attemptedAndThrew = true;
+            throw solveErr;
+          }
         } else {
+          blocked = true;
           setResult(null);
         }
-        readyForPersistRef.current = true;
         await refreshAudit();
       } catch (err) {
-        setError(friendlySolveError(err, "Failed to load pilot workspace"));
+        if (stale()) return false;
+        if (!(err instanceof SessionExpiredError)) {
+          const text = friendlySolveError(err, "Failed to load pilot workspace");
+          if (!quiet) setError(text);
+          setOptimizeError(text);
+        }
       } finally {
-        setLoading(false);
+        if (!stale()) {
+          if (loaded) {
+            workspaceModeRef.current = "project";
+            setWorkspaceMode("project");
+            setProjectView("dashboard");
+            if (blocked) setSolveBlocked(true);
+            else if (!solvedOk && attemptedAndThrew) setOptimizeFailed(true);
+          }
+          setLoading(false);
+        }
       }
+      return solvedOk;
     },
     [markSolvedSignature, refreshAudit, friendlySolveError]
+  );
+
+  const activatePilotPayload = useCallback(
+    async (payload: { workspace: PilotWorkspaceSummary; dataset: PlantDataset; config: SolverConfig }) => {
+      await activateInternal(payload);
+    },
+    [activateInternal]
   );
 
   const loadPilotWorkspace = useCallback(
@@ -1954,6 +2187,221 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [refreshPilotWorkspaces]
   );
+
+  // ---- Walkthrough / Brand-New Project / Pilot Input Wizard --------------------------------
+  const prospectBootstrap = useCallback(async () => {
+    setPilotListStatus("idle");
+    let list: { workspaces: PilotWorkspaceSummary[]; max_workspaces: number } | null = null;
+    let status: PilotListStatus = "unavailable";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        list = await listPilotWorkspacesApi();
+        status = "ok";
+        break;
+      } catch (err) {
+        if (err instanceof SessionExpiredError) return;
+        if (err instanceof PilotApiError && err.status === 403) {
+          status = "forbidden";
+          break;
+        }
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+    setWorkspaceMode("project");
+    const workspacesList = list?.workspaces ?? [];
+    // Keep the list status "idle" (spinner only) while a returning prospect's saved plant loads,
+    // so the Brand-New Project hub never flashes before their dashboard.
+    const loadingSaved = status === "ok" && workspacesList.length > 0;
+    if (!loadingSaved) setPilotListStatus(status);
+    setPilotWorkspaces(workspacesList);
+    if (list && typeof list.max_workspaces === "number") setPilotMaxWorkspaces(list.max_workspaces);
+    if (status === "ok" && workspacesList.length > 0) {
+      let targetId: string | null = null;
+      try {
+        const last = window.localStorage.getItem(lastWorkspaceStorageKey(clientLabelRef.current));
+        if (last && workspacesList.some((w) => w.workspace_id === last)) targetId = last;
+      } catch {
+        targetId = null;
+      }
+      if (!targetId) {
+        targetId = [...workspacesList].sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""))[0].workspace_id;
+      }
+      setLoading(true);
+      try {
+        const res = await getPilotWorkspaceApi(targetId);
+        await activateInternal(res, true);
+        setPilotListStatus("ok");
+        return;
+      } catch (err) {
+        if (err instanceof SessionExpiredError) return;
+        setPilotListStatus("unavailable");
+      } finally {
+        setLoading(false);
+      }
+    }
+    // 0 saved plants (or unavailable): hub, no demo fetch, no solve.
+    setProjectView("hub");
+    setDataset(null);
+    setResult(null);
+    setValidation(null);
+  }, [activateInternal]);
+
+  useEffect(() => {
+    prospectBootstrapRef.current = prospectBootstrap;
+  }, [prospectBootstrap]);
+
+  const retryProspectBootstrap = useCallback(async () => {
+    await prospectBootstrap();
+  }, [prospectBootstrap]);
+
+  const enterWalkthrough = useCallback(async () => {
+    workspaceModeRef.current = "walkthrough";
+    setActivePilotId(null);
+    setPinnedScenarios([]);
+    setActiveView("scope");
+    await loadDemo(true);
+  }, [loadDemo]);
+
+  const startNewProject = useCallback(() => {
+    solveSeqRef.current += 1;
+    readyForPersistRef.current = false;
+    workspaceModeRef.current = "project";
+    datasetRef.current = null;
+    setWorkspaceMode("project");
+    setProjectView("hub");
+    setSolveBlocked(false);
+    setOptimizeError(null);
+    setUnsavedProject(false);
+    setDataset(null);
+    setResult(null);
+    setValidation(null);
+    setBaselineSnapshot({ dataset: null, config: DEFAULT_CONFIG });
+    setConfig(normalizeConfig({ ...DEFAULT_CONFIG, currency }));
+    setPinnedScenarios([]);
+    setAppliedDelta(null);
+    setActivePilotId(null);
+    setOptimizeFailed(false);
+    setError(null);
+    setLoading(false);
+    setActiveView("scope");
+  }, [currency]);
+
+  const openWizard = useCallback(() => {
+    if (!wizardDraftRef.current) {
+      const fresh: WizardDraft = { step: 1, maxStep: 1, data: defaultWizardData(), savedAt: Date.now() };
+      wizardDraftRef.current = fresh;
+      setWizardDraft(fresh);
+    }
+    if (workspaceModeRef.current !== "project" || datasetRef.current) {
+      startNewProject();
+    }
+    setWorkspaceMode("project");
+    setProjectView("wizard");
+  }, [startNewProject]);
+
+  const closeWizard = useCallback(() => {
+    setProjectView("hub");
+  }, []);
+
+  const updateWizardDraft = useCallback((fn: (d: WizardDraft) => WizardDraft) => {
+    setWizardDraft((prev) => {
+      const base: WizardDraft = prev ?? { step: 1, maxStep: 1, data: defaultWizardData(), savedAt: Date.now() };
+      const nextDraft = { ...fn(base), savedAt: Date.now() };
+      wizardDraftRef.current = nextDraft;
+      return nextDraft;
+    });
+  }, []);
+
+  const clearWizardDraftStorage = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(wizardDraftStorageKey(clientLabelRef.current));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const discardWizardDraft = useCallback(() => {
+    clearWizardDraftStorage();
+    wizardDraftRef.current = null;
+    setWizardDraft(null);
+  }, [clearWizardDraftStorage]);
+
+  const completeWizard = useCallback(
+    async (payload: { name: string; dataset: PlantDataset; config: SolverConfig }) => {
+      const t = COPY[langRef.current];
+      const name = payload.name.trim().slice(0, 60);
+      const localSummary = (): PilotWorkspaceSummary => {
+        const now = new Date().toISOString();
+        return {
+          workspace_id: "local-session",
+          name,
+          currency: payload.config.currency,
+          source: "wizard_local",
+          row_counts: {
+            presses: payload.dataset.presses.length,
+            molds: payload.dataset.molds.length,
+            orders: payload.dataset.orders.length,
+          },
+          created_at: now,
+          updated_at: now,
+        };
+      };
+      // Phase 1: save (never re-run on solve retry)
+      setWizardPhase("saving");
+      let summary: PilotWorkspaceSummary;
+      let persisted = true;
+      try {
+        if (labelKindRef.current === "shared") {
+          summary = localSummary();
+          persisted = false;
+        } else {
+          summary = await savePilotWorkspaceApi({ name, dataset: payload.dataset, config: payload.config });
+        }
+      } catch (err) {
+        if (err instanceof PilotApiError && err.status === 403) {
+          summary = localSummary();
+          persisted = false;
+        } else {
+          setWizardPhase("idle");
+          let message: string;
+          if (err instanceof SessionExpiredError) message = t.wizSaveSession;
+          else if (err instanceof PilotApiError && err.status === 409) message = t.wsCapReached;
+          else if (err instanceof PilotApiError && err.status === 413) message = t.wizSaveTooLarge;
+          else if (err instanceof PilotApiError) message = err.message || t.wsLoadFailed;
+          else message = t.wizSaveNetwork;
+          return { ok: false, message };
+        }
+      }
+      if (persisted) {
+        discardWizardDraft();
+        setPilotWorkspaces((prev) => [summary, ...prev.filter((w) => w.workspace_id !== summary.workspace_id)]);
+        setPilotListStatus("ok");
+        void refreshPilotWorkspaces();
+      }
+      // Phase 2: validate + real CP-SAT solve (failure lands in the dashboard with a retry banner)
+      setWizardPhase("optimizing");
+      try {
+        const solved = await activateInternal({ workspace: summary, dataset: payload.dataset, config: payload.config }, true);
+        if (!persisted) {
+          // Not saved server-side: keep the draft until activation worked, then flag the session-only plant.
+          if (solved) discardWizardDraft();
+          if (workspaceModeRef.current === "project") setUnsavedProject(true);
+        }
+      } finally {
+        setWizardPhase("idle");
+      }
+      return { ok: true };
+    },
+    [activateInternal, discardWizardDraft, refreshPilotWorkspaces]
+  );
+
+  const retryOptimize = useCallback(async () => {
+    setOptimizeFailed(false);
+    const r = await runSolve();
+    if (!r) setOptimizeFailed(true);
+    else setOptimizeError(null);
+  }, [runSolve]);
 
   const saveCurrentWorkspaceAs = useCallback(
     async (name: string) => {
@@ -2147,6 +2595,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const status = await loginWithPasscodeApi(passcode);
       resetUnauthorizedLatch();
       clientLabelRef.current = status.client_label;
+      labelKindRef.current = computeLabelKind(status);
       setAuth(status);
       setAuthChecked(true);
       readyForPersistRef.current = false;
@@ -2160,6 +2609,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const status = await loginInstantDemoApi();
     resetUnauthorizedLatch();
     clientLabelRef.current = status.client_label;
+    labelKindRef.current = computeLabelKind(status);
     setAuth(status);
     setAuthChecked(true);
     readyForPersistRef.current = false;
@@ -2180,11 +2630,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // ignore
       }
     }
+    // Flush the wizard draft (kept in storage across sign-out) before the label is cleared.
+    if (typeof window !== "undefined" && wizardDraftRef.current && clientLabelRef.current) {
+      try {
+        window.localStorage.setItem(
+          wizardDraftStorageKey(clientLabelRef.current),
+          JSON.stringify(wizardDraftRef.current)
+        );
+      } catch {
+        // ignore
+      }
+    }
     readyForPersistRef.current = false;
     sessionExpiredRef.current = false;
     setSessionExpired(false);
     clientLabelRef.current = null;
+    labelKindRef.current = "admin";
     sessionIdRef.current = null;
+    wizardDraftRef.current = null;
+    setWizardDraft(null);
+    setWorkspaceMode("walkthrough");
+    setProjectView("dashboard");
+    setPilotListStatus("idle");
+    setPilotWorkspaces([]);
+    setActivePilotId(null);
+    setOptimizeFailed(false);
     setDataset(null);
     setResult(null);
     setValidation(null);
@@ -2515,6 +2985,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         renamePilotWorkspace,
         deletePilotWorkspace,
         resetToDefaultPlant,
+        workspaceMode,
+        projectView,
+        isSharedDemo,
+        pilotListStatus,
+        optimizeFailed,
+        solveBlocked,
+        optimizeError,
+        wizardDraftSaveFailed,
+        unsavedProject,
+        retryOptimize,
+        retryProspectBootstrap,
+        enterWalkthrough,
+        startNewProject,
+        openWizard,
+        closeWizard,
+        wizardDraft,
+        updateWizardDraft,
+        discardWizardDraft,
+        wizardPhase,
+        completeWizard,
         checkpoints,
         storageBackend,
         checkpointsDrawerOpen,
