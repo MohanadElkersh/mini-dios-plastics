@@ -1,7 +1,9 @@
 # Render.com Single-Click Blueprint for Mini-DIOS Plastics (Shareable Hosted Executive Demo)
 # Matches the live deployment: Render Free tier (0.1 CPU / 512 MB RAM) for both services.
-# Free web services have no persistent disk, so set DATABASE_URL (Neon) to keep workspaces and
-# audit runs across restarts; without it SQLite at DIOS_AUDIT_DB is reset on every spin-down.
+# Billing guard: both services stay on `plan: free` with NO `disk:` block. Do not add either back;
+# a Blueprint sync would re-enable paid compute or disk billing.
+# Free web services have no persistent disk, so DATABASE_URL (Neon PostgreSQL) keeps workspaces and
+# audit runs across restarts; without it the SQLite fallback at DIOS_AUDIT_DB is reset on every spin-down.
 services:
   - type: web
     name: mini-dios-plastics-api
@@ -13,12 +15,13 @@ services:
     envVars:
       - key: PORT
         value: "8000"
+      # Ephemeral SQLite fallback only (container filesystem, wiped on restart). No disk is mounted.
       - key: DIOS_AUDIT_DB
-        value: /data/audit.db
-      # Optional External PostgreSQL Persistence (Neon / Supabase / Render Postgres).
-      # When unset, Mini-DIOS automatically falls back to local SQLite (data/mini_dios.db or DIOS_AUDIT_DB).
-      # - key: DATABASE_URL
-      #   sync: false
+        value: /tmp/audit.db
+      # Neon PostgreSQL persistence. Value is set in the Render dashboard, never in this file.
+      # When unset, Mini-DIOS automatically falls back to the ephemeral SQLite at DIOS_AUDIT_DB.
+      - key: DATABASE_URL
+        sync: false
       - key: AUTH_ENABLED
         value: "true"
       - key: AUTH_SECRET_KEY
