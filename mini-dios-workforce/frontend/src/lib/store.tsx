@@ -89,6 +89,7 @@ export type StudioSubTab = "presses" | "molds" | "resins" | "orders" | "physics"
 
 const STUDIO_STORAGE_KEY = "mini_dios_plastics_studio_v1";
 const PINNED_STORAGE_KEY = "mini_dios_plastics_pinned_v1";
+const LANG_STORAGE_KEY = "dios_lang_v1";
 const SOLVE_MODE_STORAGE_KEY = "mini_dios_plastics_solve_mode_v1";
 const PIN_SLOTS: PinnedSlotId[] = ["A", "B", "C"];
 
@@ -122,11 +123,17 @@ function draftStorageKey(
 
 type LabelKind = "shared" | "admin" | "prospect";
 
-/** shared = Guided Demo label; admin = admin / local dev / auth disabled; prospect = any other access-code label. */
+/** Shared demo labels (Guided Demo / Executive Demo): read-only, nothing persisted per visitor. */
+function isSharedDemoLabel(label: string | null | undefined): boolean {
+  const l = (label ?? "").trim().toLowerCase();
+  return l === "guided demo" || l === "executive demo";
+}
+
+/** shared = Guided/Executive Demo label; admin = admin / local dev / auth disabled; prospect = any other access-code label. */
 function computeLabelKind(status: AuthStatus): LabelKind {
   if (!status.auth_enabled) return "admin";
   const label = (status.client_label ?? "").trim().toLowerCase();
-  if (label === "guided demo") return "shared";
+  if (isSharedDemoLabel(label)) return "shared";
   if (status.is_admin || label === "admin" || label === "local plant") return "admin";
   return "prospect";
 }
@@ -666,7 +673,16 @@ interface AppState {
 const AppContext = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("en");
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, l);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
   const [currency, setCurrencyState] = useState<Currency>("SAR");
   const [activeView, setActiveView] = useState<ViewTab>("scope");
   const [dataset, setDataset] = useState<PlantDataset | null>(null);
@@ -787,7 +803,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false);
   const sessionExpiredRef = useRef(false);
   const clientLabelRef = useRef<string | null>(null);
-  const isSharedDemo = (auth.client_label ?? "").trim().toLowerCase() === "guided demo";
+  const isSharedDemo = isSharedDemoLabel(auth.client_label);
   const langRef = useRef<Lang>("en");
 
   const initializedRef = useRef(false);
@@ -821,6 +837,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
+      const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === "en" || savedLang === "ar") setLangState(savedLang);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
       const saved = window.localStorage.getItem(SOLVE_MODE_STORAGE_KEY);
       if (saved === "fast" || saved === "deep_optimal") {
         solveModeRef.current = saved;
@@ -848,7 +873,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return;
     const label = clientLabelRef.current;
     const d = wizardDraftRef.current;
-    if (!label || !d) return;
+    if (!label || !d || isSharedDemoLabel(label)) return;
     try {
       window.localStorage.setItem(wizardDraftStorageKey(label), JSON.stringify(d));
       setWizardDraftSaveFailed(false);
@@ -874,7 +899,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!wizardDraft || typeof window === "undefined") return;
     const label = clientLabelRef.current;
-    if (!label) return;
+    if (!label || isSharedDemoLabel(label)) return;
     const timer = setTimeout(() => {
       try {
         window.localStorage.setItem(wizardDraftStorageKey(label), JSON.stringify(wizardDraft));
@@ -995,6 +1020,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const scheduleWorkspaceAutoSave = useCallback(
     (nextDs: PlantDataset, nextCfg: SolverConfig) => {
       if (!readyForPersistRef.current) return;
+      if (labelKindRef.current === "shared") return;
       if (workspaceSaveTimerRef.current) {
         clearTimeout(workspaceSaveTimerRef.current);
       }
@@ -1137,6 +1163,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setResult(null);
         setValidation(null);
         await prospectBootstrapRef.current();
+        return;
+      }
+      if (labelKindRef.current === "shared") {
+        // Shared demo always lands on the System Walkthrough (no per-visitor draft restore).
+        await loadDemo(true);
         return;
       }
       let saved: { dataset: PlantDataset; config: SolverConfig } | null = null;
@@ -2064,6 +2095,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const refreshPilotWorkspaces = useCallback(async () => {
+    // Shared demo labels can never own saved workspaces: skip the request the backend would 403.
+    if (isSharedDemoLabel(clientLabelRef.current)) {
+      setPilotWorkspaces([]);
+      return;
+    }
     try {
       const res = await listPilotWorkspacesApi();
       setPilotWorkspaces(res.workspaces ?? []);
@@ -2211,6 +2247,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let list: { workspaces: PilotWorkspaceSummary[]; max_workspaces: number } | null = null;
     let status: PilotListStatus = "unavailable";
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (isSharedDemoLabel(clientLabelRef.current)) {
+        status = "forbidden";
+        break;
+      }
       try {
         list = await listPilotWorkspacesApi();
         status = "ok";
@@ -2423,6 +2463,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const saveCurrentWorkspaceAs = useCallback(
     async (name: string) => {
       if (!dataset) return;
+      if (labelKindRef.current === "shared") {
+        setError(COPY[langRef.current].wsSharedDemoNote);
+        return;
+      }
       setLoading(true);
       setError(null);
       try {
@@ -2437,7 +2481,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await loadWorkspaces();
         await refreshCheckpoints(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save workspace");
+        if (err instanceof PilotApiError && err.status === 403) {
+          setError(COPY[langRef.current].wsSharedDemoNote);
+        } else {
+          setError(err instanceof Error ? err.message : "Failed to save workspace");
+        }
       } finally {
         setLoading(false);
       }

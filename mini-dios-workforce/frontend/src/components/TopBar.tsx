@@ -185,7 +185,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="relative z-30 w-full max-w-full overflow-x-clip border-b border-slate-800/90 bg-[#070b14]/95 backdrop-blur lg:sticky lg:top-0">
+      <header className="relative z-30 w-full max-w-full overflow-x-clip border-b border-slate-800/90 bg-[#070b14]/95 backdrop-blur lg:sticky lg:top-0 print:hidden">
         <div className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-6 lg:gap-3 lg:py-2.5">
           {/* Brand */}
           <div className="flex shrink-0 items-center gap-2">
@@ -554,7 +554,7 @@ export function TopBar() {
         hidden={inHub}
         aria-label="Workspace Views"
         data-testid="mobile-bottom-action-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#070b14]/95 px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#070b14]/95 px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md lg:hidden print:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {navItems.map((tab) => {

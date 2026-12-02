@@ -760,15 +760,17 @@ def _solve_role_roster(
         model.AddHint(v, 1 if key in hinted else 0)
 
     solver = cp_model.CpSolver()
-    # Fixed interleaved worker count on purpose: with `interleave_search` + `max_deterministic_time`
-    # the roster is identical on any CPU, and keeping it independent of SOLVER_NUM_WORKERS keeps
-    # labour costs (and so weekly savings) identical across Render (0.1 CPU) and a 4-core laptop.
-    # The roster model is tiny (well under 20 MB), so this does not threaten the 512 MB budget.
-    solver.parameters.num_workers = WORKFORCE_INTERLEAVED_WORKERS
+    # The roster is decided by the deterministic budget (`max_deterministic_time`, with
+    # `interleave_search`), not by wall clock, so it is identical on any CPU and independent of
+    # SOLVER_NUM_WORKERS: labour cost (weekly savings) matches Render (0.1 CPU) and a 4-core laptop.
+    # Wall-clock `max_time_in_seconds` is only a safety ceiling for the 0.1 CPU host; at least 5 s
+    # keeps it from ever cutting the deterministic budget short. Workers are capped at 2 to limit
+    # memory/CPU contention; the model is tiny, so the 512 MB budget is not at risk.
+    solver.parameters.num_workers = min(2, WORKFORCE_INTERLEAVED_WORKERS)
     solver.parameters.interleave_search = True
     solver.parameters.random_seed = int(config.random_seed)
     solver.parameters.max_deterministic_time = min(0.22, float(time_limit_s) * 0.55)
-    solver.parameters.max_time_in_seconds = max(0.45, float(time_limit_s))
+    solver.parameters.max_time_in_seconds = max(5.0, float(time_limit_s))
     solver.parameters.relative_gap_limit = REL_GAP
     status = solver.Solve(model)
     status_name = {

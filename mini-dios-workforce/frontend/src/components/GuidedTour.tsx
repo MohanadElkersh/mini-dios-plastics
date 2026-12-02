@@ -13,11 +13,13 @@ interface TourStep {
   view: ViewTab;
   titleKey: "tour1Title" | "tour2Title" | "tour3Title";
   bodyKey: "tour1Body" | "tour2Body" | "tour3Body";
+  /** Put the card above the target first (the Gantt press rows sit right under its header strip). */
+  preferAbove?: boolean;
 }
 
 const STEPS: TourStep[] = [
   { target: "money-summary", view: "scope", titleKey: "tour1Title", bodyKey: "tour1Body" },
-  { target: "gantt", view: "gantt", titleKey: "tour2Title", bodyKey: "tour2Body" },
+  { target: "gantt-header", view: "gantt", titleKey: "tour2Title", bodyKey: "tour2Body", preferAbove: true },
   { target: "ctp-advisor", view: "scope", titleKey: "tour3Title", bodyKey: "tour3Body" },
 ];
 
@@ -30,6 +32,13 @@ interface Box {
 
 /** First match that is actually rendered (desktop and phone copies of a button can share a target). */
 function findTarget(target: string): HTMLElement | null {
+  const found = findTargetExact(target);
+  if (found) return found;
+  // Step 2 prefers the Gantt toolbar strip; fall back to the whole card (e.g. empty schedule).
+  return target === "gantt-header" ? findTargetExact("gantt") : null;
+}
+
+function findTargetExact(target: string): HTMLElement | null {
   const all = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
   for (const el of Array.from(all)) {
     const r = el.getBoundingClientRect();
@@ -215,9 +224,13 @@ export function GuidedTour() {
     const alignedLeft = isAr ? spot.left + spot.width - CARD_W : spot.left;
     const spotBottom = spot.top + spot.height + PAD;
     const spotTop = spot.top - PAD;
-    if (spotBottom + GAP + cardH <= vh - EDGE) {
+    const fitsBelow = spotBottom + GAP + cardH <= vh - EDGE;
+    const fitsAbove = spotTop - GAP - cardH >= EDGE;
+    if (current.preferAbove && fitsAbove) {
+      cardStyle = { position: "fixed", top: spotTop - GAP - cardH, left: clampLeft(alignedLeft), width: CARD_W };
+    } else if (fitsBelow) {
       cardStyle = { position: "fixed", top: spotBottom + GAP, left: clampLeft(alignedLeft), width: CARD_W };
-    } else if (spotTop - GAP - cardH >= EDGE) {
+    } else if (fitsAbove) {
       cardStyle = { position: "fixed", top: spotTop - GAP - cardH, left: clampLeft(alignedLeft), width: CARD_W };
     } else {
       const sideTop = Math.min(Math.max(EDGE, spot.top), Math.max(EDGE, vh - cardH - EDGE));

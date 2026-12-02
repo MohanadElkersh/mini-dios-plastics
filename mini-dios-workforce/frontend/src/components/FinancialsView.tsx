@@ -603,7 +603,7 @@ export function FinancialsView() {
                   : "Baseline vs. CP-SAT Cost & Profit Comparison"}
               </h3>
               <p className="text-[11px] text-slate-400">
-                {isAr ? `جميع القيم بعملة ${resCurrency}` : `All values in ${resCurrency}`}
+                {isAr ? `جميع القيم بعملة ${currency}` : `All values in ${currency}`}
               </p>
             </div>
             <Banknote className="h-4 w-4 shrink-0 text-cyan-400" />
@@ -650,8 +650,8 @@ export function FinancialsView() {
               </h3>
               <p className="text-[11px] text-slate-400">
                 {isAr
-                  ? `تفصيل الوفورات المحققة بعملة ${resCurrency}`
-                  : `Itemized weekly savings breakdown (${resCurrency})`}
+                  ? `تفصيل الوفورات المحققة بعملة ${currency}`
+                  : `Itemized weekly savings breakdown (${currency})`}
               </p>
             </div>
             <Sparkles className="h-4 w-4 text-emerald-400" />
@@ -797,7 +797,7 @@ export function FinancialsView() {
                 <th className="px-4 py-3 text-start">{isAr ? "المنتج" : "SKU"}</th>
                 <th className="px-3 py-3 text-end">{isAr ? "الكمية" : "Qty (pcs)"}</th>
                 <th className="px-3 py-3 text-end">
-                  {isAr ? `سعر القطعة (${resCurrency})` : `Unit Price (${resCurrency})`}
+                  {isAr ? `سعر القطعة (${currency})` : `Unit Price (${currency})`}
                 </th>
                 <th className="px-3 py-3 text-end">{isAr ? "الإيرادات" : "Revenue"}</th>
                 <th className="px-3 py-3 text-end">{isAr ? "التكلفة" : "Prod. Cost"}</th>

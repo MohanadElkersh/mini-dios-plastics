@@ -223,8 +223,9 @@ input[type="range"].dios-slider::-moz-range-thumb {
   .exec-brief-sheet {
     font-size: 10px !important;
     line-height: 1.3 !important;
-    max-height: 272mm;
-    overflow: hidden;
+  }
+  .exec-brief-sheet thead {
+    display: table-header-group;
   }
   .exec-brief-sheet h1 {
     font-size: 15px !important;

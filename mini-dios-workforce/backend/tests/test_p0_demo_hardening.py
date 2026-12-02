@@ -408,3 +408,46 @@ def test_reproducible_flag_is_false_when_wall_clock_cut_the_search_first():
     proven = describe_reproducibility(fake(2.39, 5.01), "OPTIMAL")
     assert proven["reproducible"] is True
     assert proven["stopped_by"] == "proof"
+
+
+# --------------------------------------------------------------------------------------------
+# (e) Shared "Executive Demo" login may not own saved workspaces; a per-plant login still can
+# --------------------------------------------------------------------------------------------
+def test_executive_demo_login_cannot_use_pilot_workspaces(auth_env):
+    shared = TestClient(app)
+    _login(shared, "DIOS-2026")
+    ds = demo_dataset().model_dump(mode="json")
+    payload = {"name": "W", "dataset": ds}
+    assert shared.get("/api/pilot-workspaces").status_code == 403
+    assert shared.post("/api/pilot-workspaces", json=payload).status_code == 403
+    assert shared.post("/api/pilot-workspaces/import", json={"name": "n"}).status_code == 403
+    assert shared.patch("/api/pilot-workspaces/x", json={"name": "n"}).status_code == 403
+    assert shared.delete("/api/pilot-workspaces/x").status_code == 403
+
+    plant = TestClient(app)
+    _login(plant, "KSA-2026", xff="198.51.100.11")
+    assert plant.get("/api/pilot-workspaces").status_code == 200
+    assert plant.post("/api/pilot-workspaces", json=payload).status_code == 201
+
+
+def test_role_roster_solver_params_are_capped_and_have_wall_ceiling(monkeypatch):
+    import core.workforce_solver as wf_mod
+    from ortools.sat.python import cp_model
+
+    seen: dict = {}
+
+    class _Spy(cp_model.CpSolver):
+        def Solve(self, model, *a, **k):
+            seen["workers"] = self.parameters.num_workers
+            seen["wall"] = self.parameters.max_time_in_seconds
+            seen["det"] = self.parameters.max_deterministic_time
+            return super().Solve(model, *a, **k)
+
+    monkeypatch.setattr(wf_mod, "cp_model", type("M", (), {**{k: getattr(cp_model, k) for k in dir(cp_model) if not k.startswith("__")}, "CpSolver": _Spy}))
+    ds, cfg = demo_dataset(), default_config()
+    res = solve_plant_schedule(ds, cfg)
+    assert res.workforce is not None
+    assert seen, "roster solver was not invoked"
+    assert seen["workers"] <= 2
+    assert seen["wall"] >= 5.0
+    assert 0 < seen["det"] <= 0.22

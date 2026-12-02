@@ -980,11 +980,11 @@ def _pilot_store() -> PilotWorkspaceStore:
 
 
 def require_pilot_owner(session: AuthSession = Depends(require_auth_session)) -> str:
-    """Resolve the persistent owner key; the shared Guided Demo label may not own workspaces."""
+    """Resolve the persistent owner key; shared demo labels (Guided Demo, Executive Demo) may not own workspaces."""
     if is_shared_demo_label(session.client_label):
         raise HTTPException(
             status_code=403,
-            detail="Saved workspaces are not available in the shared Guided Demo. Sign in with your access code.",
+            detail="Saved workspaces are not available in the shared demo. Sign in with your own plant access code.",
         )
     return owner_key_for(session.client_label)
 

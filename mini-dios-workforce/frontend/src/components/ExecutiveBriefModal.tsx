@@ -22,7 +22,14 @@ import {
   Zap,
 } from "lucide-react";
 import { convertCurrency, formatMoney, formatPlanStamp } from "@/lib/format";
-import { CONSTRAINT_LABELS, COPY } from "@/lib/i18n";
+import {
+  CONSTRAINT_LABELS,
+  COPY,
+  WORKFORCE_CONSTRAINT_LABELS,
+  constraintRowStatus,
+  fillTpl,
+  type ConstraintRowStatus,
+} from "@/lib/i18n";
 import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { useApp } from "@/lib/store";
 
@@ -31,6 +38,7 @@ export function ExecutiveBriefModal() {
     lang,
     currency,
     config,
+    dataset,
     result,
     briefModalOpen,
     setBriefModalOpen,
@@ -65,8 +73,29 @@ export function ExecutiveBriefModal() {
   const lateSaved = base && opt ? Math.max(0, base.kpis.late_penalty_cost - opt.kpis.late_penalty_cost) : 0;
   const energySaved = base && opt ? Math.max(0, base.kpis.energy_cost - opt.kpis.energy_cost) : 0;
   const verifiedChecks = audit?.constraints_verified ?? [];
-  const passedCount = verifiedChecks.filter((c) => c.passed).length;
-  const totalChecks = verifiedChecks.length || 6;
+  const noWorkers = (dataset?.workers?.length ?? 0) === 0;
+  const proofRows: { code: string; label: string; status: ConstraintRowStatus }[] = [
+    ...Object.entries(CONSTRAINT_LABELS[lang]).map(([code, label]) => ({
+      code,
+      label,
+      status: constraintRowStatus(verifiedChecks, code),
+    })),
+    ...Object.entries(WORKFORCE_CONSTRAINT_LABELS[lang]).map(([code, label]) => ({
+      code,
+      label,
+      status: constraintRowStatus(result?.workforce?.constraints_verified, code, noWorkers),
+    })),
+  ];
+  const passedCount = proofRows.filter((p) => p.status === "verified").length;
+  const totalChecks = proofRows.filter((p) => p.status === "verified" || p.status === "violated").length;
+  const anyViolated = proofRows.some((p) => p.status === "violated");
+  const statusText: Record<ConstraintRowStatus, string> = {
+    verified: t.briefStatusVerified,
+    violated: t.briefStatusViolated,
+    unchecked: t.briefStatusNotChecked,
+    na: t.briefStatusNaNoWorkers,
+  };
+  const syncOn = config.container_sync_enabled !== false;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
@@ -79,6 +108,9 @@ export function ExecutiveBriefModal() {
       {/* Modal Dialog */}
       <div
         data-testid="executive-brief-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.executiveBriefTitle}
         className="relative z-10 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-slate-900 shadow-2xl shadow-cyan-950/30 sm:rounded-2xl"
       >
         {/* Header */}
@@ -207,9 +239,14 @@ export function ExecutiveBriefModal() {
                           : "2. Ending Cross-Department Friction in One Click"}
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                        {isAr
-                          ? `مزامنة الحاويات تضبط إشغال المخزن عند ${(opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}% وتحمي ${fmtCur(opt?.kpis.trapped_working_capital ?? 0)} من التجميد.`
-                          : `Container & WIP Sync balances long press runs against warehouse load (${(opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}%) and trapped container cash (${fmtCur(opt?.kpis.trapped_working_capital ?? 0)}).`}
+                        {!syncOn
+                          ? fillTpl(t.briefContainerSyncOffBody, {
+                              pct: (opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0),
+                              cash: fmtCur(opt?.kpis.trapped_working_capital ?? 0),
+                            })
+                          : isAr
+                            ? `مزامنة الحاويات تضبط إشغال المخزن عند ${(opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}% وتحمي ${fmtCur(opt?.kpis.trapped_working_capital ?? 0)} من التجميد.`
+                            : `Container & WIP Sync balances long press runs against warehouse load (${(opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}%) and trapped container cash (${fmtCur(opt?.kpis.trapped_working_capital ?? 0)}).`}
                       </p>
                     </div>
 
@@ -286,7 +323,7 @@ export function ExecutiveBriefModal() {
                     <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs">
                       <div className="font-bold text-amber-300">
                         {isAr
-                          ? "٣. كشف التكلفة الحقيقية للأوامر العاجلة (Rush Orders)"
+                          ? "٣. كشف التكلفة الحقيقية للأوامر العاجلة"
                           : "3. Instant Rush-Order Trade-Off Shield"}
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
@@ -299,8 +336,8 @@ export function ExecutiveBriefModal() {
                     <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs">
                       <div className="font-bold text-emerald-300">
                         {isAr
-                          ? "٤. جدول ورديات وماكينات خالٍ من التعارضات (11/11 قيد)"
-                          : "4. Zero-Violation Floor Execution (11/11 Constraints)"}
+                          ? `٤. جدول ورديات وماكينات خالٍ من التعارضات (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} قيد)`
+                          : `4. Zero-Violation Floor Execution (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} Constraints)`}
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
                         {isAr
@@ -336,7 +373,7 @@ export function ExecutiveBriefModal() {
                     {sc?.purge_scrap_kg_saved.toFixed(1)} kg
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    cut vs baseline
+                    {t.briefCapScrapCut}
                   </div>
                 </div>
 
@@ -346,10 +383,10 @@ export function ExecutiveBriefModal() {
                   </div>
                   <div className="text-[11px] font-medium text-cyan-300/80">{t.metricHoursSaved}</div>
                   <div className="mt-1 text-base font-bold text-cyan-400 font-mono">
-                    {sc?.changeover_hours_saved.toFixed(1)} hrs
+                    {sc?.changeover_hours_saved.toFixed(1)} {isAr ? "ساعة" : "hrs"}
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    changeover cut
+                    {t.briefCapChangeoverCut}
                   </div>
                 </div>
 
@@ -362,7 +399,7 @@ export function ExecutiveBriefModal() {
                     {fmtCur(lateSaved)}
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    penalties saved
+                    {t.briefCapPenaltiesSaved}
                   </div>
                 </div>
 
@@ -375,7 +412,7 @@ export function ExecutiveBriefModal() {
                     {fmtCur(energySaved)}
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    tariff optimized
+                    {t.briefCapTariffOptimized}
                   </div>
                 </div>
 
@@ -388,7 +425,7 @@ export function ExecutiveBriefModal() {
                     {opt?.kpis.oee_pct.toFixed(1)}% / {opt?.kpis.otif_pct.toFixed(0)}%
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    OEE / OTIF
+                    {t.briefCapOeeOtif}
                   </div>
                 </div>
               </div>
@@ -409,33 +446,40 @@ export function ExecutiveBriefModal() {
                   </div>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                      passedCount === totalChecks
+                      totalChecks > 0 && !anyViolated
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                         : "bg-rose-500/15 border-rose-500/40 text-rose-300"
                     }`}
                   >
-                    {passedCount}/{totalChecks} VERIFIED
+                    {totalChecks === 0 ? t.briefVerifiedNa : fillTpl(t.briefVerifiedCount, { n: passedCount, m: totalChecks })}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {Object.entries(CONSTRAINT_LABELS[lang]).map(([code, label]) => {
-                    const check = verifiedChecks.find((c) => c.id === code);
-                    const ok = check ? check.passed : true;
+                  {proofRows.map(({ code, label, status }) => {
+                    const ok = status === "verified";
                     return (
                       <div
                         key={code}
+                        data-testid={`brief-check-${code}`}
                         className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
-                          ok
-                            ? "border-slate-800/80 bg-slate-900/60"
-                            : "border-rose-500/40 bg-rose-950/30"
+                          status === "violated"
+                            ? "border-rose-500/40 bg-rose-950/30"
+                            : "border-slate-800/80 bg-slate-900/60"
                         }`}
                       >
                         {ok ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                        ) : (
+                        ) : status === "violated" ? (
                           <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+                        ) : (
+                          <Clock className="h-4 w-4 text-slate-500 shrink-0" />
                         )}
-                        <span className="text-slate-300 text-[11px] leading-tight">{label}</span>
+                        <span className="min-w-0 text-slate-300 text-[11px] leading-tight">
+                          {label}
+                          <span className={`ms-1.5 font-semibold ${ok ? "text-emerald-400" : status === "violated" ? "text-rose-300" : "text-slate-500"}`}>
+                            ({statusText[status]})
+                          </span>
+                        </span>
                       </div>
                     );
                   })}

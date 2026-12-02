@@ -122,6 +122,10 @@ async function proxyToBackend(
   if (clientIp) {
     forwardHeaders.set("x-forwarded-for", clientIp);
   }
+  // Protocol: https when the immediate upstream (Render LB) says so, else this request's own scheme.
+  const upstreamProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const ownProto = req.nextUrl.protocol.replace(/:$/, "").toLowerCase();
+  forwardHeaders.set("x-forwarded-proto", upstreamProto === "https" ? "https" : ownProto === "https" ? "https" : "http");
 
   const method = req.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";

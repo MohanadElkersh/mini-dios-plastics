@@ -18,7 +18,7 @@ from .auth import get_auth_secret
 MAX_PILOT_WORKSPACES = 10
 MAX_DATASET_JSON_BYTES = 1_000_000
 MAX_NAME_LEN = 60
-SHARED_DEMO_LABELS = frozenset({"guided demo"})
+SHARED_DEMO_LABELS = frozenset({"guided demo", "executive demo"})
 
 PILOT_SCHEMA_SQL = (
     """

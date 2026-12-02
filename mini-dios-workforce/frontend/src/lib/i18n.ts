@@ -66,10 +66,10 @@ export const WORKFORCE_CONSTRAINT_LABELS: Record<Lang, Record<string, string>> =
     WHC5: "WHC5: Max One Shift Per Day",
   },
   ar: {
-    WHC1: "WHC1: تطابق الدور الوظيفي وشهادة المكبس",
+    WHC1: "WHC1: تطابق الدور الوظيفي وتأهيل العامل على الماكينة",
     WHC2: "WHC2: سقف ساعات العمل الأسبوعية ورمضان",
     WHC3: "WHC3: الحد الأدنى للراحة بين الورديات المتتالية",
-    WHC4: "WHC4: حظر الجدولة في الإجازات والمرضي وأيام الراحة",
+    WHC4: "WHC4: حظر الجدولة في الإجازات والإجازات المرضية وأيام الراحة",
     WHC5: "WHC5: بحد أقصى وردية واحدة يومياً لكل عامل",
   },
 };
@@ -125,14 +125,32 @@ export const CONSTRAINT_LABELS: Record<Lang, Record<string, string>> = {
     HC6: "HC6: Mold Preventive Maintenance (PM) Shot-Count Block",
   },
   ar: {
-    HC1: "HC1: توافق القالب مع الماكينة ودعم السخان الساخن",
+    HC1: "HC1: توافق الإسطمبة مع الماكينة والهوت رنر",
     HC2: "HC2: منع التداخل وتجنب فترات الأعطال والصيانة",
     HC3: "HC3: عدم تشغيل نفس القالب الفيزيائي على ماكينتين معاً",
-    HC4: "HC4: تسلسل تغيير الألوان والراتنجات وأوقات التنظيف",
+    HC4: "HC4: تسلسل تغيير اللون والخامة وتنضيف السلندر (بيرج)",
     HC5: "HC5: وقت تجفيف الخامات (PET/ABS) وسقف المخزون",
-    HC6: "HC6: حظر صيانة القوالب الوقائية عند تجاوز حد الضربات",
+    HC6: "HC6: إيقاف للصيانة الوقائية للإسطمبة عند حد عدد الضربات",
   },
 };
+
+export type ConstraintRowStatus = "verified" | "violated" | "unchecked" | "na";
+
+/** Honest per-rule status: green only when the audit lists the rule as passed. */
+export function constraintRowStatus(
+  checks: ReadonlyArray<{ id: string; passed: boolean }> | undefined,
+  id: string,
+  noWorkers = false
+): ConstraintRowStatus {
+  if (noWorkers && id.startsWith("WHC")) return "na";
+  const chk = (checks ?? []).find((c) => c.id === id);
+  if (!chk) return "unchecked";
+  return chk.passed ? "verified" : "violated";
+}
+
+export function fillTpl(tpl: string, vars: Record<string, string | number>): string {
+  return tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+}
 
 export const COPY = {
   en: {
@@ -543,6 +561,29 @@ export const COPY = {
     plantCheckTitle: "Materials, molds and data checks",
     plantCheckSub: "Resin stock, mold maintenance counters and plant data checks.",
     briefProofTitle: "Proof: how this plan was checked",
+    briefStatusVerified: "Verified",
+    briefStatusNaNoWorkers: "N/A: no workers configured",
+    briefStatusViolated: "Violated",
+    briefStatusNotChecked: "Not checked",
+    briefSevHigh: "High",
+    briefSevMedium: "Medium",
+    briefSevLow: "Low",
+    briefVerifiedCount: "{n}/{m} verified",
+    briefVerifiedNa: "N/A",
+    briefCapScrapCut: "cut vs baseline",
+    briefCapChangeoverCut: "changeover cut",
+    briefCapPenaltiesSaved: "penalties saved",
+    briefCapTariffOptimized: "tariff optimized",
+    briefCapOeeOtif: "OEE / OTIF",
+    briefContainerSyncOffBody: "Container & WIP Sync is off for this plan. Warehouse load is {pct}% and trapped container cash is {cash}.",
+    briefSyncOnCaption: "Export container sync active",
+    briefSyncOffCaption: "Export container sync off",
+    briefCapacityFreed: "+{h}h/wk capacity freed",
+    briefOnTimeOrders: "{n}/{m} on-time orders",
+    briefOptVsFifo: "{a} kg optimized vs {b} kg FIFO",
+    briefConstraintsSummary: "{n}/{m} hard constraints verified",
+    briefAnnualProjected: "Annualized Projected Savings ({w} weeks)",
+    briefRunIdLabel: "Run ID",
     editWorkersBtn: "Edit workers",
     doneEditingWorkers: "Done editing",
     orderSeqShow: "Show order sequence",
@@ -679,7 +720,7 @@ export const COPY = {
     wsActiveBadge: "Active",
     wsLoadFailed: "Could not complete the workspace action.",
     wsCapReached: "You already have the maximum of 10 saved workspaces. Delete one first.",
-    wsSharedDemoNote: "Saving workspaces is not available in the shared Guided Demo. Sign in with your access code.",
+    wsSharedDemoNote: "Saving workspaces is not available in the shared demo. Sign in with your own plant access code.",
     solverBusyMsg: "The optimizer is busy with another solve. Please wait a few seconds and try again.",
     csvTitle: "Import Plant from CSV",
     csvSubtitle: "Load your own presses, molds and orders. Nothing is saved until all checks pass.",
@@ -1298,6 +1339,29 @@ export const COPY = {
     plantCheckTitle: "الخامات والقوالب وفحص البيانات",
     plantCheckSub: "مخزون الخامات وعدادات صيانة القوالب وفحص بيانات المصنع.",
     briefProofTitle: "الإثبات: كيف تم التحقق من الخطة",
+    briefStatusVerified: "تم التحقق",
+    briefStatusNaNoWorkers: "لا ينطبق: لا يوجد عمال مسجلين",
+    briefStatusViolated: "مخالفة",
+    briefStatusNotChecked: "لم يتم الفحص",
+    briefSevHigh: "عالي",
+    briefSevMedium: "متوسط",
+    briefSevLow: "منخفض",
+    briefVerifiedCount: "{n}/{m} تم التحقق",
+    briefVerifiedNa: "لا ينطبق",
+    briefCapScrapCut: "أقل من الخط الأساسي",
+    briefCapChangeoverCut: "تقليص زمن تغيير الإسطمبة",
+    briefCapPenaltiesSaved: "غرامات تم توفيرها",
+    briefCapTariffOptimized: "تعريفة الكهرباء محسّنة",
+    briefCapOeeOtif: "الكفاءة / التسليم بالموعد",
+    briefContainerSyncOffBody: "مزامنة الحاويات والمخزون متوقفة في هذه الخطة. إشغال المخزن {pct}% والسيولة المحبوسة في الحاويات {cash}.",
+    briefSyncOnCaption: "مزامنة حاويات التصدير مفعّلة",
+    briefSyncOffCaption: "مزامنة حاويات التصدير متوقفة",
+    briefCapacityFreed: "+{h} ساعة/أسبوع طاقة محررة",
+    briefOnTimeOrders: "{n}/{m} أمر في موعده",
+    briefOptVsFifo: "{a} كجم بعد التحسين مقابل {b} كجم بالترتيب العادي",
+    briefConstraintsSummary: "{n}/{m} قيد إلزامي تم التحقق منه",
+    briefAnnualProjected: "الوفر السنوي المتوقع ({w} أسبوعاً)",
+    briefRunIdLabel: "رقم التشغيل",
     editWorkersBtn: "تعديل العمال",
     doneEditingWorkers: "إنهاء التعديل",
     orderSeqShow: "عرض تسلسل الأوامر",
@@ -1434,7 +1498,7 @@ export const COPY = {
     wsActiveBadge: "الحالية",
     wsLoadFailed: "تعذر إتمام العملية على مساحة العمل.",
     wsCapReached: "لديك بالفعل الحد الأقصى وهو 10 مساحات عمل محفوظة. احذف واحدة أولًا.",
-    wsSharedDemoNote: "حفظ مساحات العمل غير متاح في العرض التفاعلي المشترك. سجّل الدخول بكود الدخول الخاص بك.",
+    wsSharedDemoNote: "حفظ مساحات العمل غير متاح في العرض المشترك. سجّل الدخول بكود الدخول الخاص بمصنعك.",
     solverBusyMsg: "محرك الجدولة مشغول بعملية جدولة أخرى. انتظر بضع ثوانٍ ثم حاول مجددًا.",
     csvTitle: "استيراد المصنع من ملفات CSV",
     csvSubtitle: "حمّل ماكيناتك وإسطمباتك وأوامر الشغل. لا يتم الحفظ إلا بعد اجتياز كل الفحوصات.",

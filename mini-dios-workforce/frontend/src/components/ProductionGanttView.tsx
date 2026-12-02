@@ -146,7 +146,7 @@ export function ProductionGanttView() {
 
       {/* Press-by-Press Production Gantt Card */}
       <div data-tour="gantt" className="dios-card w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-5">
-        <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div data-tour="gantt-header" className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-white">{t.ganttTitle}</h2>
             <p className="mt-0.5 text-xs text-slate-400">{t.ganttSubtitle}</p>

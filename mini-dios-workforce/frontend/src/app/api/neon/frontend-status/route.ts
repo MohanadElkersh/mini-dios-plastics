@@ -13,6 +13,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest): Promise<Response> {
   const { session, error } = await requireServerSession(req);
   if (error) return error;
+  if (!session.isAdmin) {
+    return NextResponse.json({ ok: false, error: "Admin privileges required." }, { status: 403 });
+  }
   const envSnapshot = getNeonEnv();
 
   // 1. Neon Postgres via @neondatabase/serverless

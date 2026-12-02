@@ -5,7 +5,15 @@ import { Printer, X } from "lucide-react";
 import { convertCurrency, formatMoney, formatNumber, formatPlanStamp } from "@/lib/format";
 import { getReplanWarningText } from "@/components/ReplanWarningBanner";
 import { computeOnTimeExportPct } from "@/components/MoneyFirstSummaryStrip";
-import { COLOR_LABELS, CONSTRAINT_LABELS, COPY } from "@/lib/i18n";
+import {
+  COLOR_LABELS,
+  CONSTRAINT_LABELS,
+  COPY,
+  WORKFORCE_CONSTRAINT_LABELS,
+  constraintRowStatus,
+  fillTpl,
+  type ConstraintRowStatus,
+} from "@/lib/i18n";
 import { formatSavingsPct, headlineSavings } from "@/lib/savings";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
@@ -37,6 +45,36 @@ export function ExecutivePrintReport() {
   const radar = result?.risk_radar;
   const wf = result?.workforce;
   const bt = backtestReport?.actual_vs_optimized;
+  const weeks = fin?.annual_operating_weeks ?? 50;
+  const syncOn = config.container_sync_enabled !== false;
+  const noWorkers = (dataset?.workers?.length ?? 0) === 0;
+  const proofRows: { code: string; label: string; status: ConstraintRowStatus }[] = result
+    ? [
+        ...Object.entries(CONSTRAINT_LABELS[lang]).map(([code, label]) => ({
+          code,
+          label,
+          status: constraintRowStatus(result.audit.constraints_verified, code),
+        })),
+        ...Object.entries(WORKFORCE_CONSTRAINT_LABELS[lang]).map(([code, label]) => ({
+          code,
+          label,
+          status: constraintRowStatus(wf?.constraints_verified, code, noWorkers),
+        })),
+      ]
+    : [];
+  const verifiedN = proofRows.filter((p) => p.status === "verified").length;
+  const checkedN = proofRows.filter((p) => p.status === "verified" || p.status === "violated").length;
+  const statusText: Record<ConstraintRowStatus, string> = {
+    verified: t.briefStatusVerified,
+    violated: t.briefStatusViolated,
+    unchecked: t.briefStatusNotChecked,
+    na: t.briefStatusNaNoWorkers,
+  };
+  const sevText: Record<string, string> = {
+    critical: t.briefSevHigh,
+    elevated: t.briefSevMedium,
+    watch: t.briefSevLow,
+  };
 
   const audienceBadge =
     printReportMode === "brief_manager"
@@ -87,7 +125,7 @@ export function ExecutivePrintReport() {
           </div>
           {result && (
             <div>
-              Run ID: {result.run_id} ({result.status})
+              {t.briefRunIdLabel}: {result.run_id} ({result.status})
             </div>
           )}
         </div>
@@ -163,13 +201,13 @@ export function ExecutivePrintReport() {
 
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-3">
               <div className="text-[11px] font-semibold text-slate-600">
-                {isAr ? "الوفر السنوي المتوقع (50 أسبوعاً)" : "Annualized Projected Savings"}
+                {fillTpl(t.briefAnnualProjected, { w: weeks })}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
                 {fmtCur(fin.annual_projected_savings)}
               </div>
               <div className="text-[10px] text-slate-600">
-                +{fin.unlocked_capacity_hours.toFixed(1)}h/wk capacity freed
+                {fillTpl(t.briefCapacityFreed, { h: fin.unlocked_capacity_hours.toFixed(1) })}
               </div>
             </div>
 
@@ -181,7 +219,7 @@ export function ExecutivePrintReport() {
                 {opt.kpis.otif_pct.toFixed(0)}% / {opt.kpis.oee_pct.toFixed(1)}%
               </div>
               <div className="text-[10px] text-slate-600">
-                {opt.kpis.on_time_orders}/{opt.kpis.total_orders} on-time orders
+                {fillTpl(t.briefOnTimeOrders, { n: opt.kpis.on_time_orders, m: opt.kpis.total_orders })}
               </div>
             </div>
 
@@ -193,7 +231,7 @@ export function ExecutivePrintReport() {
                 {sc.purge_scrap_kg_saved.toFixed(1)} kg
               </div>
               <div dir="ltr" className="text-[10px] text-slate-600">
-                {opt.kpis.purge_scrap_kg.toFixed(1)} kg opt vs {result.baseline.kpis.purge_scrap_kg.toFixed(1)} kg FIFO
+                {fillTpl(t.briefOptVsFifo, { a: opt.kpis.purge_scrap_kg.toFixed(1), b: result.baseline.kpis.purge_scrap_kg.toFixed(1) })}
               </div>
             </div>
 
@@ -205,7 +243,7 @@ export function ExecutivePrintReport() {
                 {(opt.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}% ({fmtCur(opt.kpis.trapped_working_capital ?? 0)})
               </div>
               <div className="text-[10px] text-slate-600">
-                {isAr ? "مزامنة حاويات التصدير مفعّلة" : "Export container sync active"}
+                {syncOn ? t.briefSyncOnCaption : t.briefSyncOffCaption}
               </div>
             </div>
 
@@ -217,7 +255,7 @@ export function ExecutivePrintReport() {
                 {(wf?.optimized.kpis.coverage_pct ?? 100).toFixed(1)}%
               </div>
               <div className="text-[10px] text-slate-600">
-                11/11 Hard Constraints Verified
+                {checkedN === 0 ? t.briefVerifiedNa : fillTpl(t.briefConstraintsSummary, { n: verifiedN, m: checkedN })}
               </div>
             </div>
           </div>
@@ -285,7 +323,7 @@ export function ExecutivePrintReport() {
                   <div className="flex items-center justify-between font-bold text-slate-900">
                     <span>{isAr ? a.title_ar : a.title_en}</span>
                     <span className="rounded border border-slate-400 px-1.5 py-0.5 font-mono text-[10px] uppercase">
-                      {a.severity}
+                      {sevText[a.severity] ?? a.severity}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-700">
@@ -357,13 +395,20 @@ export function ExecutivePrintReport() {
             {t.briefProofTitle}
           </h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-800">
-            {Object.entries(CONSTRAINT_LABELS[lang]).map(([code, label]) => {
-              const chk = result.audit.constraints_verified.find((c) => c.id === code);
-              const ok = chk ? chk.passed : true;
+            {proofRows.map(({ code, label, status }) => {
+              const ok = status === "verified";
               return (
                 <li key={code} className="flex items-center gap-1.5">
-                  <span className={ok ? "font-bold text-emerald-700" : "font-bold text-rose-700"}>{ok ? "✓" : "✗"}</span>
-                  <span>{label}</span>
+                  <span
+                    className={
+                      ok ? "font-bold text-emerald-700" : status === "violated" ? "font-bold text-rose-700" : "font-bold text-slate-500"
+                    }
+                  >
+                    {ok ? "✓" : status === "violated" ? "✗" : "–"}
+                  </span>
+                  <span>
+                    {label} <span className="font-semibold">({statusText[status]})</span>
+                  </span>
                 </li>
               );
             })}

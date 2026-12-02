@@ -391,8 +391,9 @@ export function WorkspaceSwitcher() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t.wsSwitcherAria}
+        title={activeName}
         onClick={() => (open ? closePanel() : openPanel())}
-        className="inline-flex min-h-[44px] min-w-0 max-w-[11rem] shrink items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:min-h-0"
+        className="inline-flex min-h-[44px] min-w-0 max-w-[8.5rem] shrink sm:max-w-[11rem] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-white lg:min-h-0"
       >
         {loading ? (
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" />
