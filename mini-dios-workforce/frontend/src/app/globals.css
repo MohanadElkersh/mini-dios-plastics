@@ -1,4 +1,19 @@
 @import "tailwindcss";
+@import "./theme-light.css";
+
+/* Named app surfaces (used as bg-dios-panel, bg-dios-deep, ...). Light values are set below. */
+@theme {
+  --color-dios-canvas: #060a12;
+  --color-dios-chrome: #070b14;
+  --color-dios-deep: #0b1120;
+  --color-dios-surface: #0d1526;
+  --color-dios-panel: #0f1629;
+  --color-dios-panel-purple: #130d26;
+  --color-dios-panel-teal: #071318;
+  /* Fixed text colours for words on a solid coloured fill (buttons, badges). Same in both themes. */
+  --color-ink: #020617;
+  --color-on-fill: #ffffff;
+}
 
 :root {
   color-scheme: dark;
@@ -6,6 +21,41 @@
   --dios-surface: #0d1526;
   --dios-surface-elevated: #131d33;
   --dios-border: rgba(51, 65, 85, 0.58);
+  --dios-body-text: #e2e8f0;
+  --dios-glow-1: rgba(6, 182, 212, 0.11);
+  --dios-glow-2: rgba(16, 185, 129, 0.06);
+  --dios-card-bg: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 18, 33, 0.96) 100%);
+  --dios-card-shadow: 0 10px 30px -15px rgba(2, 6, 23, 0.85), inset 0 1px 0 0 rgba(148, 163, 184, 0.07);
+  --dios-slider-track: #1e293b;
+  --dios-slider-thumb-ring: #0f172a;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-dios-canvas: #eef2f7;
+  --color-dios-chrome: #ffffff;
+  --color-dios-deep: #ffffff;
+  --color-dios-surface: #ffffff;
+  --color-dios-panel: #ffffff;
+  --color-dios-panel-purple: #f5f3ff;
+  --color-dios-panel-teal: #ecfdf5;
+  --dios-canvas: #eef2f7;
+  --dios-surface: #ffffff;
+  --dios-surface-elevated: #f8fafc;
+  --dios-border: rgba(148, 163, 184, 0.45);
+  --dios-body-text: #1e293b;
+  --dios-glow-1: rgba(6, 182, 212, 0.08);
+  --dios-glow-2: rgba(16, 185, 129, 0.05);
+  --dios-card-bg: #ffffff;
+  --dios-card-shadow: 0 8px 24px -16px rgba(15, 23, 42, 0.25), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --dios-slider-track: #cbd5e1;
+  --dios-slider-thumb-ring: #ffffff;
+}
+
+/* Things whose colour is real (resin swatches, the paper report) keep the dark-theme palette and fills. */
+:root[data-theme="light"] .theme-fixed {
+  --color-dios-panel: #0f1629;
+  --color-dios-deep: #0b1120;
 }
 
 html {
@@ -18,9 +68,9 @@ html {
 body {
   background-color: var(--dios-canvas);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(6, 182, 212, 0.11), transparent 65%),
-    radial-gradient(ellipse 50% 35% at 88% 0%, rgba(16, 185, 129, 0.06), transparent 60%);
-  color: #e2e8f0;
+    radial-gradient(ellipse 80% 45% at 50% -12%, var(--dios-glow-1), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 88% 0%, var(--dios-glow-2), transparent 60%);
+  color: var(--dios-body-text);
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   width: 100%;
   max-width: 100%;
@@ -68,9 +118,9 @@ html[dir="rtl"] * {
 
 /* Elevated Enterprise Surface Tokens */
 .dios-card {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 18, 33, 0.96) 100%);
+  background: var(--dios-card-bg);
   border: 1px solid var(--dios-border);
-  box-shadow: 0 10px 30px -15px rgba(2, 6, 23, 0.85), inset 0 1px 0 0 rgba(148, 163, 184, 0.07);
+  box-shadow: var(--dios-card-shadow);
 }
 
 .dios-kpi-accent-cyan {
@@ -95,7 +145,7 @@ input[type="range"].dios-slider {
   appearance: none;
   height: 8px;
   border-radius: 9999px;
-  background: #1e293b;
+  background: var(--dios-slider-track);
   outline: none;
   cursor: pointer;
   touch-action: pan-y;
@@ -114,7 +164,7 @@ input[type="range"].dios-slider::-webkit-slider-thumb {
   height: 24px;
   border-radius: 9999px;
   background: #22d3ee;
-  border: 2px solid #0f172a;
+  border: 2px solid var(--dios-slider-thumb-ring);
   cursor: pointer;
   box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.24);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -138,7 +188,7 @@ input[type="range"].dios-slider::-moz-range-thumb {
   height: 24px;
   border-radius: 9999px;
   background: #22d3ee;
-  border: 2px solid #0f172a;
+  border: 2px solid var(--dios-slider-thumb-ring);
   cursor: pointer;
   box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.24);
 }

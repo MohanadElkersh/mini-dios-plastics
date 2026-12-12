@@ -155,7 +155,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
             <div
               key={tbl.table_id}
               data-testid={`dmn-table-card-${tbl.table_id}`}
-              className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0a101f]"
+              className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-deep"
             >
               {/* Table Header */}
               <button

@@ -223,7 +223,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
       </div>
 
       {/* 2. 6-Primitive UEM Graph Summary Cards */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0a101f] p-4">
+      <div className="rounded-2xl border border-slate-800 bg-dios-deep p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Boxes className="h-4 w-4 text-emerald-400" />
@@ -269,7 +269,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
       </div>
 
       {/* 3. Collapsible Formal Business Ontology Summary */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0a101f]">
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-deep">
         <button
           type="button"
           data-testid="toggle-ontology-summary"

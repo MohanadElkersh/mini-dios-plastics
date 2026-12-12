@@ -46,7 +46,7 @@ export function BrandNewProjectHub() {
     <section data-testid="project-hub" className="mx-auto w-full max-w-2xl min-w-0 space-y-4 print:hidden">
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-ink">
             <Rocket className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -104,7 +104,7 @@ export function BrandNewProjectHub() {
                     discardWizardDraft();
                     setConfirmDiscard(false);
                   }}
-                  className="min-h-[36px] rounded-md bg-rose-500 px-3 py-1 font-bold text-slate-950 hover:bg-rose-400"
+                  className="min-h-[36px] rounded-md bg-rose-500 px-3 py-1 font-bold text-ink hover:bg-rose-400"
                 >
                   {t.wsDeleteYes}
                 </button>
@@ -122,7 +122,7 @@ export function BrandNewProjectHub() {
                   type="button"
                   data-testid="hub-continue"
                   onClick={openWizard}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-ink hover:bg-cyan-400"
                 >
                   {t.hubContinue}
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -162,7 +162,7 @@ export function BrandNewProjectHub() {
             type="button"
             data-testid="hub-start-wizard"
             onClick={openWizard}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-emerald-400 disabled:opacity-50"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span className="min-w-0 truncate">{t.hubStart}</span>

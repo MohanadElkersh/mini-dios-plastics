@@ -857,7 +857,7 @@ export function QuickAddModal() {
             <button
               type="submit"
               data-testid="btn-save-quick-modal"
-              className="min-h-[44px] rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 md:min-h-0 md:rounded-lg md:px-4 md:py-1.5"
+              className="min-h-[44px] rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-ink transition hover:bg-cyan-400 md:min-h-0 md:rounded-lg md:px-4 md:py-1.5"
             >
               {t.studioSave}
             </button>

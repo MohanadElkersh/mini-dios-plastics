@@ -66,7 +66,7 @@ export function ResinsEditor() {
           data-testid="btn-add-resin"
           onClick={openNew}
           disabled={availableNewCodes.length === 0}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-bold text-ink transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>{t.studioAddResin}</span>
@@ -79,7 +79,7 @@ export function ResinsEditor() {
           <div
             key={r.resin_code}
             data-testid={`resin-card-${r.resin_code}`}
-            className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 text-xs shadow-lg"
+            className="rounded-2xl border border-slate-800 bg-dios-panel p-4 text-xs shadow-lg"
           >
             <div className="flex items-center justify-between">
               <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-sm font-bold text-cyan-300">
@@ -127,7 +127,7 @@ export function ResinsEditor() {
       </div>
 
       {/* Desktop Table (md:block) */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-slate-800 bg-[#0f1629] md:block">
+      <div className="hidden overflow-x-auto rounded-2xl border border-slate-800 bg-dios-panel md:block">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
@@ -144,7 +144,7 @@ export function ResinsEditor() {
           <tbody className="divide-y divide-slate-800/70">
             {resins.map((r) => (
               <tr key={r.resin_code} data-testid={`resin-row-${r.resin_code}`} className="hover:bg-slate-900/40">
-                <td className="sticky start-0 z-10 bg-[#0f1629]/95 px-3 py-2.5 font-mono font-bold text-cyan-300">
+                <td className="sticky start-0 z-10 bg-dios-panel/95 px-3 py-2.5 font-mono font-bold text-cyan-300">
                   {r.resin_code}
                 </td>
                 <td dir="ltr" className="px-3 py-2.5 text-end font-mono text-white">
@@ -196,7 +196,7 @@ export function ResinsEditor() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
           <form
             onSubmit={saveModal}
-            className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-[#0f1629] shadow-2xl sm:rounded-2xl"
+            className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-dios-panel shadow-2xl sm:rounded-2xl"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950/80 px-5 py-3.5">
               <h3 className="text-sm font-bold text-white">
@@ -354,7 +354,7 @@ export function ResinsEditor() {
               <button
                 type="submit"
                 data-testid="save-resin-btn"
-                className="min-h-[44px] rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 md:min-h-0"
+                className="min-h-[44px] rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-ink hover:bg-cyan-400 md:min-h-0"
               >
                 {t.studioSave}
               </button>

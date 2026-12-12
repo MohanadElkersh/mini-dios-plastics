@@ -93,7 +93,7 @@ export function ExecutivePrintReport() {
     <div
       dir={isAr ? "rtl" : "ltr"}
       data-testid="executive-print-report-sheet"
-      className="exec-brief-sheet mx-auto w-full max-w-4xl bg-white p-6 text-slate-900 sm:p-8 print:max-w-none print:p-0"
+      className="theme-fixed exec-brief-sheet mx-auto w-full max-w-4xl bg-white p-6 text-slate-900 sm:p-8 print:max-w-none print:p-0"
       style={{
         fontFamily: isAr
           ? '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif'
@@ -106,13 +106,13 @@ export function ExecutivePrintReport() {
           <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
             {t.appTitle}
           </div>
-          <h1 className="mt-1 text-xl font-extrabold text-slate-950">
+          <h1 className="mt-1 text-xl font-extrabold text-ink">
             {dataset?.name || result?.dataset_name || "Delta & Riyadh Polymer Packaging Plant"}
           </h1>
           <p className="mt-0.5 text-xs text-slate-600">{audienceBadge}</p>
         </div>
         <div className="text-end font-mono text-xs text-slate-700">
-          <div className="font-bold text-slate-950">
+          <div className="font-bold text-ink">
             {isAr ? "العملة النشطة:" : "Currency:"} {currency}
           </div>
           <div>
@@ -155,7 +155,7 @@ export function ExecutivePrintReport() {
             </div>
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
               <div className="text-[10px] font-semibold text-slate-600">{t.mfAnnualSavings}</div>
-              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-ink">
                 {fmtCur(fin.annual_projected_savings)}
               </div>
               <div className="text-[9px] text-slate-600">
@@ -164,13 +164,13 @@ export function ExecutivePrintReport() {
             </div>
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
               <div className="text-[10px] font-semibold text-slate-600">{t.mfPurgeSaved}</div>
-              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-ink">
                 {sc.purge_scrap_kg_saved.toFixed(1)} kg
               </div>
             </div>
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-2">
               <div className="text-[10px] font-semibold text-slate-600">{t.mfOnTimeExport}</div>
-              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-0.5 font-mono text-sm font-extrabold text-ink">
                 {computeOnTimeExportPct(result).toFixed(0)}%
               </div>
             </div>
@@ -203,7 +203,7 @@ export function ExecutivePrintReport() {
               <div className="text-[11px] font-semibold text-slate-600">
                 {fillTpl(t.briefAnnualProjected, { w: weeks })}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-ink">
                 {fmtCur(fin.annual_projected_savings)}
               </div>
               <div className="text-[10px] text-slate-600">
@@ -215,7 +215,7 @@ export function ExecutivePrintReport() {
               <div className="text-[11px] font-semibold text-slate-600">
                 {isAr ? "التسليم في الموعد / كفاءة المكابس" : "On-time delivery / Press OEE"}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-ink">
                 {opt.kpis.otif_pct.toFixed(0)}% / {opt.kpis.oee_pct.toFixed(1)}%
               </div>
               <div className="text-[10px] text-slate-600">
@@ -227,7 +227,7 @@ export function ExecutivePrintReport() {
               <div className="text-[11px] font-semibold text-slate-600">
                 {isAr ? "وفر هالك تنظيف الخامات" : "Purge Resin Scrap Saved"}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-ink">
                 {sc.purge_scrap_kg_saved.toFixed(1)} kg
               </div>
               <div dir="ltr" className="text-[10px] text-slate-600">
@@ -239,7 +239,7 @@ export function ExecutivePrintReport() {
               <div className="text-[11px] font-semibold text-slate-600">
                 {isAr ? "إشغال المخزن والسيولة بالحاويات" : "Unfinished stock and container cash"}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-ink">
                 {(opt.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}% ({fmtCur(opt.kpis.trapped_working_capital ?? 0)})
               </div>
               <div className="text-[10px] text-slate-600">
@@ -251,7 +251,7 @@ export function ExecutivePrintReport() {
               <div className="text-[11px] font-semibold text-slate-600">
                 {isAr ? "تغطية الورديات والامتثال" : "Workforce Shift Coverage"}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
+              <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-ink">
                 {(wf?.optimized.kpis.coverage_pct ?? 100).toFixed(1)}%
               </div>
               <div className="text-[10px] text-slate-600">
@@ -278,25 +278,25 @@ export function ExecutivePrintReport() {
           <div className="mt-2.5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div>
               <div className="text-slate-600">{t.backtestCashLeftTitle}</div>
-              <div dir="ltr" className="font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="font-mono text-sm font-extrabold text-ink">
                 {fmtCur(bt.total_cash_left_on_floor_1month, backtestReport.currency)}
               </div>
             </div>
             <div>
               <div className="text-slate-600">{t.backtestAnnualizedTitle}</div>
-              <div dir="ltr" className="font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="font-mono text-sm font-extrabold text-ink">
                 {fmtCur(bt.annualized_cash_left_on_floor, backtestReport.currency)}
               </div>
             </div>
             <div>
               <div className="text-slate-600">{t.backtestExtraOutputTitle}</div>
-              <div dir="ltr" className="font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="font-mono text-sm font-extrabold text-ink">
                 +{formatNumber(bt.extra_sellable_tons_unlocked, 1)} t ({formatNumber(bt.changeover_hrs_freed, 1)}h)
               </div>
             </div>
             <div>
               <div className="text-slate-600">{isAr ? "وفر هالك التنظيف" : "Purge Scrap Cut"}</div>
-              <div dir="ltr" className="font-mono text-sm font-extrabold text-slate-950">
+              <div dir="ltr" className="font-mono text-sm font-extrabold text-ink">
                 -{formatNumber(bt.purge_scrap_saved_kg, 1)} kg (-{bt.purge_scrap_cut_pct}%)
               </div>
             </div>
@@ -447,7 +447,7 @@ export function ExecutivePrintReport() {
                   type="button"
                   data-testid="btn-trigger-window-print"
                   onClick={() => window.print()}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 md:min-h-0"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-1.5 text-xs font-bold text-ink hover:bg-cyan-400 md:min-h-0"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>{isAr ? "طباعة / حفظ كملف PDF" : "Print / Save as PDF"}</span>

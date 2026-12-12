@@ -109,7 +109,7 @@ export function WhatsAppDispatchModal() {
 
       <div
         data-testid="whatsapp-dispatch-modal"
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-[#0b1120] shadow-2xl sm:rounded-2xl"
+        className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-dios-deep shadow-2xl sm:rounded-2xl"
         role="dialog"
         aria-modal="true"
       >
@@ -142,7 +142,7 @@ export function WhatsAppDispatchModal() {
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {/* Controls Bar: Scope + Day/Shift + Language */}
-          <div className="grid gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-3.5 sm:grid-cols-3">
+          <div className="grid gap-3 rounded-2xl border border-slate-800 bg-dios-panel p-3.5 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs text-slate-400">
                 {isAr ? "نطاق الرسالة" : "Dispatch Scope"}
@@ -220,7 +220,7 @@ export function WhatsAppDispatchModal() {
                   data-testid="btn-whatsapp-lang-en"
                   onClick={() => setMsgLang("en")}
                   className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                    msgLang === "en" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                    msgLang === "en" ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   English
@@ -230,7 +230,7 @@ export function WhatsAppDispatchModal() {
                   data-testid="btn-whatsapp-lang-ar"
                   onClick={() => setMsgLang("ar")}
                   className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                    msgLang === "ar" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                    msgLang === "ar" ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   العربية
@@ -240,7 +240,7 @@ export function WhatsAppDispatchModal() {
           </div>
 
           {/* Preview Box */}
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#071318] p-4">
+          <div className="rounded-2xl border border-emerald-500/30 bg-dios-panel-teal p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300">
               <span className="font-bold">{dispatchData?.window_label}</span>
               {dispatchData && (
@@ -299,7 +299,7 @@ export function WhatsAppDispatchModal() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="btn-whatsapp-share"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 md:min-h-0"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-ink shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 md:min-h-0"
               >
                 <ExternalLink className="h-4 w-4" />
                 <span>{t.whatsappShareBtn}</span>

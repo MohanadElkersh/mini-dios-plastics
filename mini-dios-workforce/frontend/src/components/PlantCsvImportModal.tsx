@@ -287,7 +287,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                   setMsg(null);
                 }}
                 className={`min-h-[40px] flex-1 rounded-lg px-3 transition ${
-                  mode === m ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                  mode === m ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
                 }`}
               >
                 {m === "xlsx" ? t.xlsxTabExcel : t.xlsxTabCsv}
@@ -551,7 +551,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
             data-testid="csv-save-optimize"
             disabled={mode === "csv" ? !canSave : !canSaveXlsx}
             onClick={() => void (mode === "csv" ? handleSave() : handleSaveXlsx())}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-ink transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span className="truncate">{saving ? t.csvSaving : t.csvSaveOptimize}</span>

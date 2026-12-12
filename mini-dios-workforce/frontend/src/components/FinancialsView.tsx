@@ -31,6 +31,7 @@ import {
 } from "recharts";
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
 import { useApp } from "@/lib/store";
+import { chartTheme, useTheme } from "@/lib/theme";
 import type { Currency } from "@/lib/types";
 import { MoneyFirstSummaryStrip } from "./MoneyFirstSummaryStrip";
 import { PinScenarioButton } from "./PinScenarioButton";
@@ -55,6 +56,7 @@ export function FinancialsView() {
     runSolve,
     setBacktestModalOpen,
   } = useApp();
+  const ct = chartTheme(useTheme());
 
   const isAr = lang === "ar";
   const fx = config.fx_egp_per_sar;
@@ -123,7 +125,7 @@ export function FinancialsView() {
 
   if (!result || !fin) {
     return (
-      <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#0f1629] p-8 text-center">
+      <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-dios-panel p-8 text-center">
         <Loader2 className="mb-3 h-7 w-7 animate-spin text-cyan-400" />
         <p className="text-sm font-semibold text-white">
           {isAr ? "جاري حساب التقرير المالي..." : "Computing deterministic financial report..."}
@@ -338,7 +340,7 @@ export function FinancialsView() {
   return (
     <div className="w-full max-w-full min-w-0 space-y-6" data-testid="financials-view">
       {/* Executive Header Bar with One-Click Scenario Pinning */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] px-5 py-3.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-dios-panel px-5 py-3.5">
         <div>
           <h2 className="text-sm font-bold text-white">
             {isAr ? "التوفير هذا الأسبوع" : "This week's savings"}
@@ -370,7 +372,7 @@ export function FinancialsView() {
       {/* v1.3 Feature 3: Working Capital & Multi-SKU Export Container WIP Holding Strip */}
       <div
         data-testid="financials-container-wip-card"
-        className="grid gap-3 rounded-2xl border border-cyan-500/30 bg-[#0f1629] p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 rounded-2xl border border-cyan-500/30 bg-dios-panel p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
@@ -424,7 +426,7 @@ export function FinancialsView() {
         {/* Card 1: Weekly Recognized Revenue */}
         <div
           data-testid="kpi-recognized-revenue"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "الإيرادات المحققة أسبوعياً" : "Weekly Recognized Revenue"}</span>
@@ -454,7 +456,7 @@ export function FinancialsView() {
         {/* Card 2: Optimized Net Profit & Margin % */}
         <div
           data-testid="kpi-net-profit"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "صافي الربح والهامش" : "Optimized Net Profit & Margin"}</span>
@@ -480,7 +482,7 @@ export function FinancialsView() {
         {/* Card 3: Total Weekly Savings (Hero Card) */}
         <div
           data-testid="kpi-weekly-savings"
-          className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[#0f1629] to-cyan-500/10 p-4 shadow-lg shadow-emerald-500/10"
+          className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-dios-panel to-cyan-500/10 p-4 shadow-lg shadow-emerald-500/10"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
             <span>{isAr ? "إجمالي الوفورات الأسبوعية" : "Total Weekly Savings"}</span>
@@ -502,7 +504,7 @@ export function FinancialsView() {
         {/* Card 4: Annualized Projected Savings */}
         <div
           data-testid="kpi-annual-savings"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "الوفورات السنوية المتوقعة" : "Annualized Projected Savings"}</span>
@@ -520,7 +522,7 @@ export function FinancialsView() {
         {/* Card 5: Unlocked Capacity Value */}
         <div
           data-testid="kpi-unlocked-capacity"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "قيمة الساعات المحررة" : "Unlocked Capacity Value"}</span>
@@ -537,7 +539,7 @@ export function FinancialsView() {
       </div>
 
       {/* 2. Inline Financial Assumptions Strip */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-[#0f1629] px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-5">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-dios-panel px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-5">
         <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
             <Building2 className="h-4 w-4 text-cyan-400" />
@@ -597,7 +599,7 @@ export function FinancialsView() {
       {/* 3. Visual Charts (Recharts, RTL-safe dir="ltr") */}
       <div className="grid w-full max-w-full min-w-0 gap-6 lg:grid-cols-2">
         {/* Chart A: Baseline vs CP-SAT */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="min-w-0">
               <h3 className="truncate text-sm font-bold text-white">
@@ -614,22 +616,22 @@ export function FinancialsView() {
           <div dir="ltr" className="h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={comparisonChartData} margin={{ top: 10, right: 16, left: 8, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+                <XAxis dataKey="name" stroke={ct.axis} fontSize={12} />
+                <YAxis stroke={ct.axis} fontSize={11} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0b1120",
-                    borderColor: "#334155",
+                    backgroundColor: ct.tooltipBg,
+                    borderColor: ct.tooltipBorder,
                     borderRadius: "10px",
-                    color: "#f8fafc",
+                    color: ct.tooltipText,
                     fontSize: "12px",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "12px" }} />
                 <Bar
                   dataKey={isAr ? "طريقتك الحالية" : "Your current way"}
-                  fill="#64748b"
+                  fill={ct.mutedStrong}
                   radius={[6, 6, 0, 0]}
                 />
                 <Bar
@@ -643,7 +645,7 @@ export function FinancialsView() {
         </div>
 
         {/* Chart B: Itemized Savings Breakdown */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-white">
@@ -666,15 +668,15 @@ export function FinancialsView() {
                 layout="vertical"
                 margin={{ top: 5, right: 16, left: 4, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis type="number" stroke="#94a3b8" fontSize={10} />
-                <YAxis type="category" dataKey="name" stroke="#cbd5e1" fontSize={10} width={96} />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+                <XAxis type="number" stroke={ct.axis} fontSize={10} />
+                <YAxis type="category" dataKey="name" stroke={ct.axisStrong} fontSize={10} width={96} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0b1120",
-                    borderColor: "#334155",
+                    backgroundColor: ct.tooltipBg,
+                    borderColor: ct.tooltipBorder,
                     borderRadius: "10px",
-                    color: "#f8fafc",
+                    color: ct.tooltipText,
                     fontSize: "12px",
                   }}
                 />
@@ -690,7 +692,7 @@ export function FinancialsView() {
       </div>
 
       {/* 4. Side-by-Side Executive P&L Statement Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]">
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel">
         <div className="border-b border-slate-800 px-5 py-3.5">
           <h3 className="text-sm font-bold text-white">
             {isAr
@@ -725,7 +727,7 @@ export function FinancialsView() {
                     }
                   >
                     <td
-                      className={`sticky start-0 z-10 bg-[#0f1629]/95 px-3.5 py-3 sm:px-5 ${
+                      className={`sticky start-0 z-10 bg-dios-panel/95 px-3.5 py-3 sm:px-5 ${
                         row.bold ? "font-bold text-white" : "text-slate-300"
                       }`}
                     >
@@ -765,7 +767,7 @@ export function FinancialsView() {
       </div>
 
       {/* 5. Interactive Order & Customer Profitability Table (Inline Price Editor) */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]">
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
           <div>
             <h3 className="text-sm font-bold text-white">
@@ -824,7 +826,7 @@ export function FinancialsView() {
 
                 return (
                   <tr key={row.order_id} className="hover:bg-slate-900/40">
-                    <td className="sticky start-0 z-10 bg-[#0f1629]/95 px-4 py-2.5 font-mono font-bold text-cyan-300">
+                    <td className="sticky start-0 z-10 bg-dios-panel/95 px-4 py-2.5 font-mono font-bold text-cyan-300">
                       {row.order_id}
                       <RemChip id={row.order_id} />
                     </td>

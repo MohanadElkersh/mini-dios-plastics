@@ -56,7 +56,7 @@ export function DataStudioView() {
       {/* Studio Action Bar (Sticky on Desktop, Natural Flow on Mobile) */}
       <div
         data-testid="studio-action-bar"
-        className="z-20 rounded-2xl border border-slate-800 bg-[#0b1120]/95 p-4 shadow-xl backdrop-blur lg:sticky lg:top-[106px]"
+        className="z-20 rounded-2xl border border-slate-800 bg-dios-deep/95 p-4 shadow-xl backdrop-blur lg:sticky lg:top-[106px]"
       >
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <div>
@@ -116,7 +116,7 @@ export function DataStudioView() {
               data-testid="btn-studio-validate-solve"
               disabled={loading || !dataset || !isReady}
               onClick={() => void validateAndSolveToView("gantt")}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial lg:min-h-0"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-ink shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial lg:min-h-0"
             >
               {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
               <span className="truncate">{loading ? t.solving : t.studioValidateSolve}</span>

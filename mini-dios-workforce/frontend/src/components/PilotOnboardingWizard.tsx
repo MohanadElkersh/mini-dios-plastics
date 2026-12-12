@@ -411,7 +411,7 @@ export function PilotOnboardingWizard() {
                     setP(patch);
                   }}
                   className={`min-h-[34px] rounded-md px-3 py-1 ${
-                    p.currency === c ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+                    p.currency === c ? "bg-cyan-500 text-ink" : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
                   {c}
@@ -1021,7 +1021,7 @@ export function PilotOnboardingWizard() {
               className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
                 stepHasErrors(issues, step)
                   ? "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                  : "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                  : "bg-cyan-500 text-ink hover:bg-cyan-400"
               }`}
             >
               {step === 5 ? t.wizReviewBtn : t.wizNext}
@@ -1043,7 +1043,7 @@ export function PilotOnboardingWizard() {
                 discardWizardDraft();
                 closeWizard();
               }}
-              className="min-h-[36px] rounded-md bg-rose-500 px-3 py-1 font-bold text-slate-950 hover:bg-rose-400"
+              className="min-h-[36px] rounded-md bg-rose-500 px-3 py-1 font-bold text-ink hover:bg-rose-400"
             >
               {t.wsDeleteYes}
             </button>
@@ -1307,7 +1307,7 @@ function ReviewStep(props: {
           data-testid="wizard-optimize"
           disabled={busy || checking || !report?.ok || props.clientBlocked || !data.plant.name.trim()}
           onClick={() => void optimize()}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 sm:ms-auto"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-ink transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 sm:ms-auto"
         >
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span className="truncate">{t.wizOptimizeBtn}</span>

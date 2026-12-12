@@ -15,6 +15,7 @@ import {
 import { convertCurrency, formatMoney } from "@/lib/format";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
+import { useTheme } from "@/lib/theme";
 import type {
   DIBlueprintResponse,
   DIBlueprintTab,
@@ -85,6 +86,7 @@ interface CausalDiagramViewProps {
 export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewProps) {
   const { lang, currency, config, result } = useApp();
   const t = COPY[lang];
+  const isLight = useTheme() === "light";
   const isAr = lang === "ar";
 
   const cdd = blueprint.layers.layer_5_causal_decision_meta_model;
@@ -303,10 +305,11 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
   };
 
   const getEdgeColor = (edge: DICausalEdge, isHighlighted: boolean) => {
-    if (!isHighlighted && activeFocusId) return "rgba(71, 85, 105, 0.22)";
-    if (edge.polarity === "-") return "#34d399"; // emerald-400 (reduces waste/delay/cost)
-    if (edge.polarity === "+") return "#38bdf8"; // cyan-400
-    return "#fbbf24"; // amber-400
+    if (!isHighlighted && activeFocusId) return isLight ? "rgba(100, 116, 139, 0.25)" : "rgba(71, 85, 105, 0.22)";
+    // Light mode uses the 600 shades so thin lines stay visible on white.
+    if (edge.polarity === "-") return isLight ? "#059669" : "#34d399"; // emerald (reduces waste/delay/cost)
+    if (edge.polarity === "+") return isLight ? "#0284c7" : "#38bdf8"; // sky
+    return isLight ? "#d97706" : "#fbbf24"; // amber
   };
 
   return (
@@ -343,7 +346,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
       </div>
 
       {/* 3-Column Directional Flow Graph (Desktop with SVG Bezier Connectors; Mobile vertical stacked cards) */}
-      <div className="relative rounded-2xl border border-slate-800 bg-[#080d1a] p-3.5 sm:p-5">
+      <div className="relative rounded-2xl border border-slate-800 bg-dios-deep p-3.5 sm:p-5">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)_64px_minmax(0,1fr)] lg:items-stretch lg:gap-0">
           {/* Column 1: Decision Levers & Externals */}
           <div className="flex flex-col justify-between space-y-2.5">
@@ -386,7 +389,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                             boolOn
-                              ? "bg-emerald-400 text-slate-950"
+                              ? "bg-emerald-400 text-ink"
                               : "bg-slate-800 text-slate-400"
                           }`}
                         >

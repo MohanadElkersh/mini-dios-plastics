@@ -33,12 +33,13 @@ import { COLOR_LABELS, COPY, DAY_NAMES_I18N, fillTpl } from "@/lib/i18n";
 import { planClock, pressQueues } from "@/lib/pressPlan";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
+import { chartTheme, useTheme } from "@/lib/theme";
 import type { GanttBlock, PlasticColor } from "@/lib/types";
 
 const PLASTIC_BLOCK_STYLE: Record<PlasticColor, { bg: string; text: string; border: string; swatch: string }> = {
   Natural: { bg: "bg-slate-200/90", text: "text-slate-900", border: "border-slate-300", swatch: "#e2e8f0" },
-  White: { bg: "bg-white", text: "text-slate-950", border: "border-slate-300", swatch: "#ffffff" },
-  Yellow: { bg: "bg-yellow-400", text: "text-slate-950", border: "border-yellow-300", swatch: "#facc15" },
+  White: { bg: "bg-white", text: "text-ink", border: "border-slate-300", swatch: "#ffffff" },
+  Yellow: { bg: "bg-yellow-400", text: "text-ink", border: "border-yellow-300", swatch: "#facc15" },
   Blue: { bg: "bg-blue-500", text: "text-white", border: "border-blue-400", swatch: "#3b82f6" },
   Red: { bg: "bg-red-500", text: "text-white", border: "border-red-400", swatch: "#ef4444" },
   Black: { bg: "bg-zinc-900", text: "text-zinc-100", border: "border-zinc-500", swatch: "#18181b" },
@@ -46,6 +47,7 @@ const PLASTIC_BLOCK_STYLE: Record<PlasticColor, { bg: string; text: string; bord
 
 export function ProductionGanttView() {
   const { lang, config, result, dataset, openQuickModal, navigateToStudioSubTab } = useApp();
+  const ct = chartTheme(useTheme());
   const t = COPY[lang];
   const days = DAY_NAMES_I18N[lang];
   const [planMode, setPlanMode] = useState<"optimized" | "baseline">("optimized");
@@ -113,7 +115,7 @@ export function ProductionGanttView() {
 
   if (!result || !plan) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-10 text-center">
+      <div className="rounded-2xl border border-slate-800 bg-dios-panel p-10 text-center">
         <Activity className="mx-auto mb-3 h-8 w-8 text-cyan-400" />
         <p className="text-sm text-slate-300">{t.noResultYet}</p>
       </div>
@@ -170,7 +172,7 @@ export function ProductionGanttView() {
                 data-testid="gantt-mode-optimized"
                 onClick={() => setPlanMode("optimized")}
                 className={`min-h-[36px] rounded-lg px-2.5 py-1 transition sm:px-3 md:min-h-0 ${
-                  planMode === "optimized" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
+                  planMode === "optimized" ? "bg-cyan-500 text-ink" : "text-slate-400 hover:text-white"
                 }`}
               >
                 {t.showOptimized} ({result.optimized.kpis.purge_scrap_kg.toFixed(0)} kg)
@@ -180,7 +182,7 @@ export function ProductionGanttView() {
                 data-testid="gantt-mode-baseline"
                 onClick={() => setPlanMode("baseline")}
                 className={`min-h-[36px] rounded-lg px-2.5 py-1 transition sm:px-3 md:min-h-0 ${
-                  planMode === "baseline" ? "bg-amber-500 text-slate-950" : "text-slate-400 hover:text-white"
+                  planMode === "baseline" ? "bg-amber-500 text-ink" : "text-slate-400 hover:text-white"
                 }`}
               >
                 {t.showBaseline} ({result.baseline.kpis.purge_scrap_kg.toFixed(0)} kg)
@@ -202,7 +204,7 @@ export function ProductionGanttView() {
               aria-pressed={phoneView === v}
               onClick={() => setPhoneView(v)}
               className={`min-h-[40px] flex-1 rounded-lg px-3 transition ${
-                phoneView === v ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                phoneView === v ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
               }`}
             >
               {v === "cards" ? t.ganttViewCards : t.ganttViewChart}
@@ -348,7 +350,7 @@ export function ProductionGanttView() {
           <div className={zoomDetailed ? "w-full min-w-[1680px]" : "w-full min-w-[920px]"}>
             {/* Day Scale Header */}
             <div className="mb-2 flex items-center">
-              <div className="sticky start-0 z-20 w-32 shrink-0 bg-[#0d1526]/95 pe-2 text-xs font-semibold text-slate-400 backdrop-blur-sm sm:w-44">
+              <div className="sticky start-0 z-20 w-32 shrink-0 bg-dios-surface/95 pe-2 text-xs font-semibold text-slate-400 backdrop-blur-sm sm:w-44">
                 {uiLabel(lang, "Press / efficiency")}
               </div>
               <div className="relative flex flex-1 border-b border-slate-800 pb-1.5 text-xs font-mono text-slate-400">
@@ -469,7 +471,7 @@ export function ProductionGanttView() {
                               onMouseEnter={() => setHovered(b)}
                               onMouseLeave={() => setHovered(null)}
                               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                              className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center overflow-hidden rounded-md border px-1.5 text-xs font-bold shadow-sm transition hover:z-20 hover:ring-2 hover:ring-cyan-400 ${st.bg} ${st.text} ${st.border} ${
+                              className={`theme-fixed absolute top-1.5 bottom-1.5 flex cursor-pointer items-center overflow-hidden rounded-md border px-1.5 text-xs font-bold shadow-sm transition hover:z-20 hover:ring-2 hover:ring-cyan-400 ${st.bg} ${st.text} ${st.border} ${
                                 isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                               }`}
                             >
@@ -505,7 +507,7 @@ export function ProductionGanttView() {
                             onMouseEnter={() => setHovered(b)}
                             onMouseLeave={() => setHovered(null)}
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                            className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-sm border text-xs font-bold ${hatchCls} ${
+                            className={`theme-fixed absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-sm border text-xs font-bold ${hatchCls} ${
                               isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                             }`}
                           >
@@ -543,7 +545,7 @@ export function ProductionGanttView() {
               {/* Dedicated Toolroom / Mold PM Row (non-overlapping with press production rows) */}
               {plan.gantt_blocks.some((b) => b.block_type === "mold_pm") && (
                 <div data-testid="gantt-row-TOOLROOM" className="flex items-center gap-2 pt-1">
-                  <div className="sticky start-0 z-20 w-32 shrink-0 rounded-xl border border-purple-500/40 bg-[#130d26]/95 px-2 py-2 shadow-md backdrop-blur-sm sm:w-44 sm:px-2.5">
+                  <div className="sticky start-0 z-20 w-32 shrink-0 rounded-xl border border-purple-500/40 bg-dios-panel-purple/95 px-2 py-2 shadow-md backdrop-blur-sm sm:w-44 sm:px-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-purple-300">{lang === "ar" ? "ورشة القوالب" : "Toolroom"}</span>
                       <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-xs text-purple-200">
@@ -677,7 +679,7 @@ export function ProductionGanttView() {
 
       {/* Charts Row: Resin Consumption & FIFO vs CP-SAT Purge Scrap Comparison */}
       <div className="grid w-full max-w-full min-w-0 gap-6 lg:grid-cols-2">
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div className="mb-4 flex items-center gap-2">
             <Layers className="h-4 w-4 shrink-0 text-cyan-400" />
             <h3 className="truncate text-sm font-bold text-white">{t.resinChartTitle}</h3>
@@ -685,11 +687,11 @@ export function ProductionGanttView() {
           <div className="h-64 w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={resinChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="resin" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+                <XAxis dataKey="resin" stroke={ct.axis} fontSize={12} />
+                <YAxis stroke={ct.axis} fontSize={11} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 10, fontSize: 12 }}
+                  contentStyle={{ backgroundColor: ct.tooltipBg, border: `1px solid ${ct.tooltipBorder}`, color: ct.tooltipText, borderRadius: 10, fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar isAnimationActive={false} dataKey="Virgin" name={uiLabel(lang, "Virgin Used (kg)")} stackId="a" fill="#22d3ee" radius={[0, 0, 0, 0]} />
@@ -699,7 +701,7 @@ export function ProductionGanttView() {
           </div>
         </div>
 
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div className="mb-4 flex items-center gap-2">
             <Recycle className="h-4 w-4 shrink-0 text-emerald-400" />
             <h3 className="truncate text-sm font-bold text-white">{t.scrapCompareTitle}</h3>
@@ -707,11 +709,11 @@ export function ProductionGanttView() {
           <div className="h-64 w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={resinChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="resin" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+                <XAxis dataKey="resin" stroke={ct.axis} fontSize={12} />
+                <YAxis stroke={ct.axis} fontSize={11} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 10, fontSize: 12 }}
+                  contentStyle={{ backgroundColor: ct.tooltipBg, border: `1px solid ${ct.tooltipBorder}`, color: ct.tooltipText, borderRadius: 10, fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar isAnimationActive={false} dataKey="FifoScrap" name={uiLabel(lang, "First-come-first-served scrap (kg)")} fill="#f59e0b" radius={[4, 4, 0, 0]} />
@@ -723,7 +725,7 @@ export function ProductionGanttView() {
       </div>
 
       {/* Detailed Press Execution Sequence Table */}
-      <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+      <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel p-5">
         <button
           type="button"
           data-testid="toggle-order-sequence"
@@ -745,7 +747,7 @@ export function ProductionGanttView() {
           <table className="w-full min-w-[680px] text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400">
-                <th className="sticky start-0 z-10 bg-[#0f1629]/95 px-2.5 py-2 text-start">{uiLabel(lang, "Press")}</th>
+                <th className="sticky start-0 z-10 bg-dios-panel/95 px-2.5 py-2 text-start">{uiLabel(lang, "Press")}</th>
                 <th className="px-2 py-2 text-start">{uiLabel(lang, "Order")}</th>
                 <th className="px-2 py-2 text-start">{uiLabel(lang, "Mold")}</th>
                 <th className="px-2 py-2 text-start">{uiLabel(lang, "Resin")}</th>
@@ -762,7 +764,7 @@ export function ProductionGanttView() {
                 const st = PLASTIC_BLOCK_STYLE[j.color];
                 return (
                   <tr key={j.order_id} className="hover:bg-slate-900/50">
-                    <td className="sticky start-0 z-10 bg-[#0f1629]/95 px-2.5 py-2 font-mono font-bold text-cyan-300">
+                    <td className="sticky start-0 z-10 bg-dios-panel/95 px-2.5 py-2 font-mono font-bold text-cyan-300">
                       {j.machine_id}
                     </td>
                     <td className="px-2 py-2">
@@ -776,7 +778,7 @@ export function ProductionGanttView() {
                     <td className="px-2 py-2 font-mono text-slate-200">{j.resin_code}</td>
                     <td className="px-2 py-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-bold ${st.bg} ${st.text} ${st.border}`}
+                        className={`inline-flex items-center gap-1.5 theme-fixed rounded-md border px-2 py-0.5 text-xs font-bold ${st.bg} ${st.text} ${st.border}`}
                       >
                         {COLOR_LABELS[lang][j.color]}
                       </span>

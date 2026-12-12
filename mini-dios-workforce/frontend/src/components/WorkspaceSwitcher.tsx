@@ -131,7 +131,7 @@ export function WorkspaceSwitcher() {
               aria-label={t.wsSwitcherAria}
               data-testid="workspace-switcher-panel"
               style={{ top: pos.top, insetInlineStart: pos.start, width: pos.width }}
-              className="fixed z-10 max-h-[70dvh] max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700/80 bg-[#0b1120] p-2 shadow-2xl"
+              className="fixed z-10 max-h-[70dvh] max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700/80 bg-dios-deep p-2 shadow-2xl"
             >
               {/* Default plant */}
               <button
@@ -231,7 +231,7 @@ export function WorkspaceSwitcher() {
                             type="button"
                             disabled={disabled}
                             onClick={() => void run(() => deletePilotWorkspace(ws.workspace_id), false)}
-                            className="rounded-md bg-rose-500 px-2 py-1 font-bold text-slate-950 hover:bg-rose-400 disabled:opacity-50"
+                            className="rounded-md bg-rose-500 px-2 py-1 font-bold text-ink hover:bg-rose-400 disabled:opacity-50"
                           >
                             {t.wsDeleteYes}
                           </button>
@@ -439,7 +439,7 @@ function NameForm(props: {
         type="submit"
         aria-label={t.wsSaveBtn}
         disabled={props.disabled || !props.value.trim()}
-        className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+        className="inline-flex h-10 w-10 shrink-0 md:h-8 md:w-8 items-center justify-center rounded-lg bg-cyan-500 text-ink hover:bg-cyan-400 disabled:opacity-50"
       >
         <Check className="h-4 w-4" />
       </button>

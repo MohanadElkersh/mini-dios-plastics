@@ -123,7 +123,7 @@ export function AdvisorPanel() {
             {item.answer && (
               <div
                 data-testid="advisor-answer"
-                className="min-w-0 space-y-2.5 rounded-2xl rounded-ts-sm border border-slate-800 bg-[#0f1629] p-3.5 text-xs"
+                className="min-w-0 space-y-2.5 rounded-2xl rounded-ts-sm border border-slate-800 bg-dios-panel p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -249,7 +249,7 @@ export function AdvisorPanel() {
             type="submit"
             data-testid="advisor-send"
             disabled={!input.trim() || busy}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             <span>{t.advSend}</span>

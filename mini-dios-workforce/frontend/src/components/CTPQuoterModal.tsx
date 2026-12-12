@@ -175,7 +175,7 @@ export function CTPQuoterModal() {
 
       <div
         data-testid="ctp-quoter-modal"
-        className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-[#0b1120] shadow-2xl sm:rounded-2xl"
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-dios-deep shadow-2xl sm:rounded-2xl"
         role="dialog"
         aria-modal="true"
       >
@@ -213,7 +213,7 @@ export function CTPQuoterModal() {
         {/* Scrollable Content */}
         <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           {/* Rush Order Input Form */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4">
+          <div className="rounded-2xl border border-slate-800 bg-dios-panel p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                 <PackagePlus className="h-4 w-4 text-cyan-400" />
@@ -391,7 +391,7 @@ export function CTPQuoterModal() {
                 data-testid="btn-ctp-run-quote"
                 disabled={quoting}
                 onClick={() => void runQuote()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-ink shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
               >
                 {quoting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
                 <span>{quoting ? t.ctpQuoting : t.ctpRunQuoteBtn}</span>
@@ -435,10 +435,10 @@ export function CTPQuoterModal() {
                           data-testid="ctp-verdict-badge"
                           className={`rounded-lg px-2.5 py-0.5 font-mono text-xs font-extrabold ${
                             quote.verdict === "ON_TIME"
-                              ? "bg-emerald-400 text-slate-950"
+                              ? "bg-emerald-400 text-ink"
                               : quote.verdict === "LATE"
-                                ? "bg-amber-400 text-slate-950"
-                                : "bg-rose-500 text-white"
+                                ? "bg-amber-400 text-ink"
+                                : "bg-rose-500 text-on-fill"
                           }`}
                         >
                           {quote.verdict === "ON_TIME"
@@ -493,7 +493,7 @@ export function CTPQuoterModal() {
               {/* 2. Marginal Cost & Break-Even Unit Price Card + Bumped Orders Grid */}
               <div className="grid gap-4 lg:grid-cols-12">
                 {/* Marginal Cost & Break-Even Price Card */}
-                <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 lg:col-span-7">
+                <div className="rounded-2xl border border-slate-800 bg-dios-panel p-4 lg:col-span-7">
                   <div className="mb-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <DollarSign className="h-4 w-4 text-emerald-400" />
@@ -628,7 +628,7 @@ export function CTPQuoterModal() {
                 </div>
 
                 {/* Bumped / Impacted Confirmed Orders List */}
-                <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0f1629] p-4 lg:col-span-5">
+                <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-dios-panel p-4 lg:col-span-5">
                   <div>
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -668,7 +668,7 @@ export function CTPQuoterModal() {
                                   </span>
                                 )}
                                 {bo.breaches_cutoff && (
-                                  <span className="rounded bg-rose-500 px-1.5 py-0.5 text-xs font-bold text-white">
+                                  <span className="rounded bg-rose-500 px-1.5 py-0.5 text-xs font-bold text-on-fill">
                                     {isAr ? "يتجاوز الموعد!" : "BREACHES CUT-OFF"}
                                   </span>
                                 )}
@@ -731,7 +731,7 @@ export function CTPQuoterModal() {
               data-testid="btn-ctp-commit"
               disabled={committing}
               onClick={() => void handleCommit()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 md:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-ink shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 md:min-h-0"
             >
               {committing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
