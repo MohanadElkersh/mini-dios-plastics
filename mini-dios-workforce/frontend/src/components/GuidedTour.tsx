@@ -35,7 +35,10 @@ function findTarget(target: string): HTMLElement | null {
   const found = findTargetExact(target);
   if (found) return found;
   // Step 2 prefers the Gantt toolbar strip; fall back to the whole card (e.g. empty schedule).
-  return target === "gantt-header" ? findTargetExact("gantt") : null;
+  if (target === "gantt-header") return findTargetExact("gantt");
+  // No savings line when the plan saves nothing this week: point at Needs your attention instead.
+  if (target === "money-summary") return findTargetExact("needs-attention");
+  return null;
 }
 
 function findTargetExact(target: string): HTMLElement | null {

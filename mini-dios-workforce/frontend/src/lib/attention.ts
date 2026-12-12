@@ -60,7 +60,7 @@ function titleFor(cat: RiskCategory, n: number, ar: boolean, onSchedule = false)
           ? `${n} orders have no spare time before their due time`
           : "An order has no spare time before its due time";
     case "press_bottleneck":
-      return ar ? "ماكينة محمّلة فوق طاقتها" : "A press is overloaded";
+      return ar ? "مكبس محمّل فوق طاقته" : "A press is overloaded";
     case "mold_shot_limit":
       return ar ? "قالب قرب موعد الصيانة" : "A mold is due for maintenance";
     case "resin_stockout":

@@ -127,19 +127,19 @@ function DashboardShell() {
                 </span>
                 <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
                   {isAr ? "درجة الخطر" : "Risk score"}: <span className="text-slate-400">{appliedDelta.beforeRiskScore}</span> {isAr ? "←" : "→"}{" "}
-                  <span className="text-emerald-300">{appliedDelta.afterRiskScore}</span>
+                  <span className={deltaTone(appliedDelta.beforeRiskScore, appliedDelta.afterRiskScore, false)}>{appliedDelta.afterRiskScore}</span>
                 </span>
                 <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
                   {isAr ? "شحنات تصدير معرّضة للتأخير" : "Exports at risk"}: <span className="text-slate-400">{appliedDelta.beforeExportsAtRisk}</span> {isAr ? "←" : "→"}{" "}
-                  <span className="text-cyan-300">{appliedDelta.afterExportsAtRisk}</span>
+                  <span className={deltaTone(appliedDelta.beforeExportsAtRisk, appliedDelta.afterExportsAtRisk, false)}>{appliedDelta.afterExportsAtRisk}</span>
                 </span>
                 <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
                   {isAr ? "تغطية الورديات" : "Shift coverage"}: <span className="text-slate-400">{appliedDelta.beforeCoveragePct.toFixed(1)}%</span> {isAr ? "←" : "→"}{" "}
-                  <span className="text-teal-300">{appliedDelta.afterCoveragePct.toFixed(1)}%</span>
+                  <span className={deltaTone(appliedDelta.beforeCoveragePct, appliedDelta.afterCoveragePct, true)}>{appliedDelta.afterCoveragePct.toFixed(1)}%</span>
                 </span>
                 <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
                   {isAr ? "ورديات ينقصها عمال" : "Short-staffed shifts"}: <span className="text-slate-400">{appliedDelta.beforeUnderstaffedSlots}</span> {isAr ? "←" : "→"}{" "}
-                  <span className="text-amber-300">{appliedDelta.afterUnderstaffedSlots}</span>
+                  <span className={deltaTone(appliedDelta.beforeUnderstaffedSlots, appliedDelta.afterUnderstaffedSlots, false)}>{appliedDelta.afterUnderstaffedSlots}</span>
                 </span>
                 {appliedDelta.workersAdded > 0 && (
                   <span className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-cyan-200">
@@ -297,6 +297,13 @@ function DashboardShell() {
       </footer>
     </div>
   );
+}
+
+/** Green when a number moved the right way, red when it got worse, grey when unchanged. */
+function deltaTone(before: number, after: number, higherIsBetter: boolean): string {
+  if (Math.abs(after - before) < 1e-9) return "text-slate-200";
+  const better = higherIsBetter ? after > before : after < before;
+  return better ? "text-emerald-300" : "text-rose-300";
 }
 
 export default function HomePage() {

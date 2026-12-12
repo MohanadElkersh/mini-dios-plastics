@@ -336,7 +336,7 @@ export function ExecutiveBriefModal() {
                     <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs">
                       <div className="font-bold text-emerald-300">
                         {isAr
-                          ? `٤. جدول ورديات وماكينات خالٍ من التعارضات (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} قيد)`
+                          ? `٤. جدول ورديات ومكابس خالٍ من التعارضات (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} قيد)`
                           : `4. Zero-Violation Floor Execution (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} Constraints)`}
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">

@@ -55,19 +55,19 @@ _FALLBACK_STOCK = dict(virgin_available_kg=15000.0, virgin_cost_per_kg=5.5, regr
 
 # Arabic templates for core validator codes ({e} = entity id).
 CORE_AR = {
-    "RESIN_INVENTORY_DEFICIT": "مخزون الخامة {e} لا يكفي لأوامر الشغل في الخطة. زوّد الرصيد أو قلّل الكميات.",
-    "PM_DEADLINE_RISK": "أمر الشغل {e} ميعاده ضيق بسبب وقت صيانة الإسطمبة المطلوب قبل التشغيل.",
-    "ORDER_NO_COMPATIBLE_PRESS": "أمر الشغل {e} إسطمبته لا تركب على أي ماكينة شغالة.",
-    "IMPOSSIBLE_DEADLINE": "أمر الشغل {e} لا يمكن إنهاؤه في ميعاده (تجفيف الخامة + زمن التشغيل أطول من المتاح).",
-    "ORDER_UNKNOWN_RESIN": "أمر الشغل {e} يستخدم خامة غير موجودة في المخزون.",
-    "ORDER_UNKNOWN_MOLD": "أمر الشغل {e} يستخدم إسطمبة غير موجودة.",
-    "MOLD_PM_THRESHOLD_EXCEEDED": "الإسطمبة {e} اقتربت من حد الصيانة الدورية وستُضاف لها فترة صيانة قبل التشغيل.",
-    "MOLD_UNKNOWN_PRESS": "الإسطمبة {e} مرتبطة بماكينة غير موجودة.",
-    "INVALID_DOWNTIME_WINDOW": "الماكينة {e} لها فترة توقف غير صحيحة.",
-    "NO_PRESSES": "لا توجد ماكينات في المصنع.",
-    "NO_ACTIVE_PRESSES": "كل الماكينات متوقفة أو في الصيانة.",
+    "RESIN_INVENTORY_DEFICIT": "مخزون الخامة {e} لا يكفي لأوامر التشغيل في الخطة. زِد الرصيد أو قلّل الكميات.",
+    "PM_DEADLINE_RISK": "موعد أمر التشغيل {e} ضيق بسبب وقت صيانة القالب المطلوب قبل التشغيل.",
+    "ORDER_NO_COMPATIBLE_PRESS": "قالب أمر التشغيل {e} لا يناسب أي مكبس عامل.",
+    "IMPOSSIBLE_DEADLINE": "لا يمكن إنهاء أمر التشغيل {e} في موعده (تجفيف الخامة وزمن التشغيل أطول من الوقت المتاح).",
+    "ORDER_UNKNOWN_RESIN": "أمر التشغيل {e} يستخدم خامة غير موجودة في المخزون.",
+    "ORDER_UNKNOWN_MOLD": "أمر التشغيل {e} يستخدم قالبًا غير موجود.",
+    "MOLD_PM_THRESHOLD_EXCEEDED": "القالب {e} اقترب من حد الصيانة الدورية، وستُضاف له فترة صيانة قبل التشغيل.",
+    "MOLD_UNKNOWN_PRESS": "القالب {e} مرتبط بمكبس غير موجود.",
+    "INVALID_DOWNTIME_WINDOW": "فترة توقف المكبس {e} غير صحيحة.",
+    "NO_PRESSES": "لا توجد مكابس في المصنع.",
+    "NO_ACTIVE_PRESSES": "كل المكابس متوقفة أو في الصيانة.",
     "NO_RESINS": "لا يوجد رصيد خامات.",
-    "NO_ORDERS": "لا توجد أوامر شغل.",
+    "NO_ORDERS": "لا توجد أوامر تشغيل.",
 }
 
 # field -> (EN label, AR label)
@@ -82,7 +82,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "peak_start_hr": ("Peak start hour", "بداية الذروة"),
     "peak_end_hr": ("Peak end hour", "نهاية الذروة"),
     "peak_tariff_multiplier": ("Peak multiplier", "معامل الذروة"),
-    "press_id": ("Press ID", "رقم الماكينة"),
+    "press_id": ("Press ID", "رقم المكبس"),
     "tonnage_t": ("Clamp force (t)", "قوة القفل (طن)"),
     "hourly_cost": ("Operating cost per hour", "تكلفة التشغيل للساعة"),
     "energy_kwh_per_hr": ("Energy (kWh/h)", "الكهرباء (ك.و.س/ساعة)"),
@@ -90,30 +90,30 @@ LABELS: dict[str, tuple[str, str]] = {
     "maintenance": ("Maintenance window", "نافذة الصيانة"),
     "start_hr": ("Maintenance start (h)", "بداية الصيانة (ساعة)"),
     "end_hr": ("Maintenance end (h)", "نهاية الصيانة (ساعة)"),
-    "mold_id": ("Mold ID", "رقم الإسطمبة"),
+    "mold_id": ("Mold ID", "رقم القالب"),
     "required_tonnage_t": ("Required clamp force (t)", "قوة القفل المطلوبة (طن)"),
-    "cavities": ("Cavities", "عدد العيون"),
+    "cavities": ("Cavities", "عدد التجاويف"),
     "cycle_time_s": ("Cycle time (s)", "زمن الدورة (ث)"),
-    "changeover_min": ("Mold change (min)", "تغيير الإسطمبة (دقيقة)"),
-    "compatible_presses": ("Compatible presses", "الماكينات المناسبة"),
+    "changeover_min": ("Mold change (min)", "زمن تغيير القالب (دقيقة)"),
+    "compatible_presses": ("Compatible presses", "المكابس المناسبة"),
     "default_resin": ("Default resin", "الخامة"),
-    "current_shots": ("Current shots", "عدد الطلقات الحالي"),
-    "pm_interval_shots": ("PM interval (shots)", "الصيانة كل (طلقة)"),
+    "current_shots": ("Current shots", "عدد الحقنات الحالي"),
+    "pm_interval_shots": ("PM interval (shots)", "الصيانة كل (حقنة)"),
     "pm_duration_h": ("PM duration (h)", "مدة الصيانة (ساعة)"),
     "light_to_dark_purge_mins": ("Light to dark purge (min)", "تنظيف لون فاتح→غامق (دقيقة)"),
-    "light_to_dark_purge_kg": ("Light to dark purge (kg)", "تنظيف لون فاتح→غامق (كجم)"),
+    "light_to_dark_purge_kg": ("Light to dark purge (kg)", "تنظيف لون فاتح→غامق (كغ)"),
     "dark_to_light_purge_mins": ("Dark to light purge (min)", "تنظيف غامق→فاتح (دقيقة)"),
     "dark_to_light_purge_kg": ("Dark to light purge (kg)", "تنظيف غامق→فاتح (كجم)"),
-    "incompatible_resin_purge_mins": ("Resin change purge (min)", "تغيير نوع الخامة (غسيل كامل) (دقيقة)"),
-    "incompatible_resin_purge_kg": ("Resin change purge (kg)", "تغيير نوع الخامة (غسيل كامل) (كجم)"),
-    "order_id": ("Work order no.", "رقم أمر الشغل"),
+    "incompatible_resin_purge_mins": ("Resin change purge (min)", "تغيير نوع الخامة (تنظيف كامل) (دقيقة)"),
+    "incompatible_resin_purge_kg": ("Resin change purge (kg)", "تغيير نوع الخامة (تنظيف كامل) (كجم)"),
+    "order_id": ("Work order no.", "رقم أمر التشغيل"),
     "resin": ("Resin", "الخامة"),
     "color": ("Color", "اللون"),
     "quantity_pcs": ("Quantity (pcs)", "الكمية (قطعة)"),
-    "part_weight_g": ("Part weight (g)", "وزن القطعة (جم)"),
-    "due_date": ("Due date", "ميعاد التسليم"),
+    "part_weight_g": ("Part weight (g)", "وزن القطعة (غرام)"),
+    "due_date": ("Due date", "موعد التسليم"),
     "due_hour": ("Due hour of day", "ساعة التسليم"),
-    "export_buffer_hrs": ("Port cut-off buffer (h)", "هامش قبل قفل الميناء (ساعة)"),
+    "export_buffer_hrs": ("Port cut-off buffer (h)", "هامش قبل إغلاق الميناء (ساعة)"),
     "customer": ("Customer", "العميل"),
     "sku_name": ("Item", "الصنف"),
     "container_id": ("Container no.", "رقم الحاوية"),
@@ -226,7 +226,7 @@ class _Ctx:
         if soft and (v < soft[0] or v > soft[1]):
             self.add(section, "warning", "FIELD_UNUSUAL",
                      f"{where_en}{en_l} = {_g(round(v, 4))} {unit} is unusual (typical {_g(soft[0])} to {_g(soft[1])}). Please confirm.".replace("  ", " "),
-                     f"{where_ar}{ar_l} = {_g(round(v, 4))} {unit} قيمة غير معتادة (المعتاد {_g(soft[0])} إلى {_g(soft[1])}). برجاء المراجعة.".replace("  ", " "),
+                     f"{where_ar}{ar_l} = {_g(round(v, 4))} {unit} قيمة غير معتادة (المعتاد {_g(soft[0])} إلى {_g(soft[1])}). يُرجى المراجعة.".replace("  ", " "),
                      row_id, index, field)
         return float(round(v)) if integer else v
 
@@ -356,15 +356,15 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                     ctx.add("plant", "error", "FIELD_RANGE", f"{en_l}: \"{str(d)[:10]}\" is not a day from 0 (Sunday) to 6 (Saturday).",
                             f"{ar_l}: \"{str(d)[:10]}\" ليس يومًا من 0 (الأحد) إلى 6 (السبت).", None, None, "weekly_off_days")
             if len(off_days) >= 7:
-                ctx.add("plant", "error", "ALL_DAYS_OFF", "Every day of the week is off, so nothing can be scheduled.", "كل أيام الأسبوع إجازة، فلا يمكن جدولة أي شغل.", None, None, "weekly_off_days")
+                ctx.add("plant", "error", "ALL_DAYS_OFF", "Every day of the week is off, so nothing can be scheduled.", "كل أيام الأسبوع إجازة، فلا يمكن جدولة أي عمل.", None, None, "weekly_off_days")
 
     tariff = ctx.num("plant", _get(plant, "base_tariff_per_kwh"), "base_tariff_per_kwh", 0, 20, unit="SAR/kWh", default=config.energy_tariff_per_kwh, lo_exclusive=True, conv=fx)
     if tariff is not None and tariff > 1.0:
         ctx.add("plant", "warning", "TARIFF_HIGH", f"Tariff is {_g(round(tariff, 3))} SAR/kWh. If you typed it in EGP, set the currency to EGP.",
-                f"السعر {_g(round(tariff, 3))} ريال/ك.و.س. لو كتبته بالجنيه غيّر العملة إلى EGP.", None, None, "base_tariff_per_kwh")
+                f"السعر {_g(round(tariff, 3))} ريال/ك.و.س. إذا أدخلته بالجنيه فغيّر العملة إلى EGP.", None, None, "base_tariff_per_kwh")
     if tariff is not None and tariff < 0.05:
         ctx.add("plant", "warning", "TARIFF_LOW", f"Tariff is only {_g(round(tariff, 4))} SAR/kWh. If it is in EGP, set the currency to EGP.",
-                f"السعر {_g(round(tariff, 4))} ريال/ك.و.س فقط. لو هو بالجنيه غيّر العملة إلى EGP.", None, None, "base_tariff_per_kwh")
+                f"السعر {_g(round(tariff, 4))} ريال/ك.و.س فقط. إذا كان بالجنيه فغيّر العملة إلى EGP.", None, None, "base_tariff_per_kwh")
     peak_s = ctx.num("plant", _get(plant, "peak_start_hr"), "peak_start_hr", 0, 23, unit="h", integer=True, default=DEFAULT_PEAK_START)
     peak_e = ctx.num("plant", _get(plant, "peak_end_hr"), "peak_end_hr", 1, 24, unit="h", integer=True, default=DEFAULT_PEAK_END)
     if peak_s is not None and peak_e is not None and peak_e <= peak_s:
@@ -386,7 +386,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
         cost = ctx.num("presses", _get(row, "hourly_cost"), "hourly_cost", 0, 10_000_000, row_id=rid, index=i, lo_exclusive=True, conv=fx, unit="SAR")
         if cost is not None and (cost < 60 or cost > 600):
             ctx.add("presses", "warning", "FIELD_UNUSUAL", f"{rid}: cost {_g(round(cost, 2))} SAR/h is unusual (typical 60 to 600). Please confirm.",
-                    f"{rid}: التكلفة {_g(round(cost, 2))} ريال/ساعة غير معتادة (المعتاد 60 إلى 600). برجاء المراجعة.", rid, i, "hourly_cost")
+                    f"{rid}: التكلفة {_g(round(cost, 2))} ريال/ساعة غير معتادة (المعتاد 60 إلى 600). يُرجى المراجعة.", rid, i, "hourly_cost")
         energy = ctx.num("presses", _get(row, "energy_kwh_per_hr"), "energy_kwh_per_hr", 0, 100000, row_id=rid, index=i, unit="kWh/h",
                          default=DEFAULT_PRESS_ENERGY_KWH, lo_exclusive=True, soft=(5, 250))
         hot = ctx.boolean("presses", _get(row, "supports_hot_runner"), "supports_hot_runner", True, rid, i)
@@ -437,9 +437,9 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
         )
         press_total_down[pid.upper()] = down
     if not press_rows:
-        ctx.add("presses", "error", "NO_PRESSES", "Add at least one injection press.", "أضف ماكينة حقن واحدة على الأقل.")
+        ctx.add("presses", "error", "NO_PRESSES", "Add at least one injection press.", "أضف مكبس حقن واحدًا على الأقل.")
     elif not any(p.status == "active" for p in presses.values()) and presses:
-        ctx.add("presses", "error", "NO_ACTIVE_PRESSES", "At least one press must be active.", "يجب أن تكون ماكينة واحدة على الأقل شغالة.")
+        ctx.add("presses", "error", "NO_ACTIVE_PRESSES", "At least one press must be active.", "يجب أن يعمل مكبس واحد على الأقل.")
     active_press_rows_ok = [p for p in presses.values() if p.status == "active"]
     max_active = max((p.tonnage for p in active_press_rows_ok), default=0)
 
@@ -462,7 +462,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                 f"هالك التنظيف من غامق إلى فاتح ({_g(d2l_k)} كجم) لا يمكن أن يقل عن فاتح إلى غامق ({_g(l2d_k)} كجم).", None, None, "dark_to_light_purge_kg")
     if inc_m < d2l_m:
         ctx.add("changeover", "warning", "PURGE_INCOMPATIBLE_SHORT", f"Resin change purge ({_g(inc_m)} min) is shorter than dark to light ({_g(d2l_m)} min). Please confirm.",
-                f"غسيل تغيير الخامة ({_g(inc_m)} دقيقة) أقصر من غامق إلى فاتح ({_g(d2l_m)} دقيقة). برجاء المراجعة.", None, None, "incompatible_resin_purge_mins")
+                f"تنظيف تغيير الخامة ({_g(inc_m)} دقيقة) أقصر من غامق إلى فاتح ({_g(d2l_m)} دقيقة). يُرجى المراجعة.", None, None, "incompatible_resin_purge_mins")
     if d2l_m < 60 or d2l_k < 10:
         ctx.add("changeover", "warning", "PURGE_DARK_LIGHT_LOW", "Dark to light purge under 60 min or 10 kg is usually too low for a clean color change.",
                 "تنظيف غامق إلى فاتح أقل من 60 دقيقة أو 10 كجم غالبًا لا يكفي لتغيير لون نظيف.", None, None, "dark_to_light_purge_mins")
@@ -477,13 +477,13 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
         cav = ctx.num("molds", _get(row, "cavities"), "cavities", 1, 256, row_id=rid, index=i, integer=True)
         if cav is not None and cav > 128:
             ctx.add("molds", "warning", "FIELD_UNUSUAL", f"{rid}: {_g(cav)} cavities is unusual (typical 1 to 128). Please confirm.",
-                    f"{rid}: {_g(cav)} عين قيمة غير معتادة (المعتاد 1 إلى 128). برجاء المراجعة.", rid, i, "cavities")
+                    f"{rid}: {_g(cav)} عين قيمة غير معتادة (المعتاد 1 إلى 128). يُرجى المراجعة.", rid, i, "cavities")
         cyc = ctx.num("molds", _get(row, "cycle_time_s"), "cycle_time_s", 1, 600, row_id=rid, index=i, unit="s", soft=(3, 180))
         hot = ctx.boolean("molds", _get(row, "is_hot_runner"), "is_hot_runner", False, rid, i)
         chg = ctx.num("molds", _get(row, "changeover_min"), "changeover_min", 15, 480, row_id=rid, index=i, unit="min", integer=True, default=90)
         if chg is not None and 15 <= chg < 20:
             ctx.add("molds", "warning", "FIELD_UNUSUAL", f"{rid}: mold change of {_g(chg)} min is very short (typical 20 to 480).",
-                    f"{rid}: تغيير الإسطمبة {_g(chg)} دقيقة قصير جدًا (المعتاد 20 إلى 480).", rid, i, "changeover_min")
+                    f"{rid}: زمن تغيير القالب {_g(chg)} دقيقة قصير جدًا (المعتاد 20 إلى 480).", rid, i, "changeover_min")
         shots = ctx.num("molds", _get(row, "current_shots"), "current_shots", 0, 10**9, row_id=rid, index=i, integer=True, default=0)
         pm_int = ctx.num("molds", _get(row, "pm_interval_shots"), "pm_interval_shots", 1, 10**9, row_id=rid, index=i, integer=True, default=500000)
         pm_dur = ctx.num("molds", _get(row, "pm_duration_h"), "pm_duration_h", 0.1, 72, row_id=rid, index=i, unit="h", default=4)
@@ -508,7 +508,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                 # a press that failed validation is already reported; only flag truly unknown IDs
                 if t.upper() not in seen_press_ids(press_rows):
                     ctx.add("molds", "error", "UNKNOWN_PRESS", f"Mold {rid}: press \"{t}\" is not in the press list.",
-                            f"إسطمبة {rid}: الماكينة \"{t}\" غير موجودة في قائمة الماكينات.", rid, i, "compatible_presses")
+                            f"القالب {rid}: المكبس \"{t}\" غير موجود في قائمة المكابس.", rid, i, "compatible_presses")
             else:
                 compat.append(p.machine_id)
         if ctx.row_has_error("molds", i) or None in (mid, req, cav, cyc, hot, chg, shots, pm_int, pm_dur):
@@ -533,25 +533,25 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                 p = presses[pid_c.upper()]
                 if p.tonnage < req:  # type: ignore[operator]
                     ctx.add("molds", "warning", "MOLD_PRESS_UNDER_TONNAGE", f"Mold {rid} needs {_g(req)} t but press {p.machine_id} gives only {p.tonnage} t, so it will not run there.",  # type: ignore[arg-type]
-                            f"الإسطمبة {rid} تحتاج {_g(req)} طن قوة قفل، والماكينة {p.machine_id} قوتها {p.tonnage} طن فقط، فلن تُشغَّل عليها.", rid, i, "required_tonnage_t")  # type: ignore[arg-type]
+                            f"القالب {rid} يحتاج قوة قفل {_g(req)} طن، وقوة المكبس {p.machine_id} {p.tonnage} طن فقط، لذا لن يُشغَّل عليه.", rid, i, "required_tonnage_t")  # type: ignore[arg-type]
         fits = [p for p in presses.values() if p.machine_id in mold.compatible_machines and press_ineligibility_reason(mold, p) is None]
         if presses and not fits:
             cands = [presses[c.upper()] for c in mold.compatible_machines if c.upper() in presses]
             if hot and not any(p.supports_hot_runner and p.status == "active" for p in cands):
                 ctx.add("molds", "error", "MOLD_NO_HOT_RUNNER_PRESS",
                         f"Mold {rid} is hot-runner but none of its candidate active presses has a hot-runner controller.",
-                        f"الإسطمبة {rid} هوت رنر ولا توجد ماكينة شغالة من المحددة لها تدعم الهوت رنر.", rid, i, "compatible_presses")
+                        f"القالب {rid} يعمل بقنوات ساخنة، ولا يوجد مكبس عامل من المكابس المحددة له يدعم القنوات الساخنة.", rid, i, "compatible_presses")
             else:
                 ctx.add("molds", "error", "MOLD_NO_PRESS_FITS",
                         f"No press can clamp mold {rid}: it needs {_g(req)} t and the largest active press gives {max_active} t.",  # type: ignore[arg-type]
-                        f"لا توجد ماكينة تقفل الإسطمبة {rid}: تحتاج {_g(req)} طن وأكبر ماكينة شغالة {max_active} طن.", rid, i, "required_tonnage_t")  # type: ignore[arg-type]
+                        f"لا يوجد مكبس يكفي لقفل القالب {rid}: يحتاج {_g(req)} طن، وأكبر مكبس عامل {max_active} طن.", rid, i, "required_tonnage_t")  # type: ignore[arg-type]
             continue
         if mold.shot_utilization_pct >= 95:
             ctx.add("molds", "warning", "MOLD_PM_THRESHOLD_EXCEEDED", f"Mold {rid} is at {mold.shot_utilization_pct:g}% of its maintenance interval; plan a PM soon.",
-                    f"الإسطمبة {rid} وصلت {mold.shot_utilization_pct:g}% من فترة الصيانة؛ خطّط للصيانة قريبًا.", rid, i, "current_shots")
+                    f"بلغ القالب {rid} {mold.shot_utilization_pct:g}% من فترة الصيانة؛ خطّط لصيانته قريبًا.", rid, i, "current_shots")
         molds[mid.upper()] = mold  # type: ignore[union-attr]
     if not mold_rows:
-        ctx.add("molds", "error", "NO_MOLDS", "Add at least one mold.", "أضف إسطمبة واحدة على الأقل.")
+        ctx.add("molds", "error", "NO_MOLDS", "Add at least one mold.", "أضف قالبًا واحدًا على الأقل.")
 
     # ---- Step 5: orders --------------------------------------------------------------------
     orders: list[ProductionOrder] = []
@@ -570,12 +570,12 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
         mold_txt = _s(_get(row, "mold_id"), 40)
         mold: Optional[Mold] = None
         if not mold_txt:
-            ctx.add("orders", "error", "FIELD_REQUIRED", f"{rid}: Mold ID is required.", f"{rid}: رقم الإسطمبة مطلوب.", rid, i, "mold_id")
+            ctx.add("orders", "error", "FIELD_REQUIRED", f"{rid}: Mold ID is required.", f"{rid}: رقم القالب مطلوب.", rid, i, "mold_id")
         else:
             mold = molds.get(mold_txt.upper())
             if mold is None and mold_txt.upper() not in mold_id_set:
                 ctx.add("orders", "error", "UNKNOWN_MOLD", f"Order {rid}: mold \"{mold_txt}\" is not in the mold list.",
-                        f"أمر {rid}: الإسطمبة \"{mold_txt}\" غير موجودة في قائمة الإسطمبات.", rid, i, "mold_id")
+                        f"أمر {rid}: القالب \"{mold_txt}\" غير موجود في قائمة القوالب.", rid, i, "mold_id")
         resin: Optional[str] = None
         r_raw = _get(row, "resin")
         if r_raw in (None, ""):
@@ -615,7 +615,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
         due_hr: Optional[float] = None
         d_raw = _get(row, "due_date")
         if d_raw in (None, ""):
-            ctx.add("orders", "error", "FIELD_REQUIRED", f"{rid}: Due date is required.", f"{rid}: ميعاد التسليم مطلوب.", rid, i, "due_date")
+            ctx.add("orders", "error", "FIELD_REQUIRED", f"{rid}: Due date is required.", f"{rid}: موعد التسليم مطلوب.", rid, i, "due_date")
         else:
             d = _parse_date(str(d_raw))
             if d is None:
@@ -634,7 +634,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                     due_hr = None
                 elif due_hr > horizon_i:
                     ctx.add("orders", "warning", "DUE_BEYOND_HORIZON", f"Order {rid}: due date is after the {horizon_i} h plan, so it may be scheduled late in the plan.",
-                            f"أمر {rid}: ميعاد التسليم بعد مدة الخطة ({horizon_i} ساعة).", rid, i, "due_date")
+                            f"أمر {rid}: موعد التسليم بعد نهاية الخطة ({horizon_i} ساعة).", rid, i, "due_date")
         if mold is not None and qty is not None:
             hours = math.ceil(qty / mold.cavities) * mold.cycle_time_sec / 3600.0
             if hours > MAX_HORIZON_HOURS:
@@ -642,7 +642,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
                         f"أمر {rid} يحتاج {_g(round(hours, 1))} ساعة تشغيل، أكثر من {MAX_HORIZON_HOURS} ساعة.", rid, i, "quantity_pcs")
             elif due_hr is not None and hours > due_hr:
                 ctx.add("orders", "warning", "IMPOSSIBLE_DEADLINE", f"Order {rid} needs {_g(round(hours, 1))} h of press time but is due in {_g(round(due_hr, 1))} h.",
-                        f"أمر {rid} يحتاج {_g(round(hours, 1))} ساعة تشغيل لكن ميعاده بعد {_g(round(due_hr, 1))} ساعة.", rid, i, "quantity_pcs")
+                        f"أمر {rid} يحتاج {_g(round(hours, 1))} ساعة تشغيل لكن موعده بعد {_g(round(due_hr, 1))} ساعة.", rid, i, "quantity_pcs")
         if ctx.row_has_error("orders", i) or None in (oid, mold, resin, color, qty, weight, due_hr, export, disc, price, penalty):
             continue
         if resin not in used_resins:
@@ -667,7 +667,7 @@ def validate_wizard(payload: Any, today: Optional[date] = None) -> dict[str, Any
             )
         )
     if not order_rows:
-        ctx.add("orders", "error", "NO_ORDERS", "Add at least one work order.", "أضف أمر شغل واحدًا على الأقل.")
+        ctx.add("orders", "error", "NO_ORDERS", "Add at least one work order.", "أضف أمر تشغيل واحدًا على الأقل.")
 
     # ---- Counts / build --------------------------------------------------------------------
     counts = {"presses": len(press_rows), "molds": len(mold_rows), "orders": len(order_rows)}

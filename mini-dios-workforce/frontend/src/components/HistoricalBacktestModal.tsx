@@ -477,7 +477,7 @@ export function HistoricalBacktestModal() {
               <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4">
                 <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
                   {isAr
-                    ? "توزيع الساعات المحررة ووفر الهالك حسب الماكينة (30 يوماً)"
+                    ? "توزيع الساعات المحررة ووفر الهالك حسب المكبس (30 يوماً)"
                     : "Press-by-Press Unlocked Hours & Purge Scrap Saved (30-Day Replay)"}
                 </h4>
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

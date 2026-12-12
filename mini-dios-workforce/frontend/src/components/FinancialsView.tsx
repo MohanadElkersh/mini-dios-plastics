@@ -142,17 +142,17 @@ export function FinancialsView() {
   const comparisonChartData = [
     {
       name: isAr ? "الإيرادات" : "Revenue",
-      [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.recognized_revenue)),
+      [isAr ? "طريقتك الحالية" : "Your current way"]: Math.round(toDisplay(base.recognized_revenue)),
       [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.recognized_revenue)),
     },
     {
       name: isAr ? "التكلفة الكلية" : "Total Cost",
-      [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.total_operating_cost)),
+      [isAr ? "طريقتك الحالية" : "Your current way"]: Math.round(toDisplay(base.total_operating_cost)),
       [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.total_operating_cost)),
     },
     {
       name: isAr ? "صافي الربح" : "Net Profit",
-      [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.net_operating_profit)),
+      [isAr ? "طريقتك الحالية" : "Your current way"]: Math.round(toDisplay(base.net_operating_profit)),
       [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.net_operating_profit)),
     },
   ];
@@ -187,7 +187,7 @@ export function FinancialsView() {
       color: "#a855f7",
     },
     {
-      name: isAr ? "تكلفة الاحتفاظ WIP" : "WIP Holding",
+      name: isAr ? "تكلفة الاحتفاظ بالمخزون" : "Stock holding",
       value: Math.round(toDisplay(sb.wip_holding_saved)),
       color: "#f59e0b",
     },
@@ -286,7 +286,7 @@ export function FinancialsView() {
       bold: false,
     },
     {
-      label: isAr ? "تكلفة الاحتفاظ بالمخزون WIP" : "WIP Holding Cost",
+      label: isAr ? "تكلفة الاحتفاظ بالمخزون" : "Stock holding cost",
       base: base.wip_holding_cost,
       opt: opt.wip_holding_cost,
       delta: base.wip_holding_cost - opt.wip_holding_cost,
@@ -399,7 +399,7 @@ export function FinancialsView() {
 
         <div>
           <div className="text-xs text-slate-400">
-            {isAr ? "أيام تخزين التجميع (طن-يوم)" : "WIP Holding Volume (Ton-Days)"}
+            {isAr ? "أيام تخزين التجميع (طن-يوم)" : "Unfinished stock held (ton-days)"}
           </div>
           <div dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-indigo-300">
             {(result.optimized.kpis.wip_holding_days ?? 0).toFixed(1)} t-days
@@ -408,10 +408,10 @@ export function FinancialsView() {
 
         <div>
           <div className="text-xs text-slate-400">
-            {isAr ? "تكلفة الاحتفاظ بالمخزون WIP" : "Weekly WIP & Container Holding Cost"}
+            {isAr ? "تكلفة الاحتفاظ بالمخزون تحت التشغيل" : "Weekly cost of holding unfinished stock"}
           </div>
           <div dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-emerald-300">
-            {fmtDisp(opt.wip_holding_cost)} (FIFO: {fmtDisp(base.wip_holding_cost)})
+            {fmtDisp(opt.wip_holding_cost)} ({isAr ? "الآن" : "now"}: {fmtDisp(base.wip_holding_cost)})
           </div>
         </div>
       </div>
@@ -472,7 +472,7 @@ export function FinancialsView() {
             <ArrowUpRight className="h-3.5 w-3.5" />
             <span>
               {marginLiftPts >= 0 ? "+" : ""}
-              {marginLiftPts.toFixed(1)}% {isAr ? "تحسن هامش عن FIFO" : "margin lift vs FIFO"}
+              {marginLiftPts.toFixed(1)}% {isAr ? "تحسّن في الهامش عن طريقتك الحالية" : "margin lift vs your current way"}
             </span>
           </div>
         </div>
@@ -495,7 +495,7 @@ export function FinancialsView() {
               {fin.profit_lift_pct >= 0 ? "+" : ""}
               {fin.profit_lift_pct.toFixed(1)}%
             </span>{" "}
-            {isAr ? "مقابل FIFO" : "vs Naive FIFO"}
+            {isAr ? "مقابل طريقتك الحالية" : "vs your current way"}
           </div>
         </div>
 
@@ -628,7 +628,7 @@ export function FinancialsView() {
                 />
                 <Legend wrapperStyle={{ fontSize: "12px" }} />
                 <Bar
-                  dataKey={isAr ? "خط الأساس FIFO" : "Naive FIFO"}
+                  dataKey={isAr ? "طريقتك الحالية" : "Your current way"}
                   fill="#64748b"
                   radius={[6, 6, 0, 0]}
                 />
@@ -705,7 +705,7 @@ export function FinancialsView() {
                 <th className="sticky start-0 z-10 bg-slate-900/95 px-3.5 py-3 text-start sm:px-5">
                   {isAr ? "البند المالي" : "Line Item"}
                 </th>
-                <th className="px-4 py-3 text-end">{isAr ? "خط الأساس FIFO" : "Naive FIFO Baseline"}</th>
+                <th className="px-4 py-3 text-end">{isAr ? "طريقتك الحالية" : "Your current way"}</th>
                 <th className="px-4 py-3 text-end">{isAr ? "الخطة الجديدة" : "New plan"}</th>
                 <th className="px-4 py-3 text-end">{isAr ? "الفرق (الوفر / المكسب)" : "Delta (Savings / Gain)"}</th>
                 <th className="px-5 py-3 text-end">{isAr ? "التغير %" : "% Change"}</th>

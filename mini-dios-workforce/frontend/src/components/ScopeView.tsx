@@ -59,13 +59,13 @@ export function ScopeView() {
         </div>
       )}
 
-      <NeedsAttentionCard />
-
-      <PressNowNext />
-
-      <div data-tour="money-summary" className="min-w-0">
-        <SavingsLine />
+      {/* Side by side on wide screens so the savings line stays above the fold at 1440x900. */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+        <NeedsAttentionCard />
+        <PressNowNext />
       </div>
+
+      <SavingsLine />
 
       <PressWeekSnapshot />
 
@@ -528,6 +528,7 @@ function SavingsLine() {
     <button
       type="button"
       data-testid="today-savings-line"
+      data-tour="money-summary"
       onClick={() => setActiveView("financials")}
       className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-start text-sm text-emerald-100 transition hover:bg-emerald-500/15"
     >
@@ -564,7 +565,7 @@ function PressNowNext() {
           <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
         </button>
       </div>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {queues.map(({ press, entries }) => {
           const first = entries[0];
           const next = entries[1];
