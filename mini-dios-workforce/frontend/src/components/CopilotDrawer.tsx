@@ -163,7 +163,7 @@ export function CopilotDrawer() {
               <div className="flex items-center gap-2">
                 <h2 className="truncate text-sm font-bold text-white">{t.askBtn}</h2>
               </div>
-              <p className="truncate text-[11px] text-slate-400">{t.askBtnTitle}</p>
+              <p className="truncate text-xs text-slate-400">{t.askBtnTitle}</p>
             </div>
           </div>
           <button
@@ -238,7 +238,7 @@ export function CopilotDrawer() {
           <>
         {/* Starter Chips (Single-row scroll strip on mobile, wrapped on desktop) */}
         <div className="shrink-0 border-b border-slate-800/80 bg-slate-950/60 px-4 py-2.5 sm:px-5 sm:py-3">
-          <div className="mb-1.5 text-[11px] font-semibold text-slate-400">{t.copilotQuickPrompts}</div>
+          <div className="mb-1.5 text-xs font-semibold text-slate-400">{t.copilotQuickPrompts}</div>
           <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto snap-x whitespace-nowrap pb-0.5 md:flex-wrap md:overflow-visible md:whitespace-normal">
             {quickPrompts.map((qp, idx) => (
               <button
@@ -247,13 +247,13 @@ export function CopilotDrawer() {
                 data-testid={qp.testId}
                 disabled={isSimulating}
                 onClick={() => void handleSubmit(qp.prompt)}
-                className="min-h-[36px] shrink-0 snap-start rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 hover:text-white disabled:opacity-50 md:min-h-0"
+                className="min-h-[36px] shrink-0 snap-start rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 hover:text-white disabled:opacity-50 md:min-h-0"
               >
                 {qp.label}
               </button>
             ))}
           </div>
-          <div className="mb-1.5 mt-2.5 text-[11px] font-semibold text-amber-300/90">{t.shocksTitle}</div>
+          <div className="mb-1.5 mt-2.5 text-xs font-semibold text-amber-300/90">{t.shocksTitle}</div>
           <div
             data-testid="copilot-shock-row"
             className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto snap-x whitespace-nowrap pb-0.5 md:flex-wrap md:overflow-visible md:whitespace-normal"
@@ -265,7 +265,7 @@ export function CopilotDrawer() {
                 data-testid={qp.testId}
                 disabled={isSimulating}
                 onClick={() => void handleSubmit(qp.prompt)}
-                className="min-h-[40px] shrink-0 snap-start rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/20 disabled:opacity-50"
+                className="min-h-[40px] shrink-0 snap-start rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/20 disabled:opacity-50"
               >
                 {qp.label}
               </button>
@@ -317,7 +317,7 @@ export function CopilotDrawer() {
                           <Search className="h-3.5 w-3.5" />
                           <span>{m.response.bottleneck.headline}</span>
                         </div>
-                        <ul className="list-disc space-y-1 ps-4 text-[11px] text-slate-200">
+                        <ul className="list-disc space-y-1 ps-4 text-xs text-slate-200">
                           {m.response.bottleneck.facts.map((f, fi) => (
                             <li key={fi}>{f}</li>
                           ))}
@@ -328,13 +328,13 @@ export function CopilotDrawer() {
                     {/* Strategy Comparison Table */}
                     {m.response.comparison && (
                       <div className="overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/70">
-                        <div className="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2 text-[11px] font-bold text-cyan-300">
+                        <div className="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2 text-xs font-bold text-cyan-300">
                           <Scale className="h-3.5 w-3.5" />
                           <span>
                             {m.response.comparison.strategy_a_name} vs. {m.response.comparison.strategy_b_name}
                           </span>
                         </div>
-                        <table className="w-full text-[11px]">
+                        <table className="w-full text-xs">
                           <thead>
                             <tr className="border-b border-slate-800 text-slate-400">
                               <th className="px-2.5 py-1.5 text-start">Metric</th>
@@ -364,7 +364,7 @@ export function CopilotDrawer() {
                         className="rounded-xl border border-emerald-500/45 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-slate-900/90 p-3 text-xs shadow-md"
                       >
                         <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-emerald-300 text-[10px]">
+                          <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-emerald-300 text-xs">
                             <Scale className="h-3.5 w-3.5 text-emerald-400" />
                             <span>
                               {lang === "ar"
@@ -374,7 +374,7 @@ export function CopilotDrawer() {
                           </span>
                           <span
                             dir="ltr"
-                            className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold ${
+                            className={`rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
                               m.response.financial_tradeoff_summary.is_positive_net
                                 ? "bg-emerald-500/25 text-emerald-200"
                                 : "bg-amber-500/25 text-amber-200"
@@ -388,12 +388,12 @@ export function CopilotDrawer() {
                             )}
                           </span>
                         </div>
-                        <p className="text-[11px] font-semibold leading-relaxed text-white">
+                        <p className="text-xs font-semibold leading-relaxed text-white">
                           {lang === "ar"
                             ? m.response.financial_tradeoff_summary.headline_ar
                             : m.response.financial_tradeoff_summary.headline_en}
                         </p>
-                        <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-2 text-[10px]">
+                        <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-2 text-xs">
                           <div>
                             <span className="text-slate-400">
                               {lang === "ar" ? "التكلفة المدفوعة:" : "Cost Paid:"}
@@ -437,7 +437,7 @@ export function CopilotDrawer() {
                         simRes?.workforce?.optimized?.kpis;
                       if (!simRes?.scorecard) return null;
                       return (
-                        <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px]">
+                        <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs">
                           {simRisk && (
                             <div>
                               <span className="text-slate-400">
@@ -520,9 +520,9 @@ export function CopilotDrawer() {
                           {m.applied && appliedDelta && (
                             <div
                               data-testid="copilot-applied-delta-banner"
-                              className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-100 space-y-1.5"
+                              className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-2.5 text-xs text-emerald-100 space-y-1.5"
                             >
-                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
+                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-bold">
                                 <span className="rounded bg-emerald-500/25 px-1.5 py-0.5 text-emerald-200">
                                   {lang === "ar" ? "تم التطبيق على اللوحة" : "Applied to Dashboard"}
                                 </span>
@@ -556,7 +556,7 @@ export function CopilotDrawer() {
                               {(lang === "ar"
                                 ? appliedDelta.ceilingNoteAr
                                 : appliedDelta.ceilingNoteEn) && (
-                                <div className="rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 py-1.5 text-[10px] text-amber-200">
+                                <div className="rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 py-1.5 text-xs text-amber-200">
                                   {lang === "ar"
                                     ? appliedDelta.ceilingNoteAr
                                     : appliedDelta.ceilingNoteEn}
@@ -568,7 +568,7 @@ export function CopilotDrawer() {
                       )}
 
                     {/* Timing Bar */}
-                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/60 pt-1.5 font-mono text-[10px] text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/60 pt-1.5 font-mono text-xs text-slate-400">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3 text-amber-400" />
                         Total: {m.response.timing.total_ms}ms
@@ -578,7 +578,7 @@ export function CopilotDrawer() {
                       <span>•</span>
                       <span>{lang === "ar" ? "الخطة" : "Plan"}: {m.response.timing.solver_ms}ms</span>
                       <span>•</span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] uppercase text-slate-300">
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs uppercase text-slate-300">
                         {m.response.source}
                       </span>
                     </div>
@@ -593,7 +593,7 @@ export function CopilotDrawer() {
               <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
               <div>
                 <div className="font-semibold">{t.copilotSimulating}</div>
-                <div className="text-[11px] text-cyan-300/80">
+                <div className="text-xs text-cyan-300/80">
                   {lang === "ar" ? "جارٍ تحديث الخطة..." : "Updating the plan..."}
                 </div>
               </div>

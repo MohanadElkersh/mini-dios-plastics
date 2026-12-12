@@ -218,11 +218,11 @@ export function ScenarioComparisonMatrix() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-white">{t.compareMatrixTitle}</h3>
-              <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+              <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300">
                 {pinnedScenarios.length}/3
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">{t.compareMatrixSubtitle}</p>
+            <p className="text-xs text-slate-400">{t.compareMatrixSubtitle}</p>
           </div>
         </div>
 
@@ -231,7 +231,7 @@ export function ScenarioComparisonMatrix() {
             type="button"
             data-testid="btn-clear-pinned"
             onClick={clearPinnedScenarios}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-200"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-200"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>{t.compareClearAllBtn}</span>
@@ -240,7 +240,7 @@ export function ScenarioComparisonMatrix() {
             type="button"
             data-testid="btn-toggle-compare-collapse"
             onClick={() => setCollapsed((c) => !c)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-slate-600"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600"
           >
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
@@ -257,7 +257,7 @@ export function ScenarioComparisonMatrix() {
           )}
 
           {/* Mobile-only swipe hint */}
-          <div className="flex items-center justify-end text-[11px] font-medium text-cyan-300 md:hidden">
+          <div className="flex items-center justify-end text-xs font-medium text-cyan-300 md:hidden">
             <span>{t.matrixSwipeHint}</span>
           </div>
 
@@ -265,7 +265,7 @@ export function ScenarioComparisonMatrix() {
             <table className="w-full min-w-[620px] border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="sticky start-0 z-10 w-36 min-w-[135px] max-w-[150px] border-e border-slate-800/80 bg-[#0d1425]/95 px-2.5 py-3 text-start text-[11px] font-semibold uppercase tracking-wider text-slate-400 backdrop-blur-sm sm:w-56 sm:max-w-none sm:px-3">
+                  <th className="sticky start-0 z-10 w-36 min-w-[135px] max-w-[150px] border-e border-slate-800/80 bg-[#0d1425]/95 px-2.5 py-3 text-start text-xs font-semibold uppercase tracking-wider text-slate-400 backdrop-blur-sm sm:w-56 sm:max-w-none sm:px-3">
                     {isAr ? "المؤشر التنفيذي" : "Executive KPI"}
                   </th>
                   {pinnedScenarios.map((snap, idx) => {
@@ -280,16 +280,16 @@ export function ScenarioComparisonMatrix() {
                         <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
                           <div className="mb-1.5 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-cyan-500/20 font-mono text-[11px] font-bold text-cyan-300">
+                              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-cyan-500/20 font-mono text-xs font-bold text-cyan-300">
                                 {snap.slot}
                               </span>
                               {idx === 0 && (
-                                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold text-slate-300">
                                   {t.compareAnchorBadge}
                                 </span>
                               )}
                               {isActive && (
-                                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs font-semibold text-emerald-300">
                                   {t.comparePromotedBadge}
                                 </span>
                               )}
@@ -298,7 +298,7 @@ export function ScenarioComparisonMatrix() {
                               type="button"
                               data-testid={`btn-remove-pin-${snap.slot}`}
                               onClick={() => removePinnedScenario(snap.slot)}
-                              className="text-slate-500 transition hover:text-rose-300"
+                              className="text-slate-400 transition hover:text-rose-300"
                               title={isAr ? "حذف" : "Remove"}
                             >
                               <X className="h-3.5 w-3.5" />
@@ -343,7 +343,7 @@ export function ScenarioComparisonMatrix() {
                                   setEditingSlot(snap.slot);
                                   setDraftLabel(snap.label);
                                 }}
-                                className="shrink-0 text-slate-500 hover:text-cyan-300"
+                                className="shrink-0 text-slate-400 hover:text-cyan-300"
                                 title={t.compareRenameHint}
                               >
                                 <Edit3 className="h-3 w-3" />
@@ -356,7 +356,7 @@ export function ScenarioComparisonMatrix() {
                             type="button"
                             data-testid={`btn-promote-pin-${snap.slot}`}
                             onClick={() => promotePinnedScenario(snap.slot)}
-                            className={`inline-flex w-full items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                            className={`inline-flex w-full items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                               isActive
                                 ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
                                 : "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500 hover:text-slate-950"
@@ -427,7 +427,7 @@ export function ScenarioComparisonMatrix() {
                               {isBest && (
                                 <span
                                   data-testid={`compare-best-${row.id}-${snap.slot}`}
-                                  className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300"
+                                  className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-xs font-bold uppercase text-emerald-300"
                                 >
                                   <Award className="h-2.5 w-2.5" />
                                   {t.compareBestBadge}
@@ -436,7 +436,7 @@ export function ScenarioComparisonMatrix() {
                             </div>
 
                             {row.renderSecondary && (
-                              <div className="mt-0.5 whitespace-nowrap font-mono text-[10px] text-slate-400">
+                              <div className="mt-0.5 whitespace-nowrap font-mono text-xs text-slate-400">
                                 {row.renderSecondary(snap, currency)}
                               </div>
                             )}
@@ -444,9 +444,9 @@ export function ScenarioComparisonMatrix() {
                             {delta !== null && row.formatDelta && (
                               <div
                                 dir="ltr"
-                                className={`mt-1 whitespace-nowrap font-mono text-[10px] font-semibold ${
+                                className={`mt-1 whitespace-nowrap font-mono text-xs font-semibold ${
                                   deltaIsGood === null
-                                    ? "text-slate-500"
+                                    ? "text-slate-400"
                                     : deltaIsGood
                                     ? "text-emerald-400"
                                     : "text-rose-400"
@@ -473,7 +473,7 @@ export function ScenarioComparisonMatrix() {
                     return (
                       <td key={`toggles_${snap.id}`} className="px-3 py-3 align-top">
                         {tags.length === 0 ? (
-                          <span className="rounded bg-slate-800/80 px-2 py-0.5 text-[10px] text-slate-400">
+                          <span className="rounded bg-slate-800/80 px-2 py-0.5 text-xs text-slate-400">
                             {t.compareNoDisruptions}
                           </span>
                         ) : (
@@ -481,7 +481,7 @@ export function ScenarioComparisonMatrix() {
                             {tags.map((tag, i) => (
                               <span
                                 key={i}
-                                className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200"
+                                className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-200"
                               >
                                 {tag}
                               </span>

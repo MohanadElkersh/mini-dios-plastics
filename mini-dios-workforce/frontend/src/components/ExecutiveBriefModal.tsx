@@ -123,7 +123,7 @@ export function ExecutiveBriefModal() {
               <h2 className="truncate text-sm font-bold text-slate-100 sm:text-lg">
                 {t.executiveBriefTitle}
               </h2>
-              <p className="truncate text-[11px] text-slate-400 sm:text-xs">
+              <p className="truncate text-xs text-slate-400 sm:text-xs">
                 {t.executiveBriefSubtitle}
               </p>
             </div>
@@ -178,7 +178,7 @@ export function ExecutiveBriefModal() {
                 onClick={() =>
                   triggerExecutivePdfPrint(audienceTab === "manager" ? "brief_manager" : "brief_owner")
                 }
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
               >
                 <Printer className="h-3.5 w-3.5 text-amber-400" />
                 <span>{t.printPdfBtn}</span>
@@ -211,7 +211,7 @@ export function ExecutiveBriefModal() {
                         setBriefModalOpen(false);
                         setBacktestModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
                     >
                       <History className="h-3.5 w-3.5" />
                       <span>{t.backtestBtn}</span>
@@ -225,7 +225,7 @@ export function ExecutiveBriefModal() {
                           ? "١. تحويل خبرة التشغيل إلى أصل مؤسسي دائم"
                           : "1. Institutional Memory (Permanent Company Asset)"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? "توثيق قواعد تسلسل الألوان وتوافق القوالب وتجفيف الخامات داخل محرك رياضي دائم لا يغادر المصنع أبداً."
                           : "Captures veteran floor know-how (color purge sequences, mold compatibilities, pre-drying rules) into a permanent digital asset."}
@@ -238,7 +238,7 @@ export function ExecutiveBriefModal() {
                           ? "٢. إنهاء الخلاف اليومي بين الإنتاج والمخازن والمالية"
                           : "2. Ending Cross-Department Friction in One Click"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {!syncOn
                           ? fillTpl(t.briefContainerSyncOffBody, {
                               pct: (opt?.kpis.warehouse_utilization_pct ?? 0).toFixed(0),
@@ -256,7 +256,7 @@ export function ExecutiveBriefModal() {
                           ? "٣. العائد النقدي السنوي والطاقة المحررة"
                           : "3. Annualized Cash & Unlocked Selling Capacity"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? `وفر سنوي متوقع ${fmtCur(result.financials.annual_projected_savings)} مع تحرير ${result.financials.unlocked_capacity_hours.toFixed(1)} ساعة إنتاج أسبوعياً.`
                           : `Projects ${fmtCur(result.financials.annual_projected_savings)} annualized savings while freeing ${result.financials.unlocked_capacity_hours.toFixed(1)} press hours/week for extra sales.`}
@@ -269,7 +269,7 @@ export function ExecutiveBriefModal() {
                           ? "٤. إثبات العائد قبل الدفع (اختبار 30 يوماً)"
                           : "4. Zero-Risk 1-Month Historical Backtest Proof"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? "إعادة تشغيل سجلات الشهر الماضي تثبت استرداد قيمة النظام خلال أيام معدودة من وفورات الهالك والوقت الإضافي."
                           : "Replaying your past 30-day press logs proves full license payback in days from purge scrap and overtime savings alone."}
@@ -288,7 +288,7 @@ export function ExecutiveBriefModal() {
                         ? "درع القرار الهندسي لمدير المصنع والإنتاج: إثبات رياضي يحميك من الضغوط اليومية"
                         : "Plant & Production Manager Decision Shield: Mathematical Proof Against Floor Firefighting"}
                     </h3>
-                    <span className="rounded-full border border-cyan-400/40 bg-cyan-500/20 px-2.5 py-0.5 text-[10px] font-bold text-cyan-200">
+                    <span className="rounded-full border border-cyan-400/40 bg-cyan-500/20 px-2.5 py-0.5 text-xs font-bold text-cyan-200">
                       {isAr ? "درع القرار الهندسي" : "DECISION SHIELD"}
                     </span>
                   </div>
@@ -300,7 +300,7 @@ export function ExecutiveBriefModal() {
                           ? "١. تبرير رياضي فوري للوقت الإضافي وعمالة الإسناد"
                           : "1. Mathematical Proof for Overtime & Relief Staffing"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? `تغطية الورديات الحالية ${(result.workforce?.optimized.kpis.coverage_pct ?? 100).toFixed(1)}% مع جاهزية تبديل قوالب ${(result.workforce?.optimized.kpis.changeover_readiness_pct ?? 100).toFixed(0)}% — دليل رقمي واضح عند طلب دعم عمالة.`
                           : `Gives you exact shift coverage (${(result.workforce?.optimized.kpis.coverage_pct ?? 100).toFixed(1)}%) and mold-change readiness (${(result.workforce?.optimized.kpis.changeover_readiness_pct ?? 100).toFixed(0)}%) to justify staffing requests to ownership.`}
@@ -313,7 +313,7 @@ export function ExecutiveBriefModal() {
                           ? "٢. حماية فترات الصيانة الوقائية للقوالب"
                           : "2. Protected mold maintenance stops"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? "يحجز النظام صيانة القوالب الحرجة رياضياً قبل تجاوز 95% من عمر الضربات ليمنع كسر القالب تحت ضغط المبيعات."
                           : "Automatically locks mandatory mold PM windows before 95% shot limits so Sales can never force a run that damages a cavity."}
@@ -326,7 +326,7 @@ export function ExecutiveBriefModal() {
                           ? "٣. كشف التكلفة الحقيقية للأوامر العاجلة"
                           : "3. Instant Rush-Order Trade-Off Shield"}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? "عندما تطلب المبيعات إدخال أمر عاجل يكسر تسلسل الألوان، يظهر النظام فوراً تكلفة الهالك والتأخير الناتج بالأرقام."
                           : "When Sales demands a mid-week color break, show them the exact purge scrap kg and export delay cost in 2 seconds."}
@@ -339,7 +339,7 @@ export function ExecutiveBriefModal() {
                           ? `٤. جدول ورديات وماكينات خالٍ من التعارضات (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} قيد)`
                           : `4. Zero-Violation Floor Execution (${totalChecks ? `${passedCount}/${totalChecks}` : "—"} Constraints)`}
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {isAr
                           ? "تحقق آلي من توافق القوالب، ساعات تجفيف PET/ABS، وعدم تشغيل قالب واحد على ماكينتين في نفس اللحظة."
                           : "Guarantees zero mold collisions, respected PET/ABS drying lead times, and 11h worker rest compliance every shift."}
@@ -355,11 +355,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-emerald-400 mb-1">
                     <TrendingUp className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-emerald-300/80">{t.metricNetSavings}</div>
+                  <div className="text-xs font-medium text-emerald-300/80">{t.metricNetSavings}</div>
                   <div dir="ltr" className="mt-1 text-base font-bold text-emerald-400 font-mono">
                     {fmtCur(result ? headlineSavings(result).weekly : 0)}
                   </div>
-                  <div dir="ltr" className="text-[10px] text-emerald-400/80 font-mono mt-0.5">
+                  <div dir="ltr" className="text-xs text-emerald-400/80 font-mono mt-0.5">
                     {result ? formatSavingsPct(headlineSavings(result).pct) : ""}
                   </div>
                 </div>
@@ -368,11 +368,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-amber-400 mb-1">
                     <Droplet className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-amber-300/80">{t.metricScrapCut}</div>
+                  <div className="text-xs font-medium text-amber-300/80">{t.metricScrapCut}</div>
                   <div className="mt-1 text-base font-bold text-amber-400 font-mono">
                     {sc?.purge_scrap_kg_saved.toFixed(1)} kg
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-xs text-slate-400 font-mono mt-0.5">
                     {t.briefCapScrapCut}
                   </div>
                 </div>
@@ -381,11 +381,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-cyan-400 mb-1">
                     <Clock className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-cyan-300/80">{t.metricHoursSaved}</div>
+                  <div className="text-xs font-medium text-cyan-300/80">{t.metricHoursSaved}</div>
                   <div className="mt-1 text-base font-bold text-cyan-400 font-mono">
                     {sc?.changeover_hours_saved.toFixed(1)} {isAr ? "ساعة" : "hrs"}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-xs text-slate-400 font-mono mt-0.5">
                     {t.briefCapChangeoverCut}
                   </div>
                 </div>
@@ -394,11 +394,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-rose-400 mb-1">
                     <AlertTriangle className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-rose-300/80">{t.metricLatePenalties}</div>
+                  <div className="text-xs font-medium text-rose-300/80">{t.metricLatePenalties}</div>
                   <div dir="ltr" className="mt-1 text-base font-bold text-rose-400 font-mono">
                     {fmtCur(lateSaved)}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-xs text-slate-400 font-mono mt-0.5">
                     {t.briefCapPenaltiesSaved}
                   </div>
                 </div>
@@ -407,11 +407,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-yellow-400 mb-1">
                     <Zap className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-yellow-300/80">{t.metricEnergySaved}</div>
+                  <div className="text-xs font-medium text-yellow-300/80">{t.metricEnergySaved}</div>
                   <div dir="ltr" className="mt-1 text-base font-bold text-yellow-400 font-mono">
                     {fmtCur(energySaved)}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-xs text-slate-400 font-mono mt-0.5">
                     {t.briefCapTariffOptimized}
                   </div>
                 </div>
@@ -420,11 +420,11 @@ export function ExecutiveBriefModal() {
                   <div className="flex items-center justify-center text-purple-400 mb-1">
                     <Scale className="h-4 w-4" />
                   </div>
-                  <div className="text-[11px] font-medium text-purple-300/80">{t.metricOeeOtif}</div>
+                  <div className="text-xs font-medium text-purple-300/80">{t.metricOeeOtif}</div>
                   <div className="mt-1 text-base font-bold text-purple-400 font-mono">
                     {opt?.kpis.oee_pct.toFixed(1)}% / {opt?.kpis.otif_pct.toFixed(0)}%
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-xs text-slate-400 font-mono mt-0.5">
                     {t.briefCapOeeOtif}
                   </div>
                 </div>
@@ -445,7 +445,7 @@ export function ExecutiveBriefModal() {
                     </h3>
                   </div>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-full border px-2 py-0.5 text-xs font-bold ${
                       totalChecks > 0 && !anyViolated
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                         : "bg-rose-500/15 border-rose-500/40 text-rose-300"
@@ -472,11 +472,11 @@ export function ExecutiveBriefModal() {
                         ) : status === "violated" ? (
                           <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
                         ) : (
-                          <Clock className="h-4 w-4 text-slate-500 shrink-0" />
+                          <Clock className="h-4 w-4 text-slate-400 shrink-0" />
                         )}
-                        <span className="min-w-0 text-slate-300 text-[11px] leading-tight">
+                        <span className="min-w-0 text-slate-300 text-xs leading-tight">
                           {label}
-                          <span className={`ms-1.5 font-semibold ${ok ? "text-emerald-400" : status === "violated" ? "text-rose-300" : "text-slate-500"}`}>
+                          <span className={`ms-1.5 font-semibold ${ok ? "text-emerald-400" : status === "violated" ? "text-rose-300" : "text-slate-400"}`}>
                             ({statusText[status]})
                           </span>
                         </span>
@@ -497,7 +497,7 @@ export function ExecutiveBriefModal() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-start text-xs text-slate-300">
                     <thead>
-                      <tr className="border-b border-slate-800 text-[11px] text-slate-400">
+                      <tr className="border-b border-slate-800 text-xs text-slate-400">
                         <th className="pb-2 pe-2 font-medium">{t.briefColResinCode}</th>
                         <th className="pb-2 pe-2 font-medium">{t.briefColVirginUsed}</th>
                         <th className="pb-2 pe-2 font-medium">{t.briefColRegrindUsed}</th>
@@ -506,7 +506,7 @@ export function ExecutiveBriefModal() {
                         <th className="pb-2 font-medium text-emerald-400">{t.briefColScrapSaved}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/50 font-mono text-[11px]">
+                    <tbody className="divide-y divide-slate-800/50 font-mono text-xs">
                       {opt?.resin_usage.map((r) => {
                         const baseScrap = base?.resin_usage.find((b) => b.resin_code === r.resin_code)?.purge_scrap_kg ?? 0;
                         const saved = Math.max(0, baseScrap - r.purge_scrap_kg);
@@ -536,36 +536,36 @@ export function ExecutiveBriefModal() {
                     {t.auditHistoryTitle}
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4 font-mono text-slate-400">
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 font-mono text-slate-400">
                   <div>
-                    <span className="text-slate-500">{t.briefRunId} </span>
+                    <span className="text-slate-400">{t.briefRunId} </span>
                     <span className="text-cyan-300">{result.run_id.slice(0, 8)}...</span>
                   </div>
                   <div className="col-span-2 sm:col-span-4" data-testid="brief-plan-stamp">
-                    <span className="text-slate-500">{t.planStampLabel}: </span>
+                    <span className="text-slate-400">{t.planStampLabel}: </span>
                     <span dir="ltr" className="text-slate-200">
                       {formatPlanStamp(result.created_at, lang)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500">{t.briefSolveTime} </span>
+                    <span className="text-slate-400">{t.briefSolveTime} </span>
                     <span className="text-slate-200">{result.solve_time_ms} ms</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">{t.briefRamadanShift} </span>
+                    <span className="text-slate-400">{t.briefRamadanShift} </span>
                     <span className={config.ramadan_shift_mode ? "text-emerald-400" : "text-slate-400"}>
                       {config.ramadan_shift_mode ? t.stateOn : t.stateOff}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500">{t.briefPeakTariffAvoid} </span>
+                    <span className="text-slate-400">{t.briefPeakTariffAvoid} </span>
                     <span className={config.avoid_peak_tariff_hrs ? "text-emerald-400" : "text-slate-400"}>
                       {config.avoid_peak_tariff_hrs ? t.stateOn : t.stateOff}
                     </span>
                   </div>
                 </div>
                 {audit && (
-                  <div className="mt-2 text-[10px] font-mono text-slate-500 truncate">
+                  <div className="mt-2 text-xs font-mono text-slate-400 truncate">
                     SHA256: {audit.schedule_sha256}
                   </div>
                 )}
@@ -576,7 +576,7 @@ export function ExecutiveBriefModal() {
 
         {/* Sticky Footer */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-950/90 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-3">
-          <span className="hidden text-[11px] text-slate-400 sm:inline">
+          <span className="hidden text-xs text-slate-400 sm:inline">
             {t.deterministicFooter}
           </span>
           <button

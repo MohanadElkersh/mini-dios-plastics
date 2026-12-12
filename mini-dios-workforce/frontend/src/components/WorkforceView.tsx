@@ -93,7 +93,7 @@ function shiftCellStyle(cell: string): string {
     case "SICK":
       return "border-rose-500/50 bg-rose-500/20 text-rose-200";
     default:
-      return "border-slate-800 bg-slate-900/60 text-slate-500";
+      return "border-slate-800 bg-slate-900/60 text-slate-400";
   }
 }
 
@@ -485,14 +485,14 @@ export function WorkforceView() {
               {config.ramadan_shift_mode && (
                 <span
                   data-testid="wf-ramadan-badge"
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-200"
                 >
                   <Moon className="h-3 w-3" />
                   {isAr ? "رمضان: 4×6 ساعات • حد 36 ساعة/أسبوع" : "Ramadan: 4×6h Shifts • 36h/wk Cap"}
                 </span>
               )}
               {hasPendingEdits && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-200">
                   <Sparkles className="h-3 w-3" />
                   {isAr ? "تعديلات جديدة: اضغط تحديث الخطة" : "New changes: press Update plan"}
                 </span>
@@ -508,7 +508,7 @@ export function WorkforceView() {
 
         <div className="flex flex-wrap items-center gap-2">
           {wf && (
-            <span className="hidden rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 font-mono text-[11px] text-slate-300 sm:inline-flex items-center gap-1.5">
+            <span className="hidden rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 font-mono text-xs text-slate-300 sm:inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
               {wf.shift_hours} {uiLabel(lang, "h/shift")}
             </span>
@@ -572,11 +572,11 @@ export function WorkforceView() {
                     : "A. Weekly Shift Roster Matrix (Worker × Sun–Sat)"}
                 </h3>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 {wf.shift_names.map((sn) => (
                   <span
                     key={sn}
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${shiftCellStyle(sn)}`}
+                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${shiftCellStyle(sn)}`}
                   >
                     <span>{shiftLabels[sn] ?? sn}</span>
                     <span dir="ltr" className="font-mono opacity-80">
@@ -589,7 +589,7 @@ export function WorkforceView() {
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Optimized vs Baseline switcher */}
-              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-semibold">
+              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setRosterPlanMode("optimized")}
@@ -653,7 +653,7 @@ export function WorkforceView() {
           {/* Matrix Table */}
           <div className="max-h-[430px] overflow-auto touch-pan-x">
             <table className="w-full min-w-[680px] text-start text-xs">
-              <thead className="sticky top-0 z-20 bg-slate-900 text-[11px] uppercase text-slate-400">
+              <thead className="sticky top-0 z-20 bg-slate-900 text-xs uppercase text-slate-400">
                 <tr>
                   <th className="sticky start-0 z-20 bg-slate-900/95 px-4 py-2.5 text-start">{isAr ? "العامل" : "Worker"}</th>
                   <th className="px-3 py-2.5 text-start">{isAr ? "الدور" : "Role"}</th>
@@ -678,12 +678,12 @@ export function WorkforceView() {
                     >
                       <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-cyan-300">
+                          <span className="font-mono text-xs font-bold text-cyan-300">
                             {row.worker_id}
                           </span>
                           <span className="font-medium text-white">{row.name}</span>
                           {liveW && liveW.status === "sick" && !row.cells.every((c) => c === "SICK") && (
-                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-xs font-bold text-rose-300">
                               {isAr ? "مريض (بانتظار تحديث الخطة)" : "Sick (update plan to apply)"}
                             </span>
                           )}
@@ -691,7 +691,7 @@ export function WorkforceView() {
                       </td>
                       <td className="whitespace-nowrap px-3 py-2">
                         <span
-                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ROLE_BADGE_CLASSES[row.role]}`}
+                          className={`inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${ROLE_BADGE_CLASSES[row.role]}`}
                         >
                           {roleLabels[row.role]}
                         </span>
@@ -699,7 +699,7 @@ export function WorkforceView() {
                       {row.cells.map((cell, idx) => (
                         <td key={idx} className="px-1.5 py-2 text-center">
                           <span
-                            className={`inline-block min-w-[66px] rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${shiftCellStyle(cell)}`}
+                            className={`inline-block min-w-[66px] rounded-md border px-1.5 py-0.5 text-xs font-bold ${shiftCellStyle(cell)}`}
                           >
                             {shiftLabels[cell] ?? cell}
                           </span>
@@ -710,11 +710,11 @@ export function WorkforceView() {
                       </td>
                       <td className="px-3 py-2 text-end font-mono" dir="ltr">
                         {row.overtime_hours > 0 ? (
-                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-bold text-amber-300">
                             +{row.overtime_hours}h
                           </span>
                         ) : (
-                          <span className="text-slate-600">0h</span>
+                          <span className="text-slate-400">0h</span>
                         )}
                       </td>
                       <td className="px-4 py-2 text-end font-mono text-slate-300" dir="ltr">
@@ -741,11 +741,11 @@ export function WorkforceView() {
                   {isAr ? "من غائب اليوم؟" : "Who is off sick?"}
                 </h3>
               </div>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 {isAr ? "اضغط للتبديل بين حاضر ومريض" : "Tap to switch between in and sick"}
               </span>
             </div>
-            <p className="mb-3 text-[11px] text-slate-400">
+            <p className="mb-3 text-xs text-slate-400">
               {isAr
                 ? "سجّل غياب فني أو مشغل بضغطة واحدة، ثم اضغط تحديث الخطة لإعادة توزيع الورديات."
                 : "Mark a technician or operator as off sick with one tap, then press Update plan to rebalance the shifts."}
@@ -759,16 +759,16 @@ export function WorkforceView() {
                     type="button"
                     data-testid={`quick-sick-${w.worker_id}`}
                     onClick={() => handleToggleSick(w.worker_id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                       isSick
                         ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
                         : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:text-white"
                     }`}
                   >
-                    <span className="font-mono text-[10px] opacity-80">{w.worker_id}</span>
+                    <span className="font-mono text-xs opacity-80">{w.worker_id}</span>
                     <span>{w.name.split(" ")[0]}</span>
                     <span
-                      className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase ${
+                      className={`rounded px-1 py-0.5 text-xs font-bold uppercase ${
                         isSick ? "bg-rose-500 text-white" : "bg-emerald-500/20 text-emerald-300"
                       }`}
                     >
@@ -787,7 +787,7 @@ export function WorkforceView() {
                 <span
                   key={c.id}
                   title={whcLabels[c.id] ?? c.name}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${
                     c.passed
                       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                       : "border-rose-500/40 bg-rose-500/15 text-rose-200"
@@ -818,7 +818,7 @@ export function WorkforceView() {
               {isAr ? `${activeCount} نشط | ${sickCount} مرضي` : `${activeCount} Active | ${sickCount} Sick`}
             </span>
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
             <span>
               {isAr ? `إجمالي: ${workers.length}` : `Total: ${workers.length}`}
               {onLeaveCount > 0 ? (isAr ? ` • ${onLeaveCount} إجازة` : ` • ${onLeaveCount} Leave`) : ""}
@@ -841,7 +841,7 @@ export function WorkforceView() {
           <div className="mt-2 font-mono text-2xl font-extrabold text-emerald-300" dir="ltr">
             {wf ? fmtMoney(wf.labor_cost_saved) : "—"}
           </div>
-          <div className="mt-1.5 text-[11px] text-emerald-200/80" dir="ltr">
+          <div className="mt-1.5 text-xs text-emerald-200/80" dir="ltr">
             {optKpis && baseKpis
               ? `${fmtMoney(baseKpis.total_labor_cost)} → ${fmtMoney(optKpis.total_labor_cost)}`
               : isAr
@@ -864,7 +864,7 @@ export function WorkforceView() {
               {wf ? `-${formatNumber(wf.overtime_hours_cut, 0)}h` : "—"}
             </span>
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-400" dir="ltr">
+          <div className="mt-1.5 text-xs text-slate-400" dir="ltr">
             {optKpis && baseKpis
               ? `${formatNumber(baseKpis.overtime_hours, 0)}h → ${formatNumber(optKpis.overtime_hours, 0)}h ${
                   isAr ? "إضافي" : "OT"
@@ -896,7 +896,7 @@ export function WorkforceView() {
             </span>
             {optKpis && (
               <span
-                className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold ${
                   optKpis.changeover_readiness_pct >= 100
                     ? "bg-emerald-500/15 text-emerald-300"
                     : "bg-rose-500/20 text-rose-200"
@@ -906,7 +906,7 @@ export function WorkforceView() {
               </span>
             )}
           </div>
-          <div className="mt-1.5 truncate text-[11px] text-slate-300">
+          <div className="mt-1.5 truncate text-xs text-slate-300">
             {optKpis?.worst_slot
               ? `${isAr ? "عجز:" : "Gap:"} ${optKpis.worst_slot}`
               : isAr
@@ -939,7 +939,7 @@ export function WorkforceView() {
                 : `${optKpis?.violations ?? 0} Violations`}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "تطابق تفضيلات الورديات:" : "Preference match:"}</span>
             <span className="font-mono font-bold text-cyan-300">
               {optKpis ? `${optKpis.preference_match_pct.toFixed(1)}%` : "—"}
@@ -964,7 +964,7 @@ export function WorkforceView() {
                     : "B. Press-Driven Staffing Demand vs. Scheduled Coverage"}
                 </h3>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-400">
                 {isAr
                   ? "الطلب محسوب تلقائياً من المكابس النشطة وتبديلات القوالب وتجفيف PET/ABS في مخطط جانت. الأعمدة الوردية تشير لعجز تغطية."
                   : "Required floor headcount is derived directly from active presses, mold swaps, PM blocks & PET/ABS drying in Tab 4. Rose bars flag understaffed slots."}
@@ -986,7 +986,7 @@ export function WorkforceView() {
                 ))}
               </select>
 
-              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-semibold">
+              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setChartGroupMode("slot")}
@@ -1063,7 +1063,7 @@ export function WorkforceView() {
                           </div>
                         )}
                         {item.reasons.length > 0 && (
-                          <div className="mt-2 border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
+                          <div className="mt-2 border-t border-slate-800 pt-1.5 text-xs text-slate-400">
                             {item.reasons.map((r, i) => (
                               <div key={i}>• {r}</div>
                             ))}
@@ -1097,14 +1097,14 @@ export function WorkforceView() {
           {/* Bottleneck understaffed slots callout */}
           {understaffedBottlenecks.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 {isAr ? "ورديات بها عجز تغطية:" : "Bottleneck Understaffed Slots:"}
               </span>
               {understaffedBottlenecks.map((c, idx) => (
                 <span
                   key={`${c.day}-${c.shift}-${c.role}-${idx}`}
-                  className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] text-rose-200"
+                  className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-xs text-rose-200"
                 >
                   {dayNames[c.day]} {shiftLabels[c.shift] ?? c.shift} • {roleLabels[c.role]} ({c.scheduled}/
                   {c.required})
@@ -1128,7 +1128,7 @@ export function WorkforceView() {
                 {isAr ? `العمال (${workers.length})` : `Workers (${workers.length})`}
               </h3>
             </div>
-            <p className="mt-0.5 text-[11px] text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-400">
               {isAr
                 ? "إجازات العمال وحالتهم (نشط / مرضي) وإضافة عامل. كل تعديل يُحفظ تلقائياً."
                 : "Leave days, active / sick status and new workers. Every edit saves automatically."}
@@ -1371,7 +1371,7 @@ export function WorkforceView() {
                   <button
                     type="button"
                     onClick={() => setDraft((p) => ({ ...p, certAll: !p.certAll }))}
-                    className={`rounded-md border px-2 py-1 text-[11px] font-bold transition ${
+                    className={`rounded-md border px-2 py-1 text-xs font-bold transition ${
                       draft.certAll
                         ? "border-cyan-500/60 bg-cyan-500/20 text-cyan-200"
                         : "border-slate-700 bg-slate-950 text-slate-400"
@@ -1394,7 +1394,7 @@ export function WorkforceView() {
                                 : [...prev.certPresses, p.machine_id],
                             }))
                           }
-                          className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition ${
+                          className={`rounded-md border px-2 py-1 font-mono text-xs font-semibold transition ${
                             on
                               ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-200"
                               : "border-slate-700 bg-slate-950 text-slate-400"
@@ -1426,7 +1426,7 @@ export function WorkforceView() {
                               : [...prev.approved_leave_days, dIdx].sort((a, b) => a - b),
                           }))
                         }
-                        className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                        className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${
                           on
                             ? "border-teal-400/60 bg-teal-500/25 text-teal-200"
                             : "border-slate-700 bg-slate-950 text-slate-400"
@@ -1469,7 +1469,7 @@ export function WorkforceView() {
         {editWorkers && (
         <div className="overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[720px] text-start text-xs">
-            <thead className="bg-slate-900/70 text-[11px] uppercase text-slate-400">
+            <thead className="bg-slate-900/70 text-xs uppercase text-slate-400">
               <tr>
                 <th className="sticky start-0 z-10 bg-slate-900/95 px-4 py-3 text-start">{isAr ? "الرمز والاسم" : "Worker"}</th>
                 <th className="px-3 py-3 text-start">{isAr ? "الدور" : "Role"}</th>
@@ -1493,19 +1493,19 @@ export function WorkforceView() {
                     className={`hover:bg-slate-900/40 ${isSick ? "bg-rose-950/20" : ""}`}
                   >
                     <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2.5">
-                      <div className="font-mono text-[11px] font-bold text-cyan-300">{w.worker_id}</div>
+                      <div className="font-mono text-xs font-bold text-cyan-300">{w.worker_id}</div>
                       <div className="font-semibold text-white">{w.name}</div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5">
                       <span
-                        className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ROLE_BADGE_CLASSES[w.role]}`}
+                        className={`inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${ROLE_BADGE_CLASSES[w.role]}`}
                       >
                         {roleLabels[w.role]}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
                       {w.certified_machine_ids === "ALL" ? (
-                        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-200">
+                        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-cyan-200">
                           ALL
                         </span>
                       ) : (
@@ -1513,7 +1513,7 @@ export function WorkforceView() {
                           {w.certified_machine_ids.map((mid) => (
                             <span
                               key={mid}
-                              className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                              className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-xs text-slate-300"
                             >
                               {mid}
                             </span>
@@ -1523,12 +1523,12 @@ export function WorkforceView() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-end font-mono" dir="ltr">
                       <div className="font-bold text-white">{fmtSarRate(w.hourly_rate)}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-xs text-slate-400">
                         max {w.max_weekly_hours}h • {w.overtime_multiplier}x OT
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-center">
-                      <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                      <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">
                         {shiftLabels[w.preferred_shift]}
                       </span>
                     </td>
@@ -1547,10 +1547,10 @@ export function WorkforceView() {
                                   ? `تبديل إجازة ${dLabel}`
                                   : `Toggle approved leave on ${dLabel}`
                               }
-                              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition ${
+                              className={`rounded border px-1.5 py-0.5 text-xs font-bold transition ${
                                 onLeave
                                   ? "border-teal-400/60 bg-teal-500/25 text-teal-200"
-                                  : "border-slate-800 bg-slate-900/70 text-slate-500 hover:border-slate-600 hover:text-slate-300"
+                                  : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-600 hover:text-slate-300"
                               }`}
                             >
                               {isAr ? dLabel.slice(0, 2) : dLabel.slice(0, 2)}
@@ -1564,7 +1564,7 @@ export function WorkforceView() {
                         type="button"
                         data-testid={`btn-toggle-sick-${w.worker_id}`}
                         onClick={() => handleToggleSick(w.worker_id)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold transition ${
                           isSick
                             ? "border-rose-500/60 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
                             : w.status === "on_leave"

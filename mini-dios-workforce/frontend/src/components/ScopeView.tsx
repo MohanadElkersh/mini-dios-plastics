@@ -81,7 +81,7 @@ export function ScopeView() {
           >
             <span className="min-w-0">
               <span className="block text-sm font-bold text-white">{t.plantCheckTitle}</span>
-              <span className="block text-[11px] text-slate-400">{t.plantCheckSub}</span>
+              <span className="block text-xs text-slate-400">{t.plantCheckSub}</span>
             </span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${plantCheckOpen ? "rotate-180" : ""}`} />
           </button>
@@ -97,7 +97,7 @@ export function ScopeView() {
                 <Package className="h-4 w-4 text-cyan-400" />
                 <h3 className="text-sm font-bold text-white">{t.resinReadiness}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">{uiLabel(lang, "Virgin + Usable Regrind (kg)")}</span>
+              <span className="text-xs text-slate-400">{uiLabel(lang, "Virgin + Usable Regrind (kg)")}</span>
             </div>
             <div className="space-y-3.5">
               {summary.resin_balance.map((rb) => {
@@ -114,14 +114,14 @@ export function ScopeView() {
                           {rb.resin_code}
                         </span>
                         {rb.drying_lead_time_hrs > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-300">
                             <Flame className="h-3 w-3" />
                             {lang === "ar" ? "تجفيف" : "Dry"} <span dir="ltr">{rb.drying_lead_time_hrs}h • {rb.barrel_temp_c}°C</span>
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span dir="ltr" className="font-mono text-[11px] text-slate-300">
+                        <span dir="ltr" className="font-mono text-xs text-slate-300">
                           {rb.demand_kg.toLocaleString()} / {cap.toLocaleString()} kg ({rb.utilization_pct}%)
                         </span>
                         {matchingResin && (
@@ -150,7 +150,7 @@ export function ScopeView() {
                       />
                     </div>
                     {isDeficit && (
-                      <div className="text-[11px] font-semibold text-rose-300">
+                      <div className="text-xs font-semibold text-rose-300">
                         {lang === "ar" ? "عجز" : "Short by"} <span dir="ltr">{rb.deficit_kg.toLocaleString()} kg</span>.{" "}
                         {lang === "ar"
                           ? "ستُعطى الأولوية لأوامر التصدير والأوامر ذات الغرامات الأعلى."
@@ -170,7 +170,7 @@ export function ScopeView() {
                 <Wrench className="h-4 w-4 text-amber-400" />
                 <h3 className="text-sm font-bold text-white">{t.moldHealthTitle}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">{lang === "ar" ? "الصيانة عند 95% من الحقنات" : "Maintenance at 95% of shots"}</span>
+              <span className="text-xs text-slate-400">{lang === "ar" ? "الصيانة عند 95% من الحقنات" : "Maintenance at 95% of shots"}</span>
             </div>
             <div className="max-h-[340px] space-y-2.5 overflow-y-auto pe-1">
               {summary.mold_health.map((mh) => {
@@ -191,7 +191,7 @@ export function ScopeView() {
                       </div>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                             mh.needs_pm
                               ? "bg-amber-400 text-slate-950"
                               : "bg-slate-800 text-emerald-300"
@@ -207,7 +207,7 @@ export function ScopeView() {
                           data-testid={`btn-log-pm-${mh.mold_id}`}
                           onClick={() => handleResetMold(mh.mold_id)}
                           title={t.logPmResetShots}
-                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold transition md:min-h-0 md:px-2 md:py-0.5 ${
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition md:min-h-0 md:px-2 md:py-0.5 ${
                             mh.needs_pm
                               ? "border border-amber-400 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
                               : "border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -231,7 +231,7 @@ export function ScopeView() {
                         )}
                       </div>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                       <span>
                         {mh.cavities} {uiLabel(lang, "cav")} • {mh.cycle_time_sec}s • {uiLabel(lang, mh.is_hot_runner ? "Hot-Runner" : "Cold-Runner")}
                       </span>
@@ -254,7 +254,7 @@ export function ScopeView() {
             <div className="flex items-center gap-2.5">
               <h3 className="text-sm font-bold text-white">{t.diagnosticsTitle}</h3>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   validation.ready
                     ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                     : "border border-rose-500/40 bg-rose-500/15 text-rose-300"
@@ -370,7 +370,7 @@ function NeedsAttentionCard() {
     >
       <div className="mb-3 min-w-0">
         <h2 className="text-sm font-bold text-white">{t.needsAttentionTitle}</h2>
-        <p className="text-[11px] text-slate-400">{t.needsAttentionSub}</p>
+        <p className="text-xs text-slate-400">{t.needsAttentionSub}</p>
       </div>
 
       {items.length === 0 ? (
@@ -394,11 +394,11 @@ function NeedsAttentionCard() {
                 <div className="min-w-0">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="text-[13px] font-semibold text-slate-100">{item.title}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${URGENCY_CHIP[item.urgency]}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${URGENCY_CHIP[item.urgency]}`}>
                       {urgencyLabel[item.urgency]}
                     </span>
                   </div>
-                  <div className="mt-0.5 break-words text-[11px] text-slate-400">
+                  <div className="mt-0.5 break-words text-xs text-slate-400">
                     <span dir="auto">{item.detail}</span>
                     {item.exposure > 0 && (
                       <>
@@ -461,7 +461,7 @@ function PressWeekSnapshot() {
           <Factory className="h-4 w-4 shrink-0 text-indigo-400" />
           <h2 className="text-sm font-bold text-white">{t.pressSnapTitle}</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-cyan-500" />{t.pressSnapRun}</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-amber-400" />{t.pressSnapChange}</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-slate-500" />{t.pressSnapDown}</span>
@@ -482,7 +482,7 @@ function PressWeekSnapshot() {
                     <span dir="ltr" className="shrink-0 font-mono font-bold text-cyan-300">{p.machine_id}</span>
                     <span dir="ltr" className="min-w-0 truncate text-slate-400">{p.name}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] text-slate-300">
+                  <span className="shrink-0 text-xs text-slate-300">
                     <span dir="ltr" className="font-mono">{Math.round(p.run_hrs)}</span> {t.pressSnapHoursRun} ·{" "}
                     <span dir="ltr" className="font-mono">{p.jobs_count}</span> {t.pressSnapJobs} ·{" "}
                     <span dir="ltr" className="font-mono">{loadPct}%</span>

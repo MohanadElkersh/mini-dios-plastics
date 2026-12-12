@@ -217,7 +217,7 @@ export function TradeoffConsole() {
               <Boxes className="h-3.5 w-3.5" />
               <span>{t.containerSync}:</span>
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] ${
+                className={`rounded px-1.5 py-0.5 text-xs ${
                   config.container_sync_enabled !== false
                     ? "bg-cyan-400 text-slate-950"
                     : "bg-slate-800 text-slate-400"
@@ -230,50 +230,50 @@ export function TradeoffConsole() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {lang === "ar" ? "ذروة إشغال مخزن المنتج التام" : "Peak Warehouse Utilization"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-lg font-bold text-cyan-300">
                 {(result.optimized.kpis.warehouse_utilization_pct ?? 0).toFixed(1)}%
               </div>
-              <div dir="ltr" className="text-[11px] font-mono text-slate-400">
+              <div dir="ltr" className="text-xs font-mono text-slate-400">
                 {(result.optimized.kpis.peak_warehouse_tons ?? 0).toFixed(1)}t /{" "}
                 {(result.optimized.kpis.fg_storage_capacity_tons ?? 22).toFixed(0)}t cap
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {lang === "ar" ? "رأس المال العامل المحتجز بالحاويات" : "Trapped Container Working Capital"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-lg font-bold text-amber-300">
                 {money(result.optimized.kpis.trapped_working_capital ?? 0)}
               </div>
-              <div dir="ltr" className="text-[11px] font-mono text-slate-400">
+              <div dir="ltr" className="text-xs font-mono text-slate-400">
                 FIFO: {money(result.baseline.kpis.trapped_working_capital ?? 0)}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {lang === "ar" ? "أيام تخزين المنتج تحت التجميع" : "WIP Staging (Ton-Days)"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-lg font-bold text-indigo-300">
                 {(result.optimized.kpis.wip_holding_days ?? 0).toFixed(1)} {uiLabel(lang, "t-days")}
               </div>
-              <div dir="ltr" className="text-[11px] font-mono text-slate-400">
+              <div dir="ltr" className="text-xs font-mono text-slate-400">
                 {uiLabel(lang, "Cost:")} {money(result.optimized.kpis.wip_holding_cost)}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {lang === "ar" ? "أقصى انتظار لاكتمال حاوية التصدير" : "Max Container Staging Spread"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-lg font-bold text-emerald-300">
                 {(result.optimized.kpis.container_wait_delay_hrs ?? 0).toFixed(1)} hrs
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {(result.optimized.container_groups ?? []).length}{" "}
                 {lang === "ar" ? "حاويات تصدير مشتركة" : "multi-SKU export containers"}
               </div>
@@ -439,7 +439,7 @@ export function TradeoffConsole() {
           {scTab === "breakdown" && (
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Press")}</label>
+                <label className="mb-1 block text-xs text-slate-400">{uiLabel(lang, "Press")}</label>
                 <select
                   data-testid="input-bd-press"
                   value={bdPress}
@@ -454,7 +454,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Start Hour (0–160)")}</label>
+                <label className="mb-1 block text-xs text-slate-400">{uiLabel(lang, "Start Hour (0–160)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -465,7 +465,7 @@ export function TradeoffConsole() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">{uiLabel(lang, "Duration (hrs)")}</label>
+                <label className="mb-1 block text-xs text-slate-400">{uiLabel(lang, "Duration (hrs)")}</label>
                 <input
                   type="number"
                   min={1}
@@ -492,7 +492,7 @@ export function TradeoffConsole() {
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">Resin Grade</label>
+                  <label className="mb-1 block text-xs text-slate-400">Resin Grade</label>
                   <select
                     value={rsResin}
                     onChange={(e) => setRsResin(e.target.value as ResinCode)}
@@ -506,7 +506,7 @@ export function TradeoffConsole() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">Stock Cut (%)</label>
+                  <label className="mb-1 block text-xs text-slate-400">Stock Cut (%)</label>
                   <input
                     type="number"
                     min={0}
@@ -517,7 +517,7 @@ export function TradeoffConsole() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">Price Spike (%)</label>
+                  <label className="mb-1 block text-xs text-slate-400">Price Spike (%)</label>
                   <input
                     type="number"
                     min={0}
@@ -570,7 +570,7 @@ export function TradeoffConsole() {
           {scTab === "rush" && (
             <div className="grid gap-2.5 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Mold</label>
+                <label className="mb-1 block text-xs text-slate-400">Mold</label>
                 <select
                   value={roMold}
                   onChange={(e) => setRoMold(e.target.value)}
@@ -584,7 +584,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Resin</label>
+                <label className="mb-1 block text-xs text-slate-400">Resin</label>
                 <select
                   value={roResin}
                   onChange={(e) => setRoResin(e.target.value as ResinCode)}
@@ -598,7 +598,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Plastic Color</label>
+                <label className="mb-1 block text-xs text-slate-400">Plastic Color</label>
                 <select
                   value={roColor}
                   onChange={(e) => setRoColor(e.target.value as PlasticColor)}
@@ -612,7 +612,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Qty (pcs)</label>
+                <label className="mb-1 block text-xs text-slate-400">Qty (pcs)</label>
                 <input
                   type="number"
                   min={1000}
@@ -623,7 +623,7 @@ export function TradeoffConsole() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Part Wt (g)</label>
+                <label className="mb-1 block text-xs text-slate-400">Part Wt (g)</label>
                 <input
                   type="number"
                   step={0.5}
@@ -634,7 +634,7 @@ export function TradeoffConsole() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Due Hr (12–168)</label>
+                <label className="mb-1 block text-xs text-slate-400">Due Hr (12–168)</label>
                 <input
                   type="number"
                   min={12}
@@ -690,7 +690,7 @@ export function TradeoffConsole() {
           {scTab === "pm" && (
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Mold ID</label>
+                <label className="mb-1 block text-xs text-slate-400">Mold ID</label>
                 <select
                   value={pmMold}
                   onChange={(e) => setPmMold(e.target.value)}
@@ -704,7 +704,7 @@ export function TradeoffConsole() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">PM Lock Duration (hrs)</label>
+                <label className="mb-1 block text-xs text-slate-400">PM Lock Duration (hrs)</label>
                 <input
                   type="number"
                   min={1}
@@ -729,11 +729,11 @@ export function TradeoffConsole() {
 
           {/* Active Composable Disruptions List */}
           <div className="mt-4 border-t border-slate-800 pt-3">
-            <div className="mb-2 text-[11px] font-semibold text-slate-400">
+            <div className="mb-2 text-xs font-semibold text-slate-400">
               {t.activeScenariosTitle} ({activeCount})
             </div>
             {activeCount === 0 ? (
-              <p className="text-xs text-slate-500">{t.noActiveScenarios}</p>
+              <p className="text-xs text-slate-400">{t.noActiveScenarios}</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {config.scenarios.machine_breakdowns.map((bd, i) => (
@@ -790,7 +790,7 @@ export function TradeoffConsole() {
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
                 <h3 className="text-sm font-bold text-white">{t.hardConstraintsTitle}</h3>
               </div>
-              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
                 {result.audit.constraints_verified.filter((c) => c.passed).length}/6 PASS
               </span>
             </div>
@@ -804,7 +804,7 @@ export function TradeoffConsole() {
                     <CheckCircle2 className={`h-4 w-4 shrink-0 ${chk.passed ? "text-emerald-400" : "text-rose-400"}`} />
                     <span className="text-slate-200">{CONSTRAINT_LABELS[lang][chk.id] ?? chk.name}</span>
                   </div>
-                  <span className="font-mono text-[11px] font-bold text-emerald-300">{chk.violations}v</span>
+                  <span className="font-mono text-xs font-bold text-emerald-300">{chk.violations}v</span>
                 </div>
               ))}
             </div>
@@ -825,11 +825,11 @@ export function TradeoffConsole() {
                 >
                   <div>
                     <div className="font-mono font-bold text-cyan-300">{run.run_id}</div>
-                    <div className="text-[11px] text-slate-400">
-                      {run.status} • {run.solve_time_ms}ms • OTIF {run.scorecard_summary.otif_pct.toFixed(1)}%
+                    <div className="text-xs text-slate-400">
+                      {STATUS_LABELS[lang][run.status] ?? run.status} • {lang === "ar" ? "في الموعد" : "on time"} {run.scorecard_summary.otif_pct.toFixed(1)}%
                     </div>
                   </div>
-                  <div className="text-end font-mono text-[11px]">
+                  <div className="text-end font-mono text-xs">
                     <div className="font-bold text-emerald-300">
                       -{run.scorecard_summary.purge_scrap_kg_saved.toFixed(1)} kg
                     </div>
@@ -879,7 +879,7 @@ function KpiCard({
       <div dir="ltr" className="mt-2 font-mono text-xl font-bold text-white">
         {value}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className={`rounded-md border px-1.5 py-0.5 font-mono font-bold ${accentMap[accent]}`}>{badge}</span>
         <span dir="ltr" className="truncate font-mono text-slate-400">
           {sub}
@@ -947,7 +947,7 @@ function ScenarioChip({
     emerald: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
   }[color];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${cls}`}>
       <span>{text}</span>
       <button type="button" onClick={onRemove} className="opacity-70 hover:opacity-100">
         <Trash2 className="h-3 w-3" />

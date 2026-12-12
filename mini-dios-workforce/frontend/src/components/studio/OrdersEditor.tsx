@@ -190,26 +190,26 @@ export function OrdersEditor() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-bold text-cyan-300">{o.order_id}</span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold ${sw.badge}`}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold ${sw.badge}`}
                     >
                       {o.color_rank}. {COLOR_LABELS[lang][o.color]}
                     </span>
                     {o.is_export && (
-                      <span className="inline-flex items-center gap-1 rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-200">
+                      <span className="inline-flex items-center gap-1 rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-bold text-indigo-200">
                         <Globe className="h-3 w-3" /> Export
                       </span>
                     )}
                   </div>
                   <div className="mt-1 truncate font-semibold text-white">{o.sku_name}</div>
-                  <div className="truncate text-[11px] text-slate-400">{o.customer}</div>
+                  <div className="truncate text-xs text-slate-400">{o.customer}</div>
                 </div>
                 <div className="shrink-0 text-end font-mono">
                   <div className="text-xs font-bold text-amber-300">H{o.due_hr}</div>
-                  <div className="text-[10px] text-slate-400">{o.mold_id} • {o.resin_code}</div>
+                  <div className="text-xs text-slate-400">{o.mold_id} • {o.resin_code}</div>
                 </div>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px]">
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs">
                 <div>
                   <div className="text-slate-400">Qty</div>
                   <div dir="ltr" className="font-mono font-bold text-white">
@@ -284,18 +284,18 @@ export function OrdersEditor() {
                 <tr key={o.order_id} data-testid={`order-row-${o.order_id}`} className="hover:bg-slate-900/40">
                   <td className="sticky start-0 z-10 bg-[#0f1629]/95 px-3 py-2.5">
                     <div className="font-mono font-bold text-cyan-300">{o.order_id}</div>
-                    <div className="text-[11px] font-medium text-white">{o.sku_name}</div>
-                    <div className="text-[10px] text-slate-400">{o.customer}</div>
+                    <div className="text-xs font-medium text-white">{o.sku_name}</div>
+                    <div className="text-xs text-slate-400">{o.customer}</div>
                   </td>
                   <td className="px-3 py-2.5 font-mono text-slate-200">
                     <div>{o.mold_id}</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       {o.resin_code} • Max RG {o.max_regrind_pct}%
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold ${sw.badge}`}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-bold ${sw.badge}`}
                     >
                       {o.color_rank}. {COLOR_LABELS[lang][o.color]}
                     </span>
@@ -317,11 +317,11 @@ export function OrdersEditor() {
                   </td>
                   <td className="px-3 py-2.5 text-center">
                     {o.is_export ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-200">
+                      <span className="inline-flex items-center gap-1 rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-bold text-indigo-200">
                         <Globe className="h-3 w-3" /> Export
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-500">Local</span>
+                      <span className="text-xs text-slate-400">Local</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-end">
@@ -470,7 +470,7 @@ export function OrdersEditor() {
                             },
                           })
                         }
-                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold transition ${
                           active
                             ? "border-cyan-400 bg-cyan-500/20 text-white ring-1 ring-cyan-400"
                             : "border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600"
@@ -618,19 +618,19 @@ export function OrdersEditor() {
             {/* Live Computed Order Physics & Revenue Banner */}
             <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs sm:grid-cols-3">
               <div>
-                <div className="text-[11px] text-cyan-200/80">{t.studioEstRunHrs}</div>
+                <div className="text-xs text-cyan-200/80">{t.studioEstRunHrs}</div>
                 <div dir="ltr" data-testid="modal-est-run-hrs" className="font-mono text-base font-bold text-cyan-300">
                   {modalEst.estRunHrs.toFixed(1)} hrs
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-emerald-200/80">{t.studioEstResinKg}</div>
+                <div className="text-xs text-emerald-200/80">{t.studioEstResinKg}</div>
                 <div dir="ltr" data-testid="modal-est-resin-kg" className="font-mono text-base font-bold text-emerald-300">
                   {modalEst.estResinKg.toLocaleString()} kg
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-amber-200/80">
+                <div className="text-xs text-amber-200/80">
                   {lang === "ar" ? "إيراد الطلب (SAR)" : "Order Revenue (SAR)"}
                 </div>
                 <div dir="ltr" data-testid="modal-est-revenue" className="font-mono text-base font-bold text-amber-300">

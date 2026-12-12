@@ -21,7 +21,7 @@ export function SolveModeToggle({ testId = "solve-mode-toggle" }: { testId?: str
       data-testid={testId}
       role="radiogroup"
       aria-label={t.solveModeLabel}
-      className="inline-flex max-w-full items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px] font-semibold"
+      className="inline-flex max-w-full items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs font-semibold"
     >
       {options.map((opt) => {
         const active = solveMode === opt.id;

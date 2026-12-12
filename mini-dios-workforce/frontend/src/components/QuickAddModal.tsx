@@ -268,7 +268,7 @@ export function QuickAddModal() {
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Machine ID</label>
+                  <label className="text-xs font-medium text-slate-400">Machine ID</label>
                   <input
                     type="text"
                     required
@@ -278,7 +278,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Name</label>
+                  <label className="text-xs font-medium text-slate-400">Name</label>
                   <input
                     type="text"
                     required
@@ -291,7 +291,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Process</label>
+                  <label className="text-xs font-medium text-slate-400">Process</label>
                   <select
                     value={pressForm.process_type}
                     onChange={(e) => setPressForm({ ...pressForm, process_type: e.target.value as ProcessType })}
@@ -303,7 +303,7 @@ export function QuickAddModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Tonnage (T)</label>
+                  <label className="text-xs font-medium text-slate-400">Tonnage (T)</label>
                   <input
                     type="number"
                     min={50}
@@ -314,7 +314,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Status</label>
+                  <label className="text-xs font-medium text-slate-400">Status</label>
                   <select
                     value={pressForm.status}
                     onChange={(e) => setPressForm({ ...pressForm, status: e.target.value as any })}
@@ -329,7 +329,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Hourly Energy (kWh)</label>
+                  <label className="text-xs font-medium text-slate-400">Hourly Energy (kWh)</label>
                   <input
                     type="number"
                     min={5}
@@ -340,7 +340,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Hourly Op Cost ({currency})</label>
+                  <label className="text-xs font-medium text-slate-400">Hourly Op Cost ({currency})</label>
                   <input
                     type="number"
                     min={20}
@@ -372,7 +372,7 @@ export function QuickAddModal() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Mold ID</label>
+                  <label className="text-xs font-medium text-slate-400">Mold ID</label>
                   <input
                     type="text"
                     required
@@ -382,7 +382,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Name</label>
+                  <label className="text-xs font-medium text-slate-400">Name</label>
                   <input
                     type="text"
                     required
@@ -395,7 +395,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Cavities</label>
+                  <label className="text-xs font-medium text-slate-400">Cavities</label>
                   <input
                     type="number"
                     min={1}
@@ -406,7 +406,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Cycle Time (s)</label>
+                  <label className="text-xs font-medium text-slate-400">Cycle Time (s)</label>
                   <input
                     type="number"
                     min={2}
@@ -417,7 +417,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Base Change (m)</label>
+                  <label className="text-xs font-medium text-slate-400">Base Change (m)</label>
                   <input
                     type="number"
                     min={5}
@@ -431,7 +431,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Current Shots</label>
+                  <label className="text-xs font-medium text-slate-400">Current Shots</label>
                   <input
                     type="number"
                     min={0}
@@ -441,7 +441,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">PM Interval</label>
+                  <label className="text-xs font-medium text-slate-400">PM Interval</label>
                   <input
                     type="number"
                     min={1000}
@@ -451,7 +451,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">PM Duration (h)</label>
+                  <label className="text-xs font-medium text-slate-400">PM Duration (h)</label>
                   <input
                     type="number"
                     min={1}
@@ -465,7 +465,7 @@ export function QuickAddModal() {
 
               {/* Compatible Presses Checkboxes */}
               <div>
-                <label className="text-[11px] font-medium text-slate-400">Compatible Presses</label>
+                <label className="text-xs font-medium text-slate-400">Compatible Presses</label>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {dataset?.presses.map((p) => {
                     const checked = moldForm.compatible_machines.includes(p.machine_id);
@@ -499,7 +499,7 @@ export function QuickAddModal() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Resin Code</label>
+                  <label className="text-xs font-medium text-slate-400">Resin Code</label>
                   <select
                     value={resinForm.resin_code}
                     disabled={!!quickModalItem}
@@ -512,7 +512,7 @@ export function QuickAddModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Barrel Temp (°C)</label>
+                  <label className="text-xs font-medium text-slate-400">Barrel Temp (°C)</label>
                   <input
                     type="number"
                     min={150}
@@ -526,7 +526,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Virgin Stock (kg)</label>
+                  <label className="text-xs font-medium text-slate-400">Virgin Stock (kg)</label>
                   <input
                     type="number"
                     min={0}
@@ -537,7 +537,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Virgin Cost / kg ({currency})</label>
+                  <label className="text-xs font-medium text-slate-400">Virgin Cost / kg ({currency})</label>
                   <input
                     type="number"
                     min={0.5}
@@ -551,7 +551,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Regrind Stock (kg)</label>
+                  <label className="text-xs font-medium text-slate-400">Regrind Stock (kg)</label>
                   <input
                     type="number"
                     min={0}
@@ -562,7 +562,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Regrind Cost / kg ({currency})</label>
+                  <label className="text-xs font-medium text-slate-400">Regrind Cost / kg ({currency})</label>
                   <input
                     type="number"
                     min={0.1}
@@ -575,7 +575,7 @@ export function QuickAddModal() {
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-slate-400">Pre-Drying Lead Time (hrs)</label>
+                <label className="text-xs font-medium text-slate-400">Pre-Drying Lead Time (hrs)</label>
                 <input
                   type="number"
                   min={0}
@@ -593,7 +593,7 @@ export function QuickAddModal() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Order ID</label>
+                  <label className="text-xs font-medium text-slate-400">Order ID</label>
                   <input
                     type="text"
                     required
@@ -603,7 +603,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Customer</label>
+                  <label className="text-xs font-medium text-slate-400">Customer</label>
                   <input
                     type="text"
                     required
@@ -615,7 +615,7 @@ export function QuickAddModal() {
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-slate-400">SKU Name</label>
+                <label className="text-xs font-medium text-slate-400">SKU Name</label>
                 <input
                   type="text"
                   required
@@ -627,7 +627,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Mold</label>
+                  <label className="text-xs font-medium text-slate-400">Mold</label>
                   <select
                     value={orderForm.mold_id}
                     onChange={(e) => setOrderForm({ ...orderForm, mold_id: e.target.value })}
@@ -639,7 +639,7 @@ export function QuickAddModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Resin</label>
+                  <label className="text-xs font-medium text-slate-400">Resin</label>
                   <select
                     value={orderForm.resin_code}
                     onChange={(e) => setOrderForm({ ...orderForm, resin_code: e.target.value as ResinCode })}
@@ -651,7 +651,7 @@ export function QuickAddModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Color</label>
+                  <label className="text-xs font-medium text-slate-400">Color</label>
                   <select
                     value={orderForm.color}
                     onChange={(e) => {
@@ -670,7 +670,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Quantity (pcs)</label>
+                  <label className="text-xs font-medium text-slate-400">Quantity (pcs)</label>
                   <input
                     type="number"
                     min={100}
@@ -681,7 +681,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Part Wt (g)</label>
+                  <label className="text-xs font-medium text-slate-400">Part Wt (g)</label>
                   <input
                     type="number"
                     min={1}
@@ -691,7 +691,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Due (hr)</label>
+                  <label className="text-xs font-medium text-slate-400">Due (hr)</label>
                   <input
                     type="number"
                     min={1}
@@ -705,7 +705,7 @@ export function QuickAddModal() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Unit Selling Price (SAR/pc)</label>
+                  <label className="text-xs font-medium text-slate-400">Unit Selling Price (SAR/pc)</label>
                   <input
                     type="number"
                     min={0}
@@ -716,7 +716,7 @@ export function QuickAddModal() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-400">Discount %</label>
+                  <label className="text-xs font-medium text-slate-400">Discount %</label>
                   <input
                     type="number"
                     min={0}
@@ -751,7 +751,7 @@ export function QuickAddModal() {
                 <h4 className="text-xs font-semibold text-slate-200">Purge & Changeover Physics</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-slate-400">Light→Dark Purge (mins)</label>
+                    <label className="text-xs text-slate-400">Light→Dark Purge (mins)</label>
                     <input
                       type="number"
                       min={5}
@@ -762,7 +762,7 @@ export function QuickAddModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400">Light→Dark Scrap (kg)</label>
+                    <label className="text-xs text-slate-400">Light→Dark Scrap (kg)</label>
                     <input
                       type="number"
                       min={1}
@@ -774,7 +774,7 @@ export function QuickAddModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400">Dark→Light Purge (mins)</label>
+                    <label className="text-xs text-slate-400">Dark→Light Purge (mins)</label>
                     <input
                       type="number"
                       min={30}
@@ -785,7 +785,7 @@ export function QuickAddModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400">Dark→Light Scrap (kg)</label>
+                    <label className="text-xs text-slate-400">Dark→Light Scrap (kg)</label>
                     <input
                       type="number"
                       min={5}
@@ -803,7 +803,7 @@ export function QuickAddModal() {
                 <h4 className="text-xs font-semibold text-slate-200">Energy & Horizon Rules</h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="text-[10px] text-slate-400">Tariff ({currency}/kWh)</label>
+                    <label className="text-xs text-slate-400">Tariff ({currency}/kWh)</label>
                     <input
                       type="number"
                       min={0.05}
@@ -815,7 +815,7 @@ export function QuickAddModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400">Peak Multiplier (x)</label>
+                    <label className="text-xs text-slate-400">Peak Multiplier (x)</label>
                     <input
                       type="number"
                       min={1.0}
@@ -827,7 +827,7 @@ export function QuickAddModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400">Horizon (hrs)</label>
+                    <label className="text-xs text-slate-400">Horizon (hrs)</label>
                     <input
                       type="number"
                       min={24}

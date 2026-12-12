@@ -129,11 +129,11 @@ export function PressesEditor() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-bold text-cyan-300">{p.machine_id}</span>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200">
+                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-200">
                     {p.tonnage}T • {uiLabel(lang, p.process_type)}
                   </span>
                   {p.supports_hot_runner && (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 text-xs font-bold text-cyan-300">
                       <Flame className="h-3 w-3" /> HR
                     </span>
                   )}
@@ -143,7 +143,7 @@ export function PressesEditor() {
               <button
                 type="button"
                 onClick={() => toggleStatus(p)}
-                className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold transition ${
+                className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
                   p.status === "active"
                     ? "bg-emerald-500/20 text-emerald-300"
                     : "bg-rose-500/20 text-rose-300"
@@ -154,7 +154,7 @@ export function PressesEditor() {
               </button>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px]">
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs">
               <div>
                 <span className="text-slate-400">Energy:</span>{" "}
                 <span dir="ltr" className="font-mono font-semibold text-slate-200">
@@ -227,11 +227,11 @@ export function PressesEditor() {
                 </td>
                 <td className="px-3 py-2.5 text-center">
                   {p.supports_hot_runner ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                    <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 text-xs font-bold text-cyan-300">
                       <Flame className="h-3 w-3" /> HR
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-500">{uiLabel(lang, "Cold")}</span>
+                    <span className="text-xs text-slate-400">{uiLabel(lang, "Cold")}</span>
                   )}
                 </td>
                 <td dir="ltr" className="px-3 py-2.5 text-end font-mono text-slate-300">
@@ -245,7 +245,7 @@ export function PressesEditor() {
                     type="button"
                     data-testid={`toggle-press-status-${p.machine_id}`}
                     onClick={() => toggleStatus(p)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold transition ${
                       p.status === "active"
                         ? "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
                         : "bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
@@ -255,7 +255,7 @@ export function PressesEditor() {
                     <span>{uiLabel(lang, p.status)}</span>
                   </button>
                 </td>
-                <td className="px-3 py-2.5 text-[11px] text-slate-400">
+                <td className="px-3 py-2.5 text-xs text-slate-400">
                   {p.downtime_windows.length === 0
                     ? "—"
                     : p.downtime_windows.map((d, i) => (
@@ -445,13 +445,13 @@ export function PressesEditor() {
                 <button
                   type="button"
                   onClick={addDowntimeRow}
-                  className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                  className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
                 >
                   <Plus className="h-3 w-3" /> Add Window
                 </button>
               </div>
               {editing.press.downtime_windows.length === 0 ? (
-                <p className="text-[11px] text-slate-500">No scheduled downtime windows.</p>
+                <p className="text-xs text-slate-400">No scheduled downtime windows.</p>
               ) : (
                 <div className="space-y-2">
                   {editing.press.downtime_windows.map((dw, idx) => (

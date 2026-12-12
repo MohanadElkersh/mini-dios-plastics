@@ -146,7 +146,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
       {items.map((it, i) => (
         <li
           key={`${it.code}-${it.file}-${it.row ?? "x"}-${i}`}
-          className={`rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug ${
+          className={`rounded-lg border px-2.5 py-1.5 text-xs leading-snug ${
             tone === "error"
               ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
               : "border-amber-500/40 bg-amber-500/10 text-amber-100"
@@ -188,7 +188,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-bold text-slate-100 sm:text-base">{t.csvTitle}</h3>
-              <p className="text-[11px] leading-snug text-slate-400">{t.csvSubtitle}</p>
+              <p className="text-xs leading-snug text-slate-400">{t.csvSubtitle}</p>
             </div>
           </div>
           <button
@@ -236,7 +236,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                       {cnt && (
                         <span
                           dir="ltr"
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold ${
                             cnt.valid === cnt.total && cnt.total > 0
                               ? "bg-emerald-500/20 text-emerald-300"
                               : "bg-rose-500/20 text-rose-300"
@@ -246,7 +246,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                         </span>
                       )}
                     </div>
-                    <label className="mt-1.5 flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-cyan-500/50">
+                    <label className="mt-1.5 flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:border-cyan-500/50">
                       <Upload className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
                       <span dir="auto" className="min-w-0 flex-1 truncate">
                         {files[k]?.name ?? t.csvChooseFile}
@@ -273,7 +273,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
           <section>
             <h4 className="mb-2 text-xs font-bold text-slate-200">{t.csvStepDetails}</h4>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="block min-w-0 text-[11px] font-semibold text-slate-400">
+              <label className="block min-w-0 text-xs font-semibold text-slate-400">
                 {t.csvWsName}
                 <input
                   type="text"
@@ -285,7 +285,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                   className="mt-1 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-normal text-slate-100 placeholder:text-slate-600 focus:border-cyan-500/60 focus:outline-none"
                 />
               </label>
-              <label className="block min-w-0 text-[11px] font-semibold text-slate-400">
+              <label className="block min-w-0 text-xs font-semibold text-slate-400">
                 {t.csvPlanStart}
                 <input
                   type="date"
@@ -296,7 +296,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                 />
               </label>
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-500">
+            <p className="mt-1.5 text-xs text-slate-400">
               {t.csvCurrencyNote} <span dir="ltr" className="font-mono font-bold text-cyan-300">{currency}</span>
             </p>
           </section>
@@ -318,7 +318,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
               </div>
               {report.errors.length > 0 && (
                 <div>
-                  <h5 className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-rose-300">
+                  <h5 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-rose-300">
                     <XCircle className="h-3.5 w-3.5" />
                     {t.csvErrorsHeading} (<span dir="ltr">{report.errors.length}</span>)
                   </h5>
@@ -327,7 +327,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
               )}
               {report.warnings.length > 0 && (
                 <div>
-                  <h5 className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+                  <h5 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     {t.csvWarningsHeading} (<span dir="ltr">{report.warnings.length}</span>)
                   </h5>
@@ -338,7 +338,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
           )}
 
           {msg && (
-            <p role="alert" className="break-words rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+            <p role="alert" className="break-words rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
               {msg}
             </p>
           )}

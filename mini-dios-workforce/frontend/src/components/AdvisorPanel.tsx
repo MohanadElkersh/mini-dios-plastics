@@ -84,7 +84,7 @@ export function AdvisorPanel() {
   return (
     <>
       <div className="shrink-0 border-b border-slate-800/80 bg-slate-950/60 px-4 py-2.5 sm:px-5 sm:py-3">
-        <div className="mb-1.5 text-[11px] text-slate-400">{t.advIntro}</div>
+        <div className="mb-1.5 text-xs text-slate-400">{t.advIntro}</div>
         <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
           {chips.map((c) => (
             <button
@@ -93,7 +93,7 @@ export function AdvisorPanel() {
               data-testid={`advisor-chip-${c.intent}`}
               disabled={busy}
               onClick={() => void ask(c.label, c.intent)}
-              className="min-h-[40px] rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-start text-[11px] font-semibold text-cyan-100 transition hover:border-cyan-400 hover:bg-cyan-500/20 disabled:opacity-50"
+              className="min-h-[40px] rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-start text-xs font-semibold text-cyan-100 transition hover:border-cyan-400 hover:bg-cyan-500/20 disabled:opacity-50"
             >
               {c.label}
             </button>
@@ -128,7 +128,7 @@ export function AdvisorPanel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     data-testid="advisor-mode-badge"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
                       item.answer.mode === "ai_assisted"
                         ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
                         : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
@@ -144,7 +144,7 @@ export function AdvisorPanel() {
                   {isStale(item) && (
                     <span
                       data-testid="advisor-stale-badge"
-                      className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+                      className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-200"
                     >
                       {t.advStale}
                     </span>
@@ -152,7 +152,7 @@ export function AdvisorPanel() {
                 </div>
 
                 {item.answer.facts.locks_dropped && (
-                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-100">
                     {t.replanBannerTitle}
                   </div>
                 )}
@@ -163,8 +163,8 @@ export function AdvisorPanel() {
 
                 {item.answer.sections.map((s, si) => (
                   <div key={si} className="space-y-1">
-                    {s.title && <div className="text-[11px] font-bold text-cyan-300">{s.title}</div>}
-                    <ul className="list-disc space-y-1 ps-4 text-[11px] leading-relaxed text-slate-200">
+                    {s.title && <div className="text-xs font-bold text-cyan-300">{s.title}</div>}
+                    <ul className="list-disc space-y-1 ps-4 text-xs leading-relaxed text-slate-200">
                       {s.bullets.map((b, bi) => (
                         <li key={bi} className="break-words">
                           {b}
@@ -175,21 +175,21 @@ export function AdvisorPanel() {
                 ))}
 
                 {item.answer.sections.length === 0 && item.answer.answer_text && (
-                  <p className="whitespace-pre-line break-words text-[11px] leading-relaxed text-slate-300">
+                  <p className="whitespace-pre-line break-words text-xs leading-relaxed text-slate-300">
                     {item.answer.answer_text}
                   </p>
                 )}
 
                 {(item.answer.entities.orders.length > 0 || item.answer.entities.presses.length > 0) && (
                   <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-800/60 pt-2">
-                    <span className="text-[10px] text-slate-500">{t.advEntities}:</span>
+                    <span className="text-xs text-slate-400">{t.advEntities}:</span>
                     {[...item.answer.entities.orders, ...item.answer.entities.presses].map((e) => (
                       <button
                         key={e}
                         type="button"
                         data-testid="advisor-entity-chip"
                         onClick={jumpToGantt}
-                        className="min-h-[32px] rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-300 hover:border-cyan-500/60"
+                        className="min-h-[32px] rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300 hover:border-cyan-500/60"
                       >
                         {e}
                       </button>
@@ -198,7 +198,7 @@ export function AdvisorPanel() {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/60 pt-2">
-                  <span dir="ltr" className="min-w-0 truncate font-mono text-[10px] text-slate-500">
+                  <span dir="ltr" className="min-w-0 truncate font-mono text-xs text-slate-400">
                     {item.answer.facts.plan_id ?? item.answer.facts.run_id ?? ""}
                     {item.answer.facts.created_at
                       ? ` · ${formatPlanStamp(item.answer.facts.created_at, lang)}`
@@ -208,7 +208,7 @@ export function AdvisorPanel() {
                     type="button"
                     data-testid="advisor-copy"
                     onClick={() => void copy(item)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-white md:min-h-0"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-white md:min-h-0"
                   >
                     <ClipboardCopy className="h-3.5 w-3.5 text-cyan-400" />
                     <span>{copiedId === item.id ? t.advCopied : t.advCopy}</span>
@@ -255,7 +255,7 @@ export function AdvisorPanel() {
             <span>{t.advSend}</span>
           </button>
         </form>
-        <div dir="ltr" className="mt-1 text-end font-mono text-[10px] text-slate-500">
+        <div dir="ltr" className="mt-1 text-end font-mono text-xs text-slate-400">
           {input.length}/{MAX_LEN}
         </div>
       </div>

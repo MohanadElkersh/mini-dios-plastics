@@ -377,7 +377,7 @@ export function FinancialsView() {
             <Boxes className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-xs text-slate-400">
               {isAr ? "رأس المال المحتجز بالحاويات" : "Trapped Container Working Capital"}
             </div>
             <div dir="ltr" className="font-mono text-sm font-bold text-amber-300">
@@ -387,7 +387,7 @@ export function FinancialsView() {
         </div>
 
         <div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-xs text-slate-400">
             {isAr ? "ذروة إشغال مخزن المنتج التام" : "FG Warehouse Peak Load"}
           </div>
           <div dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-cyan-300">
@@ -398,7 +398,7 @@ export function FinancialsView() {
         </div>
 
         <div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-xs text-slate-400">
             {isAr ? "أيام تخزين التجميع (طن-يوم)" : "WIP Holding Volume (Ton-Days)"}
           </div>
           <div dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-indigo-300">
@@ -407,7 +407,7 @@ export function FinancialsView() {
         </div>
 
         <div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-xs text-slate-400">
             {isAr ? "تكلفة الاحتفاظ بالمخزون WIP" : "Weekly WIP & Container Holding Cost"}
           </div>
           <div dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-emerald-300">
@@ -433,7 +433,7 @@ export function FinancialsView() {
           <div className="mt-2 font-mono text-2xl font-bold text-white">
             {fmtDisp(opt.recognized_revenue)}
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
             <span>
               {isAr ? "المحجوز:" : "Booked:"} {fmtDisp(opt.total_booked_revenue)}
             </span>
@@ -468,7 +468,7 @@ export function FinancialsView() {
               {opt.net_margin_pct.toFixed(1)}%
             </span>
           </div>
-          <div className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-300">
+          <div className="mt-1.5 flex items-center gap-1 text-xs text-emerald-300">
             <ArrowUpRight className="h-3.5 w-3.5" />
             <span>
               {marginLiftPts >= 0 ? "+" : ""}
@@ -489,7 +489,7 @@ export function FinancialsView() {
           <div className="mt-2 font-mono text-2xl font-extrabold text-emerald-300">
             {fmtDisp(fin.total_weekly_savings)}
           </div>
-          <div className="mt-1.5 text-[11px] text-emerald-200/80">
+          <div className="mt-1.5 text-xs text-emerald-200/80">
             {isAr ? "قفزة الربح:" : "Profit Lift:"}{" "}
             <span className="font-mono font-bold">
               {fin.profit_lift_pct >= 0 ? "+" : ""}
@@ -511,7 +511,7 @@ export function FinancialsView() {
           <div className="mt-2 font-mono text-2xl font-bold text-cyan-300">
             {fmtDisp(fin.annual_projected_savings)}
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-400">
+          <div className="mt-1.5 text-xs text-slate-400">
             {fin.annual_operating_weeks} {isAr ? "أسبوع تشغيل/سنة" : "operating wks/yr"} •{" "}
             {isAr ? "شهرياً:" : "Mo:"} {fmtDisp(fin.monthly_projected_savings)}
           </div>
@@ -529,7 +529,7 @@ export function FinancialsView() {
           <div className="mt-2 font-mono text-2xl font-bold text-amber-300">
             {fmtDisp(fin.unlocked_capacity_revenue_potential)}
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-400">
+          <div className="mt-1.5 text-xs text-slate-400">
             {formatNumber(fin.unlocked_capacity_hours, 1)}{" "}
             {isAr ? "ساعة تبديل محررة أسبوعياً" : "changeover hrs freed / wk"}
           </div>
@@ -605,7 +605,7 @@ export function FinancialsView() {
                   ? "الإيرادات والتكاليف والأرباح: طريقتك الحالية مقابل الخطة الجديدة"
                   : "Cost and profit: your current way vs. the new plan"}
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 {isAr ? `جميع القيم بعملة ${currency}` : `All values in ${currency}`}
               </p>
             </div>
@@ -651,7 +651,7 @@ export function FinancialsView() {
                   ? "مصادر الوفورات الأسبوعية (أين تتحقق المكاسب؟)"
                   : "Where Your Weekly Savings Come From"}
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 {isAr
                   ? `تفصيل الوفورات المحققة بعملة ${currency}`
                   : `Itemized weekly savings breakdown (${currency})`}
@@ -700,7 +700,7 @@ export function FinancialsView() {
         </div>
         <div className="overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[580px] text-start text-xs">
-            <thead className="bg-slate-900/70 text-[11px] uppercase text-slate-400">
+            <thead className="bg-slate-900/70 text-xs uppercase text-slate-400">
               <tr>
                 <th className="sticky start-0 z-10 bg-slate-900/95 px-3.5 py-3 text-start sm:px-5">
                   {isAr ? "البند المالي" : "Line Item"}
@@ -773,7 +773,7 @@ export function FinancialsView() {
                 ? "ربحية أوامر الإنتاج والعملاء (تعديل سعر البيع مباشرة)"
                 : "Order & Customer Profitability (Inline Price Editor)"}
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {isAr
                 ? "أي تعديل في سعر بيع القطعة يتزامن فوراً مع تبويب 2 ويعيد حساب الإيرادات والهوامش تلقائياً."
                 : "Editing Unit Selling Price syncs immediately with Tab 2 and recalculates revenue, profit, and margins."}
@@ -793,7 +793,7 @@ export function FinancialsView() {
 
         <div className="overflow-x-auto touch-pan-x">
           <table className="w-full min-w-[720px] text-start text-xs">
-            <thead className="bg-slate-900/70 text-[11px] uppercase text-slate-400">
+            <thead className="bg-slate-900/70 text-xs uppercase text-slate-400">
               <tr>
                 <th className="sticky start-0 z-10 bg-slate-900/95 px-4 py-3 text-start">{isAr ? "الطلب" : "Order"}</th>
                 <th className="px-4 py-3 text-start">{isAr ? "العميل" : "Customer"}</th>
@@ -854,7 +854,7 @@ export function FinancialsView() {
                     </td>
                     <td
                       className={`px-3 py-2.5 text-end font-mono ${
-                        row.late_penalty > 0 ? "text-rose-400" : "text-slate-500"
+                        row.late_penalty > 0 ? "text-rose-400" : "text-slate-400"
                       }`}
                       dir="ltr"
                     >
@@ -870,7 +870,7 @@ export function FinancialsView() {
                     </td>
                     <td className="px-4 py-2.5 text-end" dir="ltr">
                       <span
-                        className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${badgeClass}`}
+                        className={`inline-block rounded-full border px-2 py-0.5 font-mono text-xs font-bold ${badgeClass}`}
                       >
                         {row.order_margin_pct.toFixed(1)}%
                       </span>

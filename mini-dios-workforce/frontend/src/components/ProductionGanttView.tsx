@@ -29,7 +29,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { COLOR_LABELS, COPY, DAY_NAMES_I18N } from "@/lib/i18n";
+import { COLOR_LABELS, COPY, DAY_NAMES_I18N, fillTpl } from "@/lib/i18n";
+import { planClock, pressQueues } from "@/lib/pressPlan";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 import type { GanttBlock, PlasticColor } from "@/lib/types";
@@ -52,6 +53,8 @@ export function ProductionGanttView() {
   const [showSequence, setShowSequence] = useState(false);
   const [hovered, setHovered] = useState<GanttBlock | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<GanttBlock | null>(null);
+  // Phones (below 640 px) open on a press list; the timeline stays one tap away.
+  const [phoneView, setPhoneView] = useState<"cards" | "chart">("cards");
 
   const activeBlock = hovered ?? selectedBlock;
 
@@ -186,8 +189,97 @@ export function ProductionGanttView() {
           </div>
         </div>
 
+        {/* Phone view switch: press list or timeline */}
+        <div
+          data-testid="gantt-phone-view-toggle"
+          className="mb-3 inline-flex w-full items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-xs font-semibold sm:hidden"
+        >
+          {(["cards", "chart"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              data-testid={`gantt-phone-view-${v}`}
+              aria-pressed={phoneView === v}
+              onClick={() => setPhoneView(v)}
+              className={`min-h-[40px] flex-1 rounded-lg px-3 transition ${
+                phoneView === v ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {v === "cards" ? t.ganttViewCards : t.ganttViewChart}
+            </button>
+          ))}
+        </div>
+
+        {/* Phone press list */}
+        {phoneView === "cards" && (
+          <ul data-testid="gantt-press-cards" className="space-y-2 sm:hidden">
+            {pressQueues(plan).map(({ press, entries }) => {
+              const shown = entries.slice(0, 4);
+              const more = entries.length - shown.length;
+              const status =
+                press.status === "down"
+                  ? { text: t.pressStopped, cls: "text-slate-300" }
+                  : press.status === "maintenance"
+                    ? { text: t.pressInMaintenance, cls: "text-amber-200" }
+                    : null;
+              return (
+                <li key={press.machine_id} data-testid={`gantt-press-card-${press.machine_id}`} className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                  <div className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate font-semibold text-white">
+                      <span dir="ltr">{press.machine_id}</span>
+                      <span className="font-normal text-slate-400"> · <span dir="ltr">{press.tonnage} t</span></span>
+                    </span>
+                    {status && <span className={`shrink-0 text-xs font-semibold ${status.cls}`}>{status.text}</span>}
+                  </div>
+                  {shown.length === 0 ? (
+                    <p className="mt-1.5 text-xs text-slate-400">{t.pressNoJobs}</p>
+                  ) : (
+                    <ol className="mt-2 space-y-1.5">
+                      {shown.map(({ job, moldChange }) => (
+                        <li key={`${job.order_id}-${job.start_min}`} className="min-w-0 text-xs">
+                          {moldChange && (
+                            <div className="mb-1 inline-flex items-center gap-1 text-amber-200">
+                              <Wrench className="h-3 w-3 shrink-0" />
+                              {fillTpl(t.pressMoldChangeAt, { time: planClock(job.setup_start_min, lang) })}
+                            </div>
+                          )}
+                          <div className="flex min-w-0 items-start gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-500"
+                              style={{ backgroundColor: PLASTIC_BLOCK_STYLE[job.color]?.swatch }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-semibold text-slate-100">
+                                <span dir="auto">{job.sku_name}</span>{" "}
+                                <span dir="ltr" className="font-normal text-slate-400">({job.order_id})</span>
+                              </div>
+                              <div dir="ltr" className={`text-slate-400 ${lang === "ar" ? "text-end" : ""}`}>
+                                {planClock(job.start_min, lang)} – {planClock(job.end_min, lang)} · {job.quantity_pcs.toLocaleString("en-US")} {lang === "ar" ? "قطعة" : "pcs"}
+                              </div>
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  {more > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPhoneView("chart")}
+                      className="mt-2 min-h-[36px] text-xs font-semibold text-cyan-300 hover:text-cyan-200"
+                    >
+                      {fillTpl(t.pressMoreJobs, { n: String(more) })}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
         {/* Visual Plastic Color & Hatch Legend */}
-        <div className="mb-4 flex flex-wrap items-center gap-2.5 text-[11px] text-slate-300">
+        <div className={`mb-4 flex-wrap items-center gap-2.5 text-xs text-slate-300 ${phoneView === "cards" ? "hidden sm:flex" : "flex"}`}>
           {(["Natural", "White", "Yellow", "Blue", "Red", "Black"] as PlasticColor[]).map((col, idx) => (
             <span
               key={col}
@@ -208,11 +300,11 @@ export function ProductionGanttView() {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-slate-900/70 px-2 py-1 text-rose-200">
             <span className="hatch-breakdown h-3 w-4 rounded-sm border border-rose-400" />
-            <span>{uiLabel(lang, "Breakdown / Maint")}</span>
+            <span>{uiLabel(lang, "Breakdown / maintenance")}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-purple-500/40 bg-slate-900/70 px-2 py-1 text-purple-200">
             <span className="hatch-pm h-3 w-4 rounded-sm border border-purple-400" />
-            <span>{uiLabel(lang, "Mold PM Block")}</span>
+            <span>{uiLabel(lang, "Mold upkeep")}</span>
           </span>
           <span
             data-testid="gantt-legend-mold-change"
@@ -245,28 +337,28 @@ export function ProductionGanttView() {
         {/* Mobile-only Scroll & Tap Hint */}
         <div
           data-testid="gantt-mobile-swipe-hint"
-          className="mb-2 flex items-center justify-between text-[11px] font-medium text-cyan-300 lg:hidden"
+          className={`mb-2 items-center justify-between text-xs font-medium text-cyan-300 lg:hidden ${phoneView === "cards" ? "hidden sm:flex" : "flex"}`}
         >
           <span>{lang === "ar" ? "اضغط على أي أمر لعرض التفاصيل" : "Tap any block to inspect"}</span>
           <span>{t.ganttSwipeHint}</span>
         </div>
 
         {/* Horizontal Timeline Container (always LTR time axis so Sun -> Sat reads cleanly) */}
-        <div dir="ltr" className="w-full max-w-full min-w-0 overflow-x-auto touch-pan-x pb-2" data-testid="press-gantt-chart">
+        <div dir="ltr" className={`w-full max-w-full min-w-0 overflow-x-auto touch-pan-x pb-2 ${phoneView === "cards" ? "hidden sm:block" : ""}`} data-testid="press-gantt-chart">
           <div className={zoomDetailed ? "w-full min-w-[1680px]" : "w-full min-w-[920px]"}>
             {/* Day Scale Header */}
             <div className="mb-2 flex items-center">
-              <div className="sticky start-0 z-20 w-32 shrink-0 bg-[#0d1526]/95 pe-2 text-[11px] font-semibold text-slate-400 backdrop-blur-sm sm:w-44">
-                {uiLabel(lang, "Press / OEE")}
+              <div className="sticky start-0 z-20 w-32 shrink-0 bg-[#0d1526]/95 pe-2 text-xs font-semibold text-slate-400 backdrop-blur-sm sm:w-44">
+                {uiLabel(lang, "Press / efficiency")}
               </div>
-              <div className="relative flex flex-1 border-b border-slate-800 pb-1.5 text-[11px] font-mono text-slate-400">
+              <div className="relative flex flex-1 border-b border-slate-800 pb-1.5 text-xs font-mono text-slate-400">
                 {Array.from({ length: totalDays }).map((_, d) => (
                   <div
                     key={d}
                     style={{ width: `${100 / totalDays}%` }}
                     className="border-s border-slate-800/80 ps-1.5"
                   >
-                    {days[d % 7]} <span className="text-slate-500">H{d * 24}</span>
+                    {days[d % 7]} <span className="text-slate-400">H{d * 24}</span>
                   </div>
                 ))}
               </div>
@@ -288,11 +380,11 @@ export function ProductionGanttView() {
                     <div className="sticky start-0 z-20 w-32 shrink-0 rounded-xl border border-slate-800 bg-slate-900/95 px-2 py-2 shadow-md backdrop-blur-sm sm:w-44 sm:px-2.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-mono font-bold text-cyan-300">{ps.machine_id}</span>
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-                          {ps.oee_pct.toFixed(0)}% OEE
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-emerald-300">
+                          {ps.oee_pct.toFixed(0)}% {lang === "ar" ? "كفاءة" : "OEE"}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate text-[10px] text-slate-400">
+                      <div className="mt-0.5 truncate text-xs text-slate-400">
                         {ps.tonnage}T • {ps.jobs_count} {uiLabel(lang, "jobs")} • {ps.purge_scrap_kg.toFixed(0)} {uiLabel(lang, "kg scrap")}
                       </div>
                       {(() => {
@@ -305,7 +397,7 @@ export function ProductionGanttView() {
                             dir="ltr"
                             data-testid={`gantt-delta-${ps.machine_id}`}
                             title={`${t.ganttChangeoverSaved} / ${t.ganttScrapSaved} ${t.ganttVsFifo}`}
-                            className={`mt-1 truncate rounded px-1 py-0.5 text-[9px] font-semibold ${
+                            className={`mt-1 truncate rounded px-1 py-0.5 text-xs font-semibold ${
                               saving ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"
                             }`}
                           >
@@ -377,7 +469,7 @@ export function ProductionGanttView() {
                               onMouseEnter={() => setHovered(b)}
                               onMouseLeave={() => setHovered(null)}
                               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                              className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center overflow-hidden rounded-md border px-1.5 text-[10px] font-bold shadow-sm transition hover:z-20 hover:ring-2 hover:ring-cyan-400 ${st.bg} ${st.text} ${st.border} ${
+                              className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center overflow-hidden rounded-md border px-1.5 text-xs font-bold shadow-sm transition hover:z-20 hover:ring-2 hover:ring-cyan-400 ${st.bg} ${st.text} ${st.border} ${
                                 isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                               }`}
                             >
@@ -413,7 +505,7 @@ export function ProductionGanttView() {
                             onMouseEnter={() => setHovered(b)}
                             onMouseLeave={() => setHovered(null)}
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                            className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-sm border text-[9px] font-bold ${hatchCls} ${
+                            className={`absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-sm border text-xs font-bold ${hatchCls} ${
                               isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                             }`}
                           >
@@ -436,7 +528,9 @@ export function ProductionGanttView() {
                                 )}
                               </span>
                             ) : (
-                              widthPct > 3 && <span className="truncate px-1">{b.block_type.toUpperCase()}</span>
+                              widthPct > 3 && <span className="truncate px-1">{(lang === "ar"
+                                  ? { production: "إنتاج", changeover: "تغيير", breakdown: "عطل", maintenance: "صيانة", mold_pm: "صيانة قالب" }
+                                  : { production: "Production", changeover: "Changeover", breakdown: "Breakdown", maintenance: "Maintenance", mold_pm: "Mold upkeep" })[b.block_type] ?? b.block_type}</span>
                             )}
                           </button>
                         );
@@ -452,11 +546,11 @@ export function ProductionGanttView() {
                   <div className="sticky start-0 z-20 w-32 shrink-0 rounded-xl border border-purple-500/40 bg-[#130d26]/95 px-2 py-2 shadow-md backdrop-blur-sm sm:w-44 sm:px-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-purple-300">{lang === "ar" ? "ورشة القوالب" : "Toolroom"}</span>
-                      <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[10px] text-purple-200">
+                      <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-xs text-purple-200">
                         {lang === "ar" ? "صيانة القوالب" : "Mold upkeep"}
                       </span>
                     </div>
-                    <div className="mt-0.5 truncate text-[10px] text-purple-200/80">
+                    <div className="mt-0.5 truncate text-xs text-purple-200/80">
                       {planMode === "optimized" && config.autonomous_pm_window
                         ? t.autoPmModeTag
                         : t.staticPmModeTag}
@@ -485,7 +579,7 @@ export function ProductionGanttView() {
                             onMouseEnter={() => setHovered(b)}
                             onMouseLeave={() => setHovered(null)}
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                            className={`hatch-pm absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-md border border-purple-400 px-1.5 text-[10px] font-bold text-purple-100 ${
+                            className={`hatch-pm absolute top-1.5 bottom-1.5 flex cursor-pointer items-center justify-center overflow-hidden rounded-md border border-purple-400 px-1.5 text-xs font-bold text-purple-100 ${
                               isSelected ? "z-20 ring-2 ring-cyan-400" : ""
                             }`}
                           >
@@ -511,25 +605,25 @@ export function ProductionGanttView() {
                 <span className="rounded bg-cyan-500/20 px-2 py-0.5 font-mono font-bold text-cyan-300">
                   {activeBlock.machine_id}
                 </span>
-                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-300">
+                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold uppercase text-slate-300">
                   {activeBlock.block_type}
                 </span>
                 <span className="font-semibold text-white">{activeBlock.label}</span>
                 <RemChip id={activeBlock.order_id} />
                 {activeBlock.mold_id && (
-                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[11px] text-indigo-200">
+                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-xs text-indigo-200">
                     {activeBlock.mold_id}
                   </span>
                 )}
                 {activeBlock.resin_code && (
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-200">
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-200">
                     {activeBlock.resin_code} • {activeBlock.color ? COLOR_LABELS[lang][activeBlock.color] : ""}
                   </span>
                 )}
                 {activeBlock.block_type === "production" && activeBlock.color && (
                   <span
                     data-testid="gantt-masterbatch-chip"
-                    className="inline-flex items-center gap-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200"
+                    className="inline-flex items-center gap-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200"
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-full border border-slate-500"
@@ -547,7 +641,7 @@ export function ProductionGanttView() {
                   return (
                     <span
                       data-testid="gantt-tonnage-badge"
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${
                         ok ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
                       }`}
                     >
@@ -557,7 +651,7 @@ export function ProductionGanttView() {
                 })()}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div dir="ltr" className="font-mono text-[11px] text-slate-300">
+                <div dir="ltr" className="font-mono text-xs text-slate-300">
                   H{(activeBlock.start_min / 60).toFixed(1)} → H{(activeBlock.end_min / 60).toFixed(1)} (
                   {((activeBlock.end_min - activeBlock.start_min) / 60).toFixed(1)}h)
                   {activeBlock.purge_scrap_kg > 0 && ` • Purge: ${activeBlock.purge_scrap_kg} kg`}
@@ -568,7 +662,7 @@ export function ProductionGanttView() {
                     type="button"
                     data-testid="gantt-clear-inspect"
                     onClick={() => setSelectedBlock(null)}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:text-white"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:text-white"
                   >
                     {lang === "ar" ? "إغلاق" : "Clear"}
                   </button>
@@ -576,7 +670,7 @@ export function ProductionGanttView() {
               </div>
             </div>
           ) : (
-            <span className="text-slate-500">{t.ganttTapHint}</span>
+            <span className="text-slate-400">{t.ganttTapHint}</span>
           )}
         </div>
       </div>
@@ -676,18 +770,18 @@ export function ProductionGanttView() {
                         {j.order_id}
                         <RemChip id={j.order_id} />
                       </div>
-                      <div className="text-[11px] text-slate-400">{j.sku_name}</div>
+                      <div className="text-xs text-slate-400">{j.sku_name}</div>
                     </td>
                     <td className="px-2 py-2 font-mono text-slate-300">{j.mold_id}</td>
                     <td className="px-2 py-2 font-mono text-slate-200">{j.resin_code}</td>
                     <td className="px-2 py-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-bold ${st.bg} ${st.text} ${st.border}`}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-bold ${st.bg} ${st.text} ${st.border}`}
                       >
                         {COLOR_LABELS[lang][j.color]}
                       </span>
                     </td>
-                    <td className="px-2 py-2 text-[11px] text-slate-300">
+                    <td className="px-2 py-2 text-xs text-slate-300">
                       {uiLabel(lang, j.transition_type.replaceAll("_", " "))}
                     </td>
                     <td dir="ltr" className="px-2 py-2 text-end font-mono text-amber-300">
@@ -701,15 +795,15 @@ export function ProductionGanttView() {
                     </td>
                     <td className="px-2 py-2 text-end">
                       {!j.scheduled ? (
-                        <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                        <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-2 py-0.5 text-xs font-bold text-rose-300">
                           <AlertTriangle className="h-3 w-3" /> {uiLabel(lang, "Unscheduled")}
                         </span>
                       ) : j.tardiness_hrs > 0 ? (
-                        <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                        <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
                           +{j.tardiness_hrs.toFixed(1)}h {uiLabel(lang, "Late")}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" /> {uiLabel(lang, "On-Time")}
                         </span>
                       )}

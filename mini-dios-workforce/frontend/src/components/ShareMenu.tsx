@@ -125,7 +125,7 @@ export function ShareMenu({ variant = "dropdown", onAction }: ShareMenuProps) {
   if (variant === "list") {
     return (
       <div data-testid="share-menu-list" className="rounded-xl border border-slate-800 bg-slate-900/60 p-1.5">
-        <div className="px-3 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{t.shareBtn}</div>
+        <div className="px-3 pb-1 pt-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">{t.shareBtn}</div>
         {items}
       </div>
     );

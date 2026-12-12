@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { convertCurrency, formatMoney } from "@/lib/format";
-import { COPY } from "@/lib/i18n";
+import { COPY, STATUS_LABELS } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 
 export function DecisionLoopStrip() {
@@ -93,11 +93,13 @@ export function DecisionLoopStrip() {
       metric:
         loading || workforceLoading
           ? isAr
-            ? "جاري الحل..."
-            : "Solving..."
+            ? "جارٍ تحديث الخطة..."
+            : "Updating plan..."
           : result
-            ? `${result.status} • ${result.solve_time_ms}ms`
-            : "CP-SAT",
+            ? STATUS_LABELS[lang][result.status] ?? result.status
+            : isAr
+              ? "تحديث الخطة"
+              : "Update plan",
       tone: result
         ? "text-cyan-200 border-cyan-500/30 bg-cyan-500/10"
         : "text-slate-300 border-slate-700/70 bg-slate-900/70",
@@ -130,7 +132,7 @@ export function DecisionLoopStrip() {
       className="w-full max-w-full overflow-x-clip border-b border-slate-800/70 bg-[#080d19]/90 backdrop-blur-sm"
     >
       <div className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:px-6 sm:py-2 lg:flex-wrap">
-        <div className="hidden shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 xl:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-slate-400 xl:flex">
           <Activity className="h-3.5 w-3.5 text-cyan-400" />
           <span>{isAr ? "حلقة ذكاء القرار الحتمي" : "DECISION INTELLIGENCE LOOP"}</span>
         </div>
@@ -142,11 +144,11 @@ export function DecisionLoopStrip() {
                 type="button"
                 data-testid={`loop-stage-${st.id}`}
                 onClick={st.onClick}
-                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] transition hover:brightness-110 lg:min-h-0 lg:gap-2 ${st.tone}`}
+                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition hover:brightness-110 lg:min-h-0 lg:gap-2 ${st.tone}`}
               >
                 {st.icon}
                 <span className="font-semibold">{st.label}</span>
-                <span dir="ltr" className="font-mono text-[10px] font-bold opacity-90">
+                <span dir="ltr" className="font-mono text-xs font-bold opacity-90">
                   {st.metric}
                 </span>
               </button>
@@ -163,7 +165,7 @@ export function DecisionLoopStrip() {
             type="button"
             data-testid="btn-loop-inspect-di-blueprint"
             onClick={() => openDiBlueprintInspector("causal")}
-            className="inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 shadow-sm shadow-cyan-950/40 transition hover:bg-cyan-500/25 hover:text-white lg:min-h-0"
+            className="inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-2.5 py-1 text-xs font-bold text-cyan-200 shadow-sm shadow-cyan-950/40 transition hover:bg-cyan-500/25 hover:text-white lg:min-h-0"
           >
             <GitBranch className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
             <span>{t.inspectDiBlueprintBtn}</span>

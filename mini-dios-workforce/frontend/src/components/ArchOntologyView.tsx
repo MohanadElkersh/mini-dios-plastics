@@ -135,7 +135,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   dir="ltr"
-                  className="rounded-md bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-bold"
+                  className="rounded-md bg-slate-950/70 px-2 py-0.5 font-mono text-xs font-bold"
                 >
                   {overallStatus}
                 </span>
@@ -163,11 +163,11 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
               className="rounded-xl border border-slate-800/90 bg-slate-950/85 p-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span dir="ltr" className="font-mono text-[11px] font-bold text-cyan-300">
+                <span dir="ltr" className="font-mono text-xs font-bold text-cyan-300">
                   {gate.gate_id}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                     gate.passed
                       ? "bg-emerald-500/20 text-emerald-300"
                       : "bg-rose-500/20 text-rose-300"
@@ -180,7 +180,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
               <div className="mt-1.5 font-semibold text-white">
                 {isAr ? GATE_TITLES_AR[gate.gate_id] ?? gate.name : gate.name}
               </div>
-              <div dir="ltr" className="mt-1 font-mono text-[10px] text-slate-400">
+              <div dir="ltr" className="mt-1 font-mono text-xs text-slate-400">
                 {gate.error_count} errors • {gate.warning_count} warnings
               </div>
             </div>
@@ -190,7 +190,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
         {/* Warnings / Advisories List */}
         {arch?.violations && arch.violations.length > 0 && (
           <div className="mt-3 space-y-1.5 rounded-xl border border-slate-800/90 bg-slate-950/80 p-3">
-            <div className="text-[11px] font-bold text-slate-300">
+            <div className="text-xs font-bold text-slate-300">
               {isAr
                 ? "التنبيهات والملاحظات الاستباقية المكتشفة قبل الحل:"
                 : "Pre-Solve Architecture Diagnostics & Advisories:"}
@@ -198,11 +198,11 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
             {arch.violations.map((v, idx) => (
               <div
                 key={`${v.invariant_id}_${idx}`}
-                className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300"
+                className="flex flex-wrap items-center gap-2 text-xs text-slate-300"
               >
                 <span
                   dir="ltr"
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                     v.severity === "error"
                       ? "bg-rose-500/20 text-rose-300"
                       : "bg-amber-500/20 text-amber-300"
@@ -211,7 +211,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
                   {v.invariant_id}
                 </span>
                 {v.entity_id && (
-                  <span dir="ltr" className="font-mono text-[10px] text-cyan-300">
+                  <span dir="ltr" className="font-mono text-xs text-cyan-300">
                     [{v.entity_id}]
                   </span>
                 )}
@@ -231,7 +231,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
           </div>
           <span
             dir="ltr"
-            className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] text-emerald-200"
+            className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs text-emerald-200"
           >
             {uem?.graph_id ?? "UEM-MINI-DIOS-PLASTICS-V1"} • Horizon {uem?.horizon_mins ?? 14400} mins
           </span>
@@ -258,7 +258,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
                       {countVal.toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     {isAr ? pm.descAr : pm.descEn}
                   </p>
                 </div>
@@ -283,7 +283,7 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
           <div className="flex items-center gap-2">
             <span
               dir="ltr"
-              className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-200"
+              className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs text-cyan-200"
             >
               {ont?.counts.entity_types ?? 6} EntityTypes • {ont?.counts.entities ?? 0} Entities •{" "}
               {ont?.counts.relationships ?? 0} TypedRelationships • {ont?.counts.invariants ?? 6}{" "}
@@ -316,13 +316,13 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
                       </span>
                       <span
                         dir="ltr"
-                        className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300"
+                        className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-xs text-cyan-300"
                       >
                         {et.ontology_role}
                       </span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-300">{et.label}</div>
-                    <div dir="ltr" className="mt-1 font-mono text-[10px] text-slate-500">
+                    <div className="mt-1 text-xs text-slate-300">{et.label}</div>
+                    <div dir="ltr" className="mt-1 font-mono text-xs text-slate-400">
                       Required: {et.required_attributes.join(", ")}
                     </div>
                   </div>
@@ -349,15 +349,15 @@ export function ArchOntologyView({ blueprint }: ArchOntologyViewProps) {
                       </span>
                       <span
                         dir="ltr"
-                        className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                        className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-slate-300"
                       >
                         {inv.category}
                       </span>
                     </div>
-                    <div className="mt-1 text-[11px] font-semibold text-white">{inv.name}</div>
+                    <div className="mt-1 text-xs font-semibold text-white">{inv.name}</div>
                     <div
                       dir="ltr"
-                      className="mt-1 overflow-x-auto rounded bg-slate-900/90 px-2 py-1 font-mono text-[10px] text-cyan-200"
+                      className="mt-1 overflow-x-auto rounded bg-slate-900/90 px-2 py-1 font-mono text-xs text-cyan-200"
                     >
                       {inv.expression_summary}
                     </div>

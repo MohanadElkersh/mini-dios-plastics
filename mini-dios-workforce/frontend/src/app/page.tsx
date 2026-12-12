@@ -120,7 +120,7 @@ function DashboardShell() {
             className="mb-5 rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-slate-900/90 px-4 py-3 text-xs text-emerald-100 shadow-lg shadow-emerald-950/20"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 font-sans text-xs font-bold text-emerald-200">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
                   <span>{isAr ? "طُبّق التغيير على الخطة" : "Change applied to the plan"}</span>
@@ -153,7 +153,7 @@ function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveView("scope")}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                     activeView === "scope"
                       ? "border-cyan-500/40 bg-cyan-500/20 text-cyan-200"
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
@@ -164,7 +164,7 @@ function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveView("gantt")}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                     activeView === "gantt"
                       ? "border-cyan-500/40 bg-cyan-500/20 text-cyan-200"
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
@@ -175,7 +175,7 @@ function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveView("workforce")}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                     activeView === "workforce"
                       ? "border-cyan-500/40 bg-cyan-500/20 text-cyan-200"
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
@@ -196,7 +196,7 @@ function DashboardShell() {
             </div>
 
             {(isAr ? appliedDelta.ceilingNoteAr : appliedDelta.ceilingNoteEn) && (
-              <div className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1.5 text-[11px] text-amber-200">
+              <div className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-200">
                 {isAr ? appliedDelta.ceilingNoteAr : appliedDelta.ceilingNoteEn}
               </div>
             )}
@@ -292,7 +292,7 @@ function DashboardShell() {
         )}
       </main>
       <ExecutivePrintReport />
-      <footer className="border-t border-slate-800/70 px-4 pt-3 pb-24 text-center text-[11px] text-slate-500 lg:pb-3 print:hidden">
+      <footer className="border-t border-slate-800/70 px-4 pt-3 pb-24 text-center text-xs text-slate-400 lg:pb-3 print:hidden">
         {t.deterministicFooter}
       </footer>
     </div>
