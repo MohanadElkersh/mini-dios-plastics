@@ -30,7 +30,7 @@ from core.seed import default_config, demo_dataset
 MAX_CSV_BYTES = 256 * 1024
 MAX_ROWS = {"presses": 30, "molds": 100, "orders": 150}
 FILES = ("presses", "molds", "orders")
-FILE_AR = {"presses": "الماكينات", "molds": "الإسطمبات", "orders": "أوامر الشغل", "general": "عام"}
+FILE_AR = {"presses": "المكابس", "molds": "القوالب", "orders": "أوامر التشغيل", "general": "عام"}
 DEFAULT_MOLD_CLASS = "POLYOLEFIN_GENERAL"
 DEFAULT_PRESS_ENERGY_KWH = 45.0
 DEFAULT_PRESS_COST_SAR = 180.0
@@ -46,41 +46,41 @@ class CsvTooLargeError(ValueError):
 # --------------------------------------------------------------------------------------------
 COLUMNS: dict[str, list[tuple[str, str, str, bool]]] = {
     "presses": [
-        ("press_id", "Press ID", "رقم الماكينة", True),
-        ("press_name", "Press Name", "اسم الماكينة", False),
+        ("press_id", "Press ID", "رقم المكبس", True),
+        ("press_name", "Press Name", "اسم المكبس", False),
         ("process_type", "Process", "نوع التشغيل", False),
         ("clamp_tonnage_t", "Clamp Force (t)", "قوة القفل (طن)", True),
-        ("supports_hot_runner", "Hot Runner", "هوت رنر", False),
+        ("supports_hot_runner", "Hot Runner", "يدعم القنوات الساخنة", False),
         ("energy_kwh_per_hr", "Energy (kWh/h)", "الكهرباء (ك.و.س/ساعة)", False),
         ("operating_cost_per_hr", "Operating Cost per Hour", "تكلفة التشغيل للساعة", False),
         ("status", "Status", "الحالة", False),
     ],
     "molds": [
-        ("mold_id", "Mold ID", "رقم الإسطمبة", True),
-        ("mold_name", "Mold Name", "اسم الإسطمبة", False),
-        ("compatible_presses", "Compatible Presses", "الماكينات المناسبة", False),
-        ("cavities", "Cavities", "عدد العيون", True),
+        ("mold_id", "Mold ID", "رقم القالب", True),
+        ("mold_name", "Mold Name", "اسم القالب", False),
+        ("compatible_presses", "Compatible Presses", "المكابس المناسبة", False),
+        ("cavities", "Cavities", "عدد التجاويف", True),
         ("cycle_time_s", "Cycle Time (s)", "زمن الدورة (ث)", True),
-        ("is_hot_runner", "Hot Runner", "هوت رنر", False),
+        ("is_hot_runner", "Hot Runner", "قنوات ساخنة", False),
         ("required_clamp_t", "Required Clamp Force (t)", "قوة القفل المطلوبة (طن)", True),
-        ("projected_area_cm2", "Projected Area per Cavity (cm²)", "المساحة المسقطة للعين (سم²)", False),
-        ("mold_class", "Mold Class", "فئة الإسطمبة", False),
-        ("changeover_min", "Mold Change (min)", "تغيير الإسطمبة (دقيقة)", False),
-        ("current_shots", "Current Shots", "عدد الطلقات الحالي", False),
-        ("pm_interval_shots", "PM Interval (shots)", "الصيانة كل (طلقة)", False),
+        ("projected_area_cm2", "Projected Area per Cavity (cm²)", "المساحة المسقطة للتجويف (سم²)", False),
+        ("mold_class", "Mold Class", "فئة القالب", False),
+        ("changeover_min", "Mold Change (min)", "زمن تغيير القالب (دقيقة)", False),
+        ("current_shots", "Current Shots", "عدد الحقنات الحالي", False),
+        ("pm_interval_shots", "PM Interval (shots)", "الصيانة كل (حقنة)", False),
         ("pm_duration_h", "PM Duration (h)", "مدة الصيانة (ساعة)", False),
     ],
     "orders": [
-        ("order_id", "Order No.", "رقم أمر الشغل", True),
+        ("order_id", "Order No.", "رقم أمر التشغيل", True),
         ("customer", "Customer", "العميل", False),
         ("sku_name", "Item", "الصنف", False),
-        ("mold_id", "Mold ID", "رقم الإسطمبة", True),
+        ("mold_id", "Mold ID", "رقم القالب", True),
         ("resin", "Resin", "الخامة", True),
         ("color", "Color", "اللون", True),
         ("quantity_pcs", "Quantity (pcs)", "الكمية (قطعة)", True),
-        ("part_weight_g", "Part Weight (g)", "وزن القطعة (جم)", True),
+        ("part_weight_g", "Part Weight (g)", "وزن القطعة (غرام)", True),
         ("due_date", "Due Date", "تاريخ التسليم", True),
-        ("max_regrind_pct", "Max Regrind %", "أقصى نسبة كسر %", False),
+        ("max_regrind_pct", "Max Regrind %", "أقصى نسبة مطحون %", False),
         ("late_penalty_per_hr", "Late Penalty per Hour", "غرامة التأخير للساعة", False),
         ("is_export", "Export", "تصدير", False),
         ("container_id", "Container No.", "رقم الحاوية", False),
@@ -105,7 +105,7 @@ MSG: dict[str, tuple[str, str]] = {
     ),
     "CSV_UNUSUAL": (
         "Row {row}: {column} = {value} {unit} is unusual (typical {min}–{max}). Please confirm.",
-        "سطر {row}: {column} = {value} {unit} قيمة غير معتادة (المعتاد {min}–{max}). برجاء المراجعة.",
+        "سطر {row}: {column} = {value} {unit} قيمة غير معتادة (المعتاد {min}–{max}). يُرجى المراجعة.",
     ),
     "CSV_DUP_ID": (
         'Row {row}: ID "{id}" already appears in row {first_row}.',
@@ -137,7 +137,7 @@ MSG: dict[str, tuple[str, str]] = {
     ),
     "CSV_TOO_MANY_ROWS": (
         "{file} has {count} rows; the pilot limit is {max}.",
-        "ملف {file_ar} فيه {count} سطر، والحد الأقصى للتجربة {max}.",
+        "يحتوي ملف {file_ar} على {count} سطرًا، والحد الأقصى للتجربة {max}.",
     ),
     "CSV_EMPTY": ("{file} has no data rows.", "ملف {file_ar} لا يحتوي على بيانات."),
     "ORDER_OVERDUE": (
@@ -150,31 +150,31 @@ MSG: dict[str, tuple[str, str]] = {
     ),
     "UNKNOWN_PRESS": (
         'Mold {mold_id}: press "{press_id}" is not in the Presses file.',
-        'إسطمبة {mold_id}: الماكينة "{press_id}" غير موجودة في ملف الماكينات.',
+        'القالب {mold_id}: المكبس "{press_id}" غير موجود في ملف المكابس.',
     ),
     "UNKNOWN_MOLD": (
         'Order {order_id}: mold "{mold_id}" is not in the Molds file.',
-        'أمر {order_id}: الإسطمبة "{mold_id}" غير موجودة في ملف الإسطمبات.',
+        'أمر {order_id}: القالب "{mold_id}" غير موجود في ملف القوالب.',
     ),
     "MOLD_PRESS_UNDER_TONNAGE": (
         "Mold {mold_id} needs {required} t but press {press_id} gives only {tonnage} t, so it will not run there.",
-        "الإسطمبة {mold_id} تحتاج {required} طن قوة قفل، والماكينة {press_id} قوتها {tonnage} طن فقط، فلن تُشغَّل عليها.",
+        "القالب {mold_id} يحتاج قوة قفل {required} طن، وقوة المكبس {press_id} {tonnage} طن فقط، لذا لن يُشغَّل عليه.",
     ),
     "MOLD_HOT_RUNNER": (
         "Mold {mold_id} is hot-runner; press {press_id} has no hot-runner controller.",
-        "الإسطمبة {mold_id} هوت رنر والماكينة {press_id} لا تدعم الهوت رنر.",
+        "القالب {mold_id} يعمل بقنوات ساخنة، والمكبس {press_id} لا يدعم القنوات الساخنة.",
     ),
     "MOLD_NO_FIT": (
         "Mold {mold_id} ({required} t) fits none of its listed presses. Largest active press in the plant is {max_tonnage} t.",
-        "الإسطمبة {mold_id} ({required} طن) لا تركب على أي ماكينة من الماكينات المحددة لها. أكبر ماكينة شغالة في المصنع {max_tonnage} طن.",
+        "القالب {mold_id} ({required} طن) لا يناسب أي مكبس من المكابس المحددة له. أكبر مكبس عامل في المصنع {max_tonnage} طن.",
     ),
     "ORDER_NO_PRESS": (
         "Order {order_id} cannot be scheduled: mold {mold_id} fits none of its listed active presses.",
-        "أمر {order_id} لا يمكن جدولته: الإسطمبة {mold_id} لا تركب على أي ماكينة شغالة من المحددة لها.",
+        "تعذّرت جدولة الأمر {order_id}: القالب {mold_id} لا يناسب أي مكبس عامل من المكابس المحددة له.",
     ),
     "AUTO_COMPAT": (
         "Mold {mold_id}: no presses listed, so it was assigned to {press_list} by tonnage. Please confirm.",
-        "الإسطمبة {mold_id}: لم تُحدَّد ماكينات، فتم ربطها بـ {press_list} حسب قوة القفل. برجاء المراجعة.",
+        "القالب {mold_id}: لم تُحدَّد له مكابس، فرُبط بـ {press_list} حسب قوة القفل. يُرجى المراجعة.",
     ),
     "RESIN_ASSUMED": (
         "No stock file for {resin}, so default stock and price were used.",
@@ -268,8 +268,8 @@ PROCESS_ALIASES = {
     **{_norm(k): "Extrusion" for k in ("extrusion", "بثق")},
 }
 STATUS_ALIASES = {
-    **{_norm(k): "active" for k in ("active", "شغالة", "شغال", "شغاله")},
-    **{_norm(k): "down" for k in ("down", "عطلانة", "عطلان", "عطلانه", "متوقفة", "متوقفه")},
+    **{_norm(k): "active" for k in ("active", "يعمل", "تعمل", "عامل", "شغالة", "شغال", "شغاله")},
+    **{_norm(k): "down" for k in ("down", "معطل", "معطلة", "متوقف", "عطلانة", "عطلان", "عطلانه", "متوقفة", "متوقفه")},
     **{_norm(k): "maintenance" for k in ("maintenance", "صيانة", "صيانه")},
 }
 _TRUE = {_norm(k) for k in ("true", "yes", "y", "1", "نعم", "صح")}
@@ -321,11 +321,43 @@ class _Ctx:
 # --------------------------------------------------------------------------------------------
 # CSV reading
 # --------------------------------------------------------------------------------------------
+# Earlier template headers (older files people already filled in) still parse.
+LEGACY_AR_HEADERS: dict[str, dict[str, tuple[str, ...]]] = {
+    "presses": {
+        "press_id": ("رقم الماكينة",),
+        "press_name": ("اسم الماكينة",),
+        "supports_hot_runner": ("هوت رنر",),
+    },
+    "molds": {
+        "mold_id": ("رقم الإسطمبة",),
+        "mold_name": ("اسم الإسطمبة",),
+        "compatible_presses": ("الماكينات المناسبة",),
+        "cavities": ("عدد العيون",),
+        "is_hot_runner": ("هوت رنر",),
+        "projected_area_cm2": ("المساحة المسقطة للعين (سم²)",),
+        "mold_class": ("فئة الإسطمبة",),
+        "changeover_min": ("تغيير الإسطمبة (دقيقة)",),
+        "current_shots": ("عدد الطلقات الحالي",),
+        "pm_interval_shots": ("الصيانة كل (طلقة)",),
+    },
+    "orders": {
+        "order_id": ("رقم أمر الشغل",),
+        "mold_id": ("رقم الإسطمبة",),
+        "part_weight_g": ("وزن القطعة (جم)",),
+        "max_regrind_pct": ("أقصى نسبة كسر %",),
+    },
+}
+
+
 def _header_aliases(file: str) -> dict[str, str]:
     out: dict[str, str] = {}
+    legacy = LEGACY_AR_HEADERS.get(file, {})
     for key, en, ar, _req in COLUMNS[file]:
         for alias in (key, en, ar, f"{en} / {ar}"):
             out.setdefault(_norm(alias), key)
+        for old_ar in legacy.get(key, ()):
+            out.setdefault(_norm(old_ar), key)
+            out.setdefault(_norm(f"{en} / {old_ar}"), key)
     return out
 
 

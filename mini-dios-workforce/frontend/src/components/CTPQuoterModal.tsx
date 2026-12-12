@@ -190,11 +190,11 @@ export function CTPQuoterModal() {
                 <h2 className="truncate text-sm font-bold text-white sm:text-lg">
                   {t.ctpTitle}
                 </h2>
-                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold uppercase text-emerald-300">
                   {isAr ? "محاكاة غير مدمرة للجدول" : "Non-Destructive Sandbox"}
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400 sm:text-xs">
+              <p className="truncate text-xs text-slate-400 sm:text-xs">
                 {t.ctpSubtitle}
               </p>
             </div>
@@ -236,7 +236,7 @@ export function CTPQuoterModal() {
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "اسم العميل" : "Customer"}
                 </label>
                 <input
@@ -249,7 +249,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "الصنف / المنتج" : "SKU Name"}
                 </label>
                 <input
@@ -262,7 +262,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "القالب (يرث التوافق وزمن الدورة)" : "Plant Mold (Inherits Cycle & Tonnage)"}
                 </label>
                 <select
@@ -280,7 +280,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "الكمية المطلوبة (قطعة)" : "Quantity (pcs)"}
                 </label>
                 <input
@@ -295,7 +295,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "درجة الخامة" : "Resin Grade"}
                 </label>
                 <select
@@ -313,7 +313,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "لون البلاستيك" : "Plastic Color"}
                 </label>
                 <select
@@ -331,7 +331,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? "ساعة التسليم المطلوبة (H12–H168)" : "Target Due Hour (H12–H168)"}
                 </label>
                 <input
@@ -346,7 +346,7 @@ export function CTPQuoterModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-xs text-slate-400">
                   {isAr ? `سعر بيع القطعة المقترح (${currency})` : `Proposed Unit Price (${currency}/pc)`}
                 </label>
                 <input
@@ -501,7 +501,7 @@ export function CTPQuoterModal() {
                         {t.ctpMarginalCostTitle}
                       </h3>
                     </div>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-xs text-slate-400">
                       {quote.gross_weight_kg.toFixed(1)} kg {quote.resin_code}
                     </span>
                   </div>
@@ -509,7 +509,7 @@ export function CTPQuoterModal() {
                   {/* Break-Even Hero Callout */}
                   <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-3">
-                      <div className="text-[10px] font-semibold text-cyan-200">
+                      <div className="text-xs font-semibold text-cyan-200">
                         {t.ctpBreakevenPriceLabel}
                       </div>
                       <div
@@ -519,13 +519,13 @@ export function CTPQuoterModal() {
                       >
                         {fmtUnitPrice(quote.financial_impact.min_breakeven_unit_price)}/pc
                       </div>
-                      <div dir="ltr" className="text-[10px] font-mono text-slate-400">
+                      <div dir="ltr" className="text-xs font-mono text-slate-400">
                         Offered: {fmtUnitPrice(quote.financial_impact.offered_unit_price)}/pc
                       </div>
                     </div>
 
                     <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3">
-                      <div className="text-[10px] font-semibold text-amber-200">
+                      <div className="text-xs font-semibold text-amber-200">
                         {isAr ? "إجمالي التكلفة الحدية" : "Total Marginal Cost"}
                       </div>
                       <div
@@ -535,7 +535,7 @@ export function CTPQuoterModal() {
                       >
                         {fmtCur(quote.financial_impact.total_marginal_cost)}
                       </div>
-                      <div dir="ltr" className="text-[10px] font-mono text-slate-400">
+                      <div dir="ltr" className="text-xs font-mono text-slate-400">
                         Rev: {fmtCur(quote.financial_impact.gross_revenue)}
                       </div>
                     </div>
@@ -547,7 +547,7 @@ export function CTPQuoterModal() {
                           : "border-rose-500/40 bg-rose-500/10"
                       }`}
                     >
-                      <div className="text-[10px] font-semibold text-slate-200">
+                      <div className="text-xs font-semibold text-slate-200">
                         {isAr ? "صافي المساهمة الربحية" : "Net Profit Contribution"}
                       </div>
                       <div
@@ -561,7 +561,7 @@ export function CTPQuoterModal() {
                       >
                         {fmtCur(quote.financial_impact.net_profit_contribution)}
                       </div>
-                      <div dir="ltr" className="text-[10px] font-mono text-slate-400">
+                      <div dir="ltr" className="text-xs font-mono text-slate-400">
                         Margin: {quote.financial_impact.margin_pct.toFixed(1)}%
                       </div>
                     </div>
@@ -637,7 +637,7 @@ export function CTPQuoterModal() {
                           {t.ctpBumpedOrdersTitle}
                         </h3>
                       </div>
-                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-slate-300">
                         {quote.bumped_orders.length} {isAr ? "متأثر" : "impacted"}
                       </span>
                     </div>
@@ -663,24 +663,24 @@ export function CTPQuoterModal() {
                               <div className="flex items-center gap-1.5">
                                 <span className="font-mono font-bold text-white">{bo.order_id}</span>
                                 {bo.is_export && (
-                                  <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+                                  <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-xs font-bold text-cyan-300">
                                     EXPORT
                                   </span>
                                 )}
                                 {bo.breaches_cutoff && (
-                                  <span className="rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  <span className="rounded bg-rose-500 px-1.5 py-0.5 text-xs font-bold text-white">
                                     {isAr ? "يتجاوز الموعد!" : "BREACHES CUT-OFF"}
                                   </span>
                                 )}
                               </div>
-                              <span dir="ltr" className="font-mono text-[11px] font-bold text-amber-300">
+                              <span dir="ltr" className="font-mono text-xs font-bold text-amber-300">
                                 +{bo.delay_hrs.toFixed(1)}h delay
                               </span>
                             </div>
-                            <div className="mt-1 truncate text-[11px] text-slate-400">
+                            <div className="mt-1 truncate text-xs text-slate-400">
                               {bo.customer} — {bo.sku_name}
                             </div>
-                            <div dir="ltr" className="mt-1 font-mono text-[11px] text-slate-300">
+                            <div dir="ltr" className="mt-1 font-mono text-xs text-slate-300">
                               End: H{bo.old_end_hr.toFixed(1)} → H{bo.new_end_hr.toFixed(1)} (Due H
                               {bo.due_hr.toFixed(0)})
                             </div>

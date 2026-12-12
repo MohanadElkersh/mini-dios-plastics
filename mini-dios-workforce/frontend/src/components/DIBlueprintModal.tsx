@@ -101,7 +101,7 @@ export function DIBlueprintModal() {
                   <span
                     data-testid="di-modal-engine-badge"
                     dir="ltr"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${
                       isUemActive
                         ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-200"
                         : "border-amber-500/45 bg-amber-500/15 text-amber-200"
@@ -212,7 +212,7 @@ export function DIBlueprintModal() {
 
             <div
               data-testid="di-engine-mode-notice"
-              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] xl:inline-flex ${
+              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs xl:inline-flex ${
                 isUemActive
                   ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
                   : "border-amber-500/35 bg-amber-500/10 text-amber-200"

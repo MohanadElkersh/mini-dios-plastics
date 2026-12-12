@@ -95,7 +95,7 @@ export function BrandNewProjectHub() {
                 .replace("{when}", relativeTime(wizardDraft.savedAt, t))}
             </p>
             {confirmDiscard ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-rose-100">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-rose-100">
                 <span className="min-w-0 flex-1">{t.wizDiscardConfirm}</span>
                 <button
                   type="button"
@@ -147,7 +147,7 @@ export function BrandNewProjectHub() {
               <li key={i} className="flex min-w-0 items-center gap-2 text-xs text-slate-300">
                 <span
                   dir="ltr"
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-600 font-mono text-[10px] font-bold text-slate-400"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-600 font-mono text-xs font-bold text-slate-400"
                 >
                   {i + 1}
                 </span>

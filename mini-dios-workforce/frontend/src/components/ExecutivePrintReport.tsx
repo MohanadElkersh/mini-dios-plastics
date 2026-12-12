@@ -104,7 +104,7 @@ export function ExecutivePrintReport() {
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-            {t.appTitle} • OR-Tools CP-SAT
+            {t.appTitle}
           </div>
           <h1 className="mt-1 text-xl font-extrabold text-slate-950">
             {dataset?.name || result?.dataset_name || "Delta & Riyadh Polymer Packaging Plant"}
@@ -183,13 +183,13 @@ export function ExecutivePrintReport() {
         <div className="brief-block mt-5 break-inside-avoid">
           <h2 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
             {isAr
-              ? "١. المؤشرات المالية والتشغيلية الرئيسية (مقابل جدول FIFO)"
-              : "1. Headline Financial & Operational KPIs (vs. Naive FIFO Baseline)"}
+              ? "١. المؤشرات المالية والتشغيلية الرئيسية (مقارنةً بطريقتك الحالية)"
+              : "1. Headline money and plant figures (vs. your current way)"}
           </h2>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-3">
               <div className="text-[11px] font-semibold text-slate-600">
-                {isAr ? "الوفر النقدي الأسبوعي" : "Weekly Savings vs. FIFO"}
+                {isAr ? "الوفر النقدي الأسبوعي" : "Weekly savings vs. your current way"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-emerald-700">
                 {fmtCur(headlineSavings(result).weekly)}
@@ -213,7 +213,7 @@ export function ExecutivePrintReport() {
 
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-3">
               <div className="text-[11px] font-semibold text-slate-600">
-                {isAr ? "التسليم بالموعد OTIF / الكفاءة OEE" : "OTIF Delivery / Press OEE"}
+                {isAr ? "التسليم في الموعد / كفاءة المكابس" : "On-time delivery / Press OEE"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
                 {opt.kpis.otif_pct.toFixed(0)}% / {opt.kpis.oee_pct.toFixed(1)}%
@@ -237,7 +237,7 @@ export function ExecutivePrintReport() {
 
             <div className="rounded-lg border border-slate-300 bg-slate-50 p-3">
               <div className="text-[11px] font-semibold text-slate-600">
-                {isAr ? "إشغال المخزن والسيولة بالحاويات" : "Warehouse WIP & Container Cash"}
+                {isAr ? "إشغال المخزن والسيولة بالحاويات" : "Unfinished stock and container cash"}
               </div>
               <div dir="ltr" className="mt-1 font-mono text-base font-extrabold text-slate-950">
                 {(opt.kpis.warehouse_utilization_pct ?? 0).toFixed(0)}% ({fmtCur(opt.kpis.trapped_working_capital ?? 0)})

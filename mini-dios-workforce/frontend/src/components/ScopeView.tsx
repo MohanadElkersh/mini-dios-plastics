@@ -15,11 +15,13 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
-import { MoneyFirstSummaryStrip } from "@/components/MoneyFirstSummaryStrip";
 import { ReplanWarningBanner } from "@/components/ReplanWarningBanner";
 import { buildAttentionItems, type AttentionAction, type AttentionUrgency } from "@/lib/attention";
 import { convertCurrency, formatMoney } from "@/lib/format";
-import { COPY } from "@/lib/i18n";
+import { COPY, fillTpl } from "@/lib/i18n";
+import { PLAN_HEALTH_DOT, PLAN_HEALTH_TEXT, planHealth } from "@/lib/planHealth";
+import { planClock, pressQueues } from "@/lib/pressPlan";
+import { headlineSavings } from "@/lib/savings";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
 
@@ -47,9 +49,7 @@ export function ScopeView() {
   return (
     <div className="space-y-6">
       <ReplanWarningBanner />
-      <div data-tour="money-summary" className="min-w-0">
-        <MoneyFirstSummaryStrip />
-      </div>
+      <PlanStatusLine />
 
       {/* Reset Feedback Notification */}
       {resetFeedback && (
@@ -59,7 +59,13 @@ export function ScopeView() {
         </div>
       )}
 
-      <NeedsAttentionCard />
+      {/* Side by side on wide screens so the savings line stays above the fold at 1440x900. */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+        <NeedsAttentionCard />
+        <PressNowNext />
+      </div>
+
+      <SavingsLine />
 
       <PressWeekSnapshot />
 
@@ -75,7 +81,7 @@ export function ScopeView() {
           >
             <span className="min-w-0">
               <span className="block text-sm font-bold text-white">{t.plantCheckTitle}</span>
-              <span className="block text-[11px] text-slate-400">{t.plantCheckSub}</span>
+              <span className="block text-xs text-slate-400">{t.plantCheckSub}</span>
             </span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${plantCheckOpen ? "rotate-180" : ""}`} />
           </button>
@@ -91,7 +97,7 @@ export function ScopeView() {
                 <Package className="h-4 w-4 text-cyan-400" />
                 <h3 className="text-sm font-bold text-white">{t.resinReadiness}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">{uiLabel(lang, "Virgin + Usable Regrind (kg)")}</span>
+              <span className="text-xs text-slate-400">{uiLabel(lang, "Virgin + Usable Regrind (kg)")}</span>
             </div>
             <div className="space-y-3.5">
               {summary.resin_balance.map((rb) => {
@@ -108,14 +114,14 @@ export function ScopeView() {
                           {rb.resin_code}
                         </span>
                         {rb.drying_lead_time_hrs > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-300">
                             <Flame className="h-3 w-3" />
-                            Dry {rb.drying_lead_time_hrs}h • {rb.barrel_temp_c}°C
+                            {lang === "ar" ? "تجفيف" : "Dry"} <span dir="ltr">{rb.drying_lead_time_hrs}h • {rb.barrel_temp_c}°C</span>
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span dir="ltr" className="font-mono text-[11px] text-slate-300">
+                        <span dir="ltr" className="font-mono text-xs text-slate-300">
                           {rb.demand_kg.toLocaleString()} / {cap.toLocaleString()} kg ({rb.utilization_pct}%)
                         </span>
                         {matchingResin && (
@@ -144,8 +150,11 @@ export function ScopeView() {
                       />
                     </div>
                     {isDeficit && (
-                      <div className="text-[11px] font-semibold text-rose-300">
-                        Deficit: -{rb.deficit_kg.toLocaleString()} kg (CP-SAT will prioritize export/high-penalty runs)
+                      <div className="text-xs font-semibold text-rose-300">
+                        {lang === "ar" ? "عجز" : "Short by"} <span dir="ltr">{rb.deficit_kg.toLocaleString()} kg</span>.{" "}
+                        {lang === "ar"
+                          ? "ستُعطى الأولوية لأوامر التصدير والأوامر ذات الغرامات الأعلى."
+                          : "The plan runs export and high-penalty orders first."}
                       </div>
                     )}
                   </div>
@@ -161,7 +170,7 @@ export function ScopeView() {
                 <Wrench className="h-4 w-4 text-amber-400" />
                 <h3 className="text-sm font-bold text-white">{t.moldHealthTitle}</h3>
               </div>
-              <span className="text-[11px] text-slate-400">{uiLabel(lang, "HC6 PM Threshold ≥ 95%")}</span>
+              <span className="text-xs text-slate-400">{lang === "ar" ? "الصيانة عند 95% من الحقنات" : "Maintenance at 95% of shots"}</span>
             </div>
             <div className="max-h-[340px] space-y-2.5 overflow-y-auto pe-1">
               {summary.mold_health.map((mh) => {
@@ -182,13 +191,14 @@ export function ScopeView() {
                       </div>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                             mh.needs_pm
                               ? "bg-amber-400 text-slate-950"
                               : "bg-slate-800 text-emerald-300"
                           }`}
                         >
-                          {mh.shot_utilization_pct.toFixed(1)}% {mh.needs_pm ? "• PM REQUIRED" : "OK"}
+                          <span dir="ltr">{mh.shot_utilization_pct.toFixed(1)}%</span>{" "}
+                          {mh.needs_pm ? (lang === "ar" ? "• تحتاج صيانة" : "• Maintenance due") : lang === "ar" ? "سليم" : "OK"}
                         </span>
 
                         {/* One-click PM Reset Button */}
@@ -197,14 +207,14 @@ export function ScopeView() {
                           data-testid={`btn-log-pm-${mh.mold_id}`}
                           onClick={() => handleResetMold(mh.mold_id)}
                           title={t.logPmResetShots}
-                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold transition md:min-h-0 md:px-2 md:py-0.5 ${
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition md:min-h-0 md:px-2 md:py-0.5 ${
                             mh.needs_pm
                               ? "border border-amber-400 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
                               : "border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
                           }`}
                         >
                           <RefreshCw className="h-3 w-3 md:h-2.5 md:w-2.5" />
-                          <span>PM</span>
+                          <span>{lang === "ar" ? "تمت الصيانة" : "Maintenance done"}</span>
                         </button>
 
                         {/* Mold Edit Button */}
@@ -221,7 +231,7 @@ export function ScopeView() {
                         )}
                       </div>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                       <span>
                         {mh.cavities} {uiLabel(lang, "cav")} • {mh.cycle_time_sec}s • {uiLabel(lang, mh.is_hot_runner ? "Hot-Runner" : "Cold-Runner")}
                       </span>
@@ -244,7 +254,7 @@ export function ScopeView() {
             <div className="flex items-center gap-2.5">
               <h3 className="text-sm font-bold text-white">{t.diagnosticsTitle}</h3>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   validation.ready
                     ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                     : "border border-rose-500/40 bg-rose-500/15 text-rose-300"
@@ -281,9 +291,9 @@ export function ScopeView() {
                   ) : (
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
                   )}
-                  <div>
-                    <span className="font-mono text-[11px] font-bold opacity-80">[{issue.code}]</span>{" "}
-                    <span>{issue.message}</span>
+                  <div title={issue.code}>
+                    {issue.entity_id && <span className="font-semibold" dir="ltr">{issue.entity_id}: </span>}
+                    <span dir="auto">{issue.message}</span>
                   </div>
                 </div>
               ))}
@@ -360,7 +370,7 @@ function NeedsAttentionCard() {
     >
       <div className="mb-3 min-w-0">
         <h2 className="text-sm font-bold text-white">{t.needsAttentionTitle}</h2>
-        <p className="text-[11px] text-slate-400">{t.needsAttentionSub}</p>
+        <p className="text-xs text-slate-400">{t.needsAttentionSub}</p>
       </div>
 
       {items.length === 0 ? (
@@ -384,11 +394,11 @@ function NeedsAttentionCard() {
                 <div className="min-w-0">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="text-[13px] font-semibold text-slate-100">{item.title}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${URGENCY_CHIP[item.urgency]}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${URGENCY_CHIP[item.urgency]}`}>
                       {urgencyLabel[item.urgency]}
                     </span>
                   </div>
-                  <div className="mt-0.5 break-words text-[11px] text-slate-400">
+                  <div className="mt-0.5 break-words text-xs text-slate-400">
                     <span dir="auto">{item.detail}</span>
                     {item.exposure > 0 && (
                       <>
@@ -451,7 +461,7 @@ function PressWeekSnapshot() {
           <Factory className="h-4 w-4 shrink-0 text-indigo-400" />
           <h2 className="text-sm font-bold text-white">{t.pressSnapTitle}</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-cyan-500" />{t.pressSnapRun}</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-amber-400" />{t.pressSnapChange}</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-slate-500" />{t.pressSnapDown}</span>
@@ -472,7 +482,7 @@ function PressWeekSnapshot() {
                     <span dir="ltr" className="shrink-0 font-mono font-bold text-cyan-300">{p.machine_id}</span>
                     <span dir="ltr" className="min-w-0 truncate text-slate-400">{p.name}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] text-slate-300">
+                  <span className="shrink-0 text-xs text-slate-300">
                     <span dir="ltr" className="font-mono">{Math.round(p.run_hrs)}</span> {t.pressSnapHoursRun} ·{" "}
                     <span dir="ltr" className="font-mono">{p.jobs_count}</span> {t.pressSnapJobs} ·{" "}
                     <span dir="ltr" className="font-mono">{loadPct}%</span>
@@ -484,6 +494,120 @@ function PressWeekSnapshot() {
                   <div className="h-full bg-slate-500" style={{ width: `${pct(p.downtime_hrs)}%` }} />
                 </div>
               </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** One calm line that matches the worst open item, so a solved plan never reads as all-good while something needs people. */
+function PlanStatusLine() {
+  const { lang, result, validation } = useApp();
+  if (!result) return null;
+  const health = planHealth(result, buildAttentionItems(result, validation, lang), lang);
+  return (
+    <div data-testid="plan-status-line" data-tone={health.tone} className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${PLAN_HEALTH_DOT[health.tone]}`} aria-hidden="true" />
+      <span className={PLAN_HEALTH_TEXT[health.tone]}>{health.label}</span>
+    </div>
+  );
+}
+
+/** Savings as one line on Today; the full money cards live on the Savings tab. */
+function SavingsLine() {
+  const { lang, currency, result, setActiveView } = useApp();
+  const t = COPY[lang];
+  if (!result) return null;
+  const weekly = headlineSavings(result).weekly;
+  if (weekly <= 0) return null;
+  const amt = formatMoney(convertCurrency(weekly, result.currency, currency, result.fx_egp_per_sar), currency);
+  const [before, after] = t.todaySavingsLine.split("{amt}");
+  return (
+    <button
+      type="button"
+      data-testid="today-savings-line"
+      data-tour="money-summary"
+      onClick={() => setActiveView("financials")}
+      className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-start text-sm text-emerald-100 transition hover:bg-emerald-500/15"
+    >
+      <span className="min-w-0">
+        {before}
+        <span dir="ltr" className="font-bold text-emerald-300">{amt}</span>
+        {after}
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-300">
+        {t.todaySavingsOpen}
+        <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+      </span>
+    </button>
+  );
+}
+
+/** What each press runs first and next, with the next mold change, in plant words. */
+function PressNowNext() {
+  const { lang, result, setActiveView } = useApp();
+  const t = COPY[lang];
+  if (!result) return null;
+  const queues = pressQueues(result.optimized);
+  if (queues.length === 0) return null;
+  return (
+    <section data-testid="press-now-next" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-white">{t.todayNowNextTitle}</h2>
+        <button
+          type="button"
+          onClick={() => setActiveView("gantt")}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs font-semibold text-cyan-300 hover:text-cyan-200 md:min-h-[32px]"
+        >
+          {t.pressSnapOpen}
+          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+        </button>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {queues.map(({ press, entries }) => {
+          const first = entries[0];
+          const next = entries[1];
+          const change = entries.find((e) => e.moldChange);
+          const status =
+            press.status === "down"
+              ? { text: t.pressStopped, cls: "text-slate-300" }
+              : press.status === "maintenance"
+                ? { text: t.pressInMaintenance, cls: "text-amber-200" }
+                : null;
+          return (
+            <li key={press.machine_id} data-testid={`press-now-${press.machine_id}`} className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate font-semibold text-white">
+                  <span dir="ltr">{press.machine_id}</span>
+                  <span className="font-normal text-slate-400"> · <span dir="ltr">{press.tonnage} t</span></span>
+                </span>
+                {status && <span className={`shrink-0 text-xs font-semibold ${status.cls}`}>{status.text}</span>}
+              </div>
+              {first ? (
+                <div className="mt-1.5 space-y-1 text-xs text-slate-300">
+                  <div className="min-w-0 truncate">
+                    <span className="font-semibold text-slate-100">{t.pressFirst}:</span>{" "}
+                    <span dir="auto">{first.job.sku_name}</span>{" "}
+                    <span dir="ltr" className="text-slate-400">({first.job.order_id})</span>
+                  </div>
+                  {next && (
+                    <div className="min-w-0 truncate">
+                      <span className="font-semibold text-slate-100">{t.pressNext}:</span>{" "}
+                      <span dir="auto">{next.job.sku_name}</span>{" "}
+                      <span dir="ltr" className="text-slate-400">{planClock(next.job.start_min, lang)}</span>
+                    </div>
+                  )}
+                  {change && (
+                    <div className="text-amber-200">
+                      {fillTpl(t.pressMoldChangeAt, { time: planClock(change.job.setup_start_min, lang) })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-1.5 text-xs text-slate-400">{t.pressNoJobs}</div>
+              )}
             </li>
           );
         })}

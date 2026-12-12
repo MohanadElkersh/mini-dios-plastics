@@ -123,7 +123,7 @@ export function WhatsAppDispatchModal() {
               <h2 className="truncate text-sm font-bold text-white sm:text-base">
                 {t.whatsappTitle}
               </h2>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="truncate text-xs text-slate-400">
                 {t.whatsappSubtitle}
               </p>
             </div>
@@ -144,7 +144,7 @@ export function WhatsAppDispatchModal() {
           {/* Controls Bar: Scope + Day/Shift + Language */}
           <div className="grid gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-3.5 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] text-slate-400">
+              <label className="mb-1 block text-xs text-slate-400">
                 {isAr ? "نطاق الرسالة" : "Dispatch Scope"}
               </label>
               <select
@@ -161,7 +161,7 @@ export function WhatsAppDispatchModal() {
             {scope === "day_shift" && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">
+                  <label className="mb-1 block text-xs text-slate-400">
                     {isAr ? "اليوم" : "Day"}
                   </label>
                   <select
@@ -178,7 +178,7 @@ export function WhatsAppDispatchModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">
+                  <label className="mb-1 block text-xs text-slate-400">
                     {isAr ? "الوردية" : "Shift"}
                   </label>
                   <select
@@ -199,7 +199,7 @@ export function WhatsAppDispatchModal() {
             )}
 
             {result && (
-              <div data-testid="whatsapp-plan-stamp" className="space-y-0.5 text-[11px] text-slate-400">
+              <div data-testid="whatsapp-plan-stamp" className="space-y-0.5 text-xs text-slate-400">
                 <div>
                   {t.planStampLabel}:{" "}
                   <span dir="ltr" className="font-mono text-slate-300">
@@ -211,7 +211,7 @@ export function WhatsAppDispatchModal() {
             )}
 
             <div>
-              <label className="mb-1 block text-[11px] text-slate-400">
+              <label className="mb-1 block text-xs text-slate-400">
                 {isAr ? "لغة الرسالة" : "Message Language"}
               </label>
               <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-slate-950 p-1">
@@ -241,7 +241,7 @@ export function WhatsAppDispatchModal() {
 
           {/* Preview Box */}
           <div className="rounded-2xl border border-emerald-500/30 bg-[#071318] p-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-300">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300">
               <span className="font-bold">{dispatchData?.window_label}</span>
               {dispatchData && (
                 <span className="inline-flex items-center gap-1.5 font-mono">

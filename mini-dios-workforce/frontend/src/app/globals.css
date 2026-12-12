@@ -32,6 +32,11 @@ html[dir="rtl"] body {
   line-height: 1.6;
 }
 
+/* Smallest text: 12 px in English, 13 px in Arabic so joined letters stay readable on phones */
+html[dir="rtl"] {
+  --text-xs: 0.8125rem;
+}
+
 /* Enforce zero letter-spacing on Arabic RTL so connected glyphs never break */
 html[dir="rtl"] body,
 html[dir="rtl"] * {

@@ -98,7 +98,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
           </span>
           <span
             dir="ltr"
-            className="rounded-md border border-purple-500/35 bg-purple-500/10 px-2 py-0.5 font-mono text-[10px] text-purple-200"
+            className="rounded-md border border-purple-500/35 bg-purple-500/10 px-2 py-0.5 font-mono text-xs text-purple-200"
           >
             {dmnLayer?.registry_id ?? "DMN-MINI-DIOS-PLASTICS-V1"}
           </span>
@@ -167,7 +167,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       dir="ltr"
-                      className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-300"
+                      className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300"
                     >
                       {tbl.table_id}
                     </span>
@@ -176,7 +176,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                     </h3>
                   </div>
                   {(tbl.description || arMeta?.desc) && (
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-xs text-slate-400">
                       {isAr ? arMeta?.desc ?? tbl.description : tbl.description}
                     </p>
                   )}
@@ -185,11 +185,11 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                 <div className="flex shrink-0 items-center gap-2">
                   <span
                     dir="ltr"
-                    className="rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-purple-200"
+                    className="rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 font-mono text-xs font-bold text-purple-200"
                   >
                     {t.diHitPolicyLabel}: {tbl.hit_policy}
                   </span>
-                  <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                  <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">
                     {firedRulesCount}/{tbl.rules.length} {t.diRuleFiredBadge}
                   </span>
                   {isCollapsed ? (
@@ -205,7 +205,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                 <div className="w-full overflow-x-auto">
                   <table className="w-full min-w-[640px] border-collapse text-start text-xs">
                     <thead>
-                      <tr className="border-b border-slate-800 bg-slate-950/90 text-[11px] text-slate-400">
+                      <tr className="border-b border-slate-800 bg-slate-950/90 text-xs text-slate-400">
                         <th className="px-3 py-2 text-start font-semibold">Rule ID</th>
                         <th className="px-3 py-2 text-start font-semibold">
                           {isAr ? "حالة التفعيل" : "Trace Status"}
@@ -216,7 +216,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                             className="border-s border-slate-800/80 bg-cyan-950/20 px-3 py-2 text-start font-semibold text-cyan-200"
                           >
                             <div>{inp.label}</div>
-                            <div dir="ltr" className="font-mono text-[10px] text-cyan-400/80">
+                            <div dir="ltr" className="font-mono text-xs text-cyan-400/80">
                               IN: {inp.expression} ({inp.type_ref})
                             </div>
                           </th>
@@ -227,7 +227,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                             className="border-s border-slate-800/80 bg-emerald-950/20 px-3 py-2 text-start font-semibold text-emerald-200"
                           >
                             <div>{out.label}</div>
-                            <div dir="ltr" className="font-mono text-[10px] text-emerald-400/80">
+                            <div dir="ltr" className="font-mono text-xs text-emerald-400/80">
                               OUT: {out.name} ({out.type_ref})
                             </div>
                           </th>
@@ -251,12 +251,12 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                                 : "bg-slate-950/40 text-slate-400 hover:bg-slate-900/60"
                             }
                           >
-                            <td dir="ltr" className="px-3 py-2.5 font-mono text-[11px] font-bold text-white">
+                            <td dir="ltr" className="px-3 py-2.5 font-mono text-xs font-bold text-white">
                               {rule.rule_id}
                             </td>
                             <td className="px-3 py-2.5">
                               {isFired ? (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-200">
                                   <CheckCircle2 className="h-3 w-3 text-emerald-300" />
                                   <span>{t.diRuleFiredBadge}</span>
                                   <span dir="ltr" className="rounded bg-emerald-400/25 px-1 text-emerald-100">
@@ -264,7 +264,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                                   </span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-400">
+                                <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs text-slate-400">
                                   {t.diRuleStandbyBadge}
                                 </span>
                               )}
@@ -273,7 +273,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                               <td
                                 key={`${rule.rule_id}_in_${inp.input_id}`}
                                 dir="ltr"
-                                className="border-s border-slate-800/60 px-3 py-2.5 font-mono text-[11px] text-cyan-200"
+                                className="border-s border-slate-800/60 px-3 py-2.5 font-mono text-xs text-cyan-200"
                               >
                                 {rule.input_entries[idx] ?? "-"}
                               </td>
@@ -284,7 +284,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                                 <td
                                   key={`${rule.rule_id}_out_${out.output_id}`}
                                   dir="ltr"
-                                  className="border-s border-slate-800/60 px-3 py-2.5 font-mono text-[11px] font-bold text-emerald-300"
+                                  className="border-s border-slate-800/60 px-3 py-2.5 font-mono text-xs font-bold text-emerald-300"
                                 >
                                   {typeof val === "boolean"
                                     ? val
@@ -294,7 +294,7 @@ export function DMNInspectorView({ blueprint }: DMNInspectorViewProps) {
                                 </td>
                               );
                             })}
-                            <td className="border-s border-slate-800/60 px-3 py-2.5 text-[11px] text-slate-300">
+                            <td className="border-s border-slate-800/60 px-3 py-2.5 text-xs text-slate-300">
                               {isAr
                                 ? DMN_RULE_DESC_AR[rule.rule_id] ?? rule.description
                                 : rule.description}

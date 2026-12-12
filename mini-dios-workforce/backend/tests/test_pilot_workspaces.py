@@ -157,7 +157,7 @@ def test_templates_validate_together_bom_and_arabic_roundtrip(env):
         texts[kind] = r.content.decode("utf-8-sig")
         assert "/" in texts[kind].splitlines()[0]
     assert c.get("/api/workspaces/templates/bogus.csv").status_code == 404
-    assert "رقم الماكينة" in texts["presses"]
+    assert "رقم المكبس" in texts["presses"]
     rep = c.post(
         "/api/workspaces/import/validate",
         json={"presses_csv": texts["presses"], "molds_csv": texts["molds"], "orders_csv": texts["orders"]},
@@ -249,3 +249,50 @@ def test_imported_dataset_solves_and_default_snapshot_unaffected(env):
     base = c.post("/api/solve", json={"config": default_config().model_dump(mode="json")})
     assert base.status_code == 200
     assert base.json()["audit"]["all_hard_constraints_passed"] is True
+
+
+def test_arabic_csv_with_bom_imports_and_solves(env):
+    """Formal Arabic headers, Arabic customer and item names, UTF-8 BOM: parse end to end into a valid plan."""
+    c = login(CODE_A)
+    bom = "﻿"
+    presses = bom + "رقم المكبس,اسم المكبس,قوة القفل (طن),يدعم القنوات الساخنة,الحالة\nP-1,مكبس الحقن الكبير,320,نعم,يعمل\nP-2,مكبس صغير,150,لا,يعمل\n"
+    molds = (
+        bom + "رقم القالب,اسم القالب,المكابس المناسبة,عدد التجاويف,زمن الدورة (ث),قوة القفل المطلوبة (طن),قنوات ساخنة\n"
+        "M-1,قالب غطاء,P-1|P-2,4,20,100,لا\n"
+        "M-2,قالب جركن,P-1,2,30,250,لا\n"
+    )
+    orders = (
+        bom + "رقم أمر التشغيل,العميل,الصنف,رقم القالب,الخامة,اللون,الكمية (قطعة),وزن القطعة (غرام),تاريخ التسليم\n"
+        "O-1,شركة النيل للتعبئة,غطاء أبيض ٣٨ مم,M-1,بولي بروبيلين,أبيض,4000,10,2026-12-10\n"
+        "O-2,مصنع الرياض,جركن ٥ لتر,M-2,HDPE,طبيعي,2000,20,2026-12-12\n"
+    )
+    rep = validate(c, p=presses, m=molds, o=orders)
+    assert rep["ok"] is True, rep["errors"]
+    assert rep["counts"] == {k: {"total": 2, "valid": 2} for k in ("presses", "molds", "orders")}
+
+    r = c.post("/api/pilot-workspaces/import", json={**body(p=presses, m=molds, o=orders), "name": "مصنع تجريبي"})
+    assert r.status_code == 201, r.text
+    wid = r.json()["workspace"]["workspace_id"]
+    stored = c.get(f"/api/pilot-workspaces/{wid}").json()
+    blob = str(stored["dataset"])
+    for name in ("شركة النيل للتعبئة", "غطاء أبيض ٣٨ مم", "جركن ٥ لتر"):
+        assert name in blob
+    solve = c.post("/api/solve", json={"dataset": stored["dataset"], "config": stored["config"], "solve_mode": "fast"})
+    assert solve.status_code == 200, solve.text
+    assert solve.json()["audit"]["all_hard_constraints_passed"] is True
+
+
+def test_legacy_arabic_headers_still_parse(env):
+    """Files filled in from the earlier template wording keep working."""
+    c = login(CODE_A)
+    presses = "رقم الماكينة,قوة القفل (طن),هوت رنر\nP-1,320,نعم\nP-2,150,لا\n"
+    molds = (
+        "رقم الإسطمبة,الماكينات المناسبة,عدد العيون,زمن الدورة (ث),قوة القفل المطلوبة (طن)\n"
+        "M-1,P-1|P-2,4,20,100\nM-2,P-1,2,30,250\n"
+    )
+    orders = (
+        "رقم أمر الشغل,رقم الإسطمبة,الخامة,اللون,الكمية (قطعة),وزن القطعة (جم),تاريخ التسليم\n"
+        "O-1,M-1,PP,Natural,4000,10,2026-12-10\nO-2,M-2,HDPE,White,2000,20,2026-12-12\n"
+    )
+    rep = validate(c, p=presses, m=molds, o=orders)
+    assert rep["ok"] is True, rep["errors"]

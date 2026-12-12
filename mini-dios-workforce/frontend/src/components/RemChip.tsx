@@ -25,7 +25,7 @@ export function RemChip({ id, testId = "rem-badge" }: { id: string | null | unde
       data-testid={testId}
       title={tip}
       aria-label={tip}
-      className="ms-1 inline-flex shrink-0 items-center rounded border border-amber-500/50 bg-amber-500/15 px-1 py-px text-[9px] font-bold uppercase leading-none text-amber-200"
+      className="ms-1 inline-flex shrink-0 items-center rounded border border-amber-500/50 bg-amber-500/15 px-1 py-px text-xs font-bold uppercase leading-none text-amber-200"
     >
       {t.remChip}
     </span>

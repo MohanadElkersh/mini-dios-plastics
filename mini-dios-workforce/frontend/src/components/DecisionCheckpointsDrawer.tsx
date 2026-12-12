@@ -197,7 +197,7 @@ export function DecisionCheckpointsDrawer() {
                 </h2>
                 <span
                   data-testid="checkpoints-storage-badge"
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-bold ${
                     storageBackend === "postgres"
                       ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                       : "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
@@ -211,7 +211,7 @@ export function DecisionCheckpointsDrawer() {
                   </span>
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="truncate text-xs text-slate-400">
                 {t.checkpointsSubtitle}
               </p>
             </div>
@@ -236,7 +236,7 @@ export function DecisionCheckpointsDrawer() {
             {realtimeConnected && (
               <span
                 data-testid="neon-realtime-badge"
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300"
               >
                 <Radio className="h-2.5 w-2.5 text-emerald-400" />
                 <span>Neon Realtime</span>
@@ -246,7 +246,7 @@ export function DecisionCheckpointsDrawer() {
               <span
                 data-testid="neon-function-badge"
                 title={neonFunctionReply}
-                className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-300"
+                className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-300"
               >
                 <Zap className="h-2.5 w-2.5 text-cyan-400" />
                 <span>Neon Fn: OK</span>
@@ -305,13 +305,13 @@ export function DecisionCheckpointsDrawer() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-bold ${badge.cls}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-bold ${badge.cls}`}
                     >
                       {badge.icon}
                       <span>{badge.label}</span>
                     </span>
-                    <span dir="ltr" className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
-                      <Clock className="h-3 w-3 text-slate-500" />
+                    <span dir="ltr" className="inline-flex items-center gap-1 font-mono text-xs text-slate-400">
+                      <Clock className="h-3 w-3 text-slate-400" />
                       <span>{formatPlanStamp(cp.created_at, lang)}</span>
                     </span>
                   </div>
@@ -322,7 +322,7 @@ export function DecisionCheckpointsDrawer() {
 
                   {/* Snapshot Metrics Strip */}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                       <span
                         dir="ltr"
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-slate-200"
@@ -341,7 +341,7 @@ export function DecisionCheckpointsDrawer() {
                         dir="ltr"
                         className="rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-cyan-300"
                       >
-                        OTIF {cp.otif_pct.toFixed(0)}%
+                        {lang === "ar" ? "في الموعد" : "On time"} {cp.otif_pct.toFixed(0)}%
                       </span>
                       {cp.orders_count ? (
                         <span className="rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-slate-300">
@@ -373,7 +373,7 @@ export function DecisionCheckpointsDrawer() {
 
         {/* Footer */}
         <div className="flex shrink-0 items-center justify-between border-t border-slate-800 bg-slate-950/90 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-3">
-          <span className="text-[11px] text-slate-400">
+          <span className="text-xs text-slate-400">
             {isAr
               ? "معزول لكل جلسة عميل • استرجاع فوري لكامل اللوحة"
               : "Sandbox-isolated • 1-click atomic rollback across Tabs 1–6"}

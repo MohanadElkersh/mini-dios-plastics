@@ -158,7 +158,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
           <Workflow className="h-4 w-4 text-emerald-400" />
           <span className="text-xs font-bold text-white">{bpmn?.name}</span>
           {topo && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-200">
               <CheckCircle2 className="h-3 w-3 text-emerald-400" />
               <span dir="ltr">
                 {topo.reachable_nodes}/{topo.total_nodes} Reachable • {flows.length} Flows
@@ -194,10 +194,10 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
               className={`rounded-2xl border p-3.5 ${lane.accent}`}
             >
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <span className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-bold ${lane.badgeTone}`}>
+                <span className={`rounded-lg border px-2.5 py-0.5 text-xs font-bold ${lane.badgeTone}`}>
                   {lane.title}
                 </span>
-                <span dir="ltr" className="font-mono text-[10px] text-slate-400">
+                <span dir="ltr" className="font-mono text-xs text-slate-400">
                   {laneNodes.length} {isAr ? "عقد" : "nodes"}
                 </span>
               </div>
@@ -221,7 +221,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
                         <div className="flex items-center justify-between gap-1.5">
                           <span
                             dir="ltr"
-                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300"
+                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-bold text-cyan-300"
                           >
                             {node.kind === "startEvent" && <Play className="h-2.5 w-2.5 text-emerald-400" />}
                             {node.kind === "endEvent" && <ShieldCheck className="h-2.5 w-2.5 text-emerald-400" />}
@@ -236,7 +236,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
                           {node.timer_duration_iso && (
                             <span
                               dir="ltr"
-                              className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300"
+                              className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-300"
                             >
                               {node.timer_duration_iso}
                             </span>
@@ -251,7 +251,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
                           {node.compiles_to_primitive && (
                             <span
                               dir="ltr"
-                              className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300"
+                              className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-300"
                             >
                               → {node.compiles_to_primitive}
                             </span>
@@ -259,7 +259,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
                           {node.dmn_table_id && (
                             <span
                               dir="ltr"
-                              className="rounded border border-purple-500/30 bg-purple-500/10 px-1.5 py-0.5 font-mono text-[9px] text-purple-200"
+                              className="rounded border border-purple-500/30 bg-purple-500/10 px-1.5 py-0.5 font-mono text-xs text-purple-200"
                             >
                               {node.dmn_table_id}
                             </span>
@@ -271,7 +271,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
                       {idx < laneNodes.length - 1 && (
                         <svg
                           viewBox="0 0 24 24"
-                          className={`hidden h-5 w-5 shrink-0 text-slate-500 lg:block ${
+                          className={`hidden h-5 w-5 shrink-0 text-slate-400 lg:block ${
                             isAr ? "rotate-180" : ""
                           }`}
                           aria-hidden="true"
@@ -311,7 +311,7 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
             </div>
             <span
               dir="ltr"
-              className="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300"
+              className="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-xs text-slate-300"
             >
               {formatOmgShapeTag(selectedNode.kind)}
             </span>
@@ -319,10 +319,10 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
 
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">
+              <div className="text-xs uppercase tracking-wider text-slate-400">
                 {isAr ? "هدف الترجمة في UEM / DMN" : "Compiled UEM Primitive & DMN Binding"}
               </div>
-              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-[11px]">
+              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-xs">
                 <div className="text-emerald-300">
                   UEM: {selectedNode.compiles_to_primitive ?? "WorkflowControl"}
                 </div>
@@ -336,12 +336,12 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">
+              <div className="text-xs uppercase tracking-wider text-slate-400">
                 {isAr ? "التدفقات الواردة" : "Incoming Sequence Flows"}
               </div>
-              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-[11px] text-slate-300">
+              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-xs text-slate-300">
                 {incomingFlows.length === 0 ? (
-                  <span className="text-slate-500">None (Process Start)</span>
+                  <span className="text-slate-400">None (Process Start)</span>
                 ) : (
                   incomingFlows.map((f) => (
                     <div key={f.flow_id}>
@@ -353,12 +353,12 @@ export function BPMNFlowView({ blueprint }: BPMNFlowViewProps) {
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">
+              <div className="text-xs uppercase tracking-wider text-slate-400">
                 {isAr ? "التدفقات الصادرة وشروط البوابات" : "Outgoing Sequence Flows & Conditions"}
               </div>
-              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-[11px] text-cyan-200">
+              <div dir="ltr" className="mt-1.5 space-y-1 font-mono text-xs text-cyan-200">
                 {outgoingFlows.length === 0 ? (
-                  <span className="text-slate-500">None (Process End)</span>
+                  <span className="text-slate-400">None (Process End)</span>
                 ) : (
                   outgoingFlows.map((f) => (
                     <div key={f.flow_id}>

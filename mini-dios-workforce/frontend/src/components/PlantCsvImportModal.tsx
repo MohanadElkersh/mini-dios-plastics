@@ -5,17 +5,38 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, Download, FileUp, Loader2, Upload, X, XCircle } from "lucide-react";
 import {
   downloadPlantCsvTemplate,
+  getTemplateDownloadUrl,
   importPilotWorkspaceApi,
   PilotApiError,
+  savePilotWorkspaceApi,
+  validateExcelFile,
   validatePlantCsvApi,
 } from "@/lib/api";
-import { COPY } from "@/lib/i18n";
+import { COPY, fillTpl } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
-import type { CsvImportIssue, CsvImportReport } from "@/lib/types";
+import type { CsvImportIssue, CsvImportReport, PlantDataset, ValidationReport } from "@/lib/types";
 
 type Kind = "presses" | "molds" | "orders";
 const KINDS: Kind[] = ["presses", "molds", "orders"];
 const MAX_FILE_BYTES = 256 * 1024;
+const MAX_XLSX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Read a CSV the way planners actually save it. Excel on Arabic Windows saves "CSV" as Windows-1256,
+ * which file.text() turns into question marks, so fall back to it when the bytes are not valid UTF-8.
+ */
+async function readCsvText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    try {
+      return new TextDecoder("windows-1256").decode(bytes);
+    } catch {
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+  }
+}
 
 function nextSundayIso(): string {
   const d = new Date();
@@ -27,8 +48,13 @@ function nextSundayIso(): string {
 }
 
 export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { lang, currency, activatePilotPayload, refreshPilotWorkspaces } = useApp();
+  const { lang, currency, config, activatePilotPayload, refreshPilotWorkspaces } = useApp();
   const t = COPY[lang];
+
+  // One Excel workbook is the default way in; three CSV files stay available.
+  const [mode, setMode] = useState<"xlsx" | "csv">("xlsx");
+  const [xlsxFile, setXlsxFile] = useState<File | null>(null);
+  const [xlsxCheck, setXlsxCheck] = useState<{ dataset: PlantDataset; report: ValidationReport; sig: string } | null>(null);
 
   const [files, setFiles] = useState<Record<Kind, File | null>>({ presses: null, molds: null, orders: null });
   const [name, setName] = useState("");
@@ -65,7 +91,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
     for (const k of KINDS) {
       if ((files[k]?.size ?? 0) > MAX_FILE_BYTES) throw new PilotApiError(t.csvTooLarge, 413);
     }
-    const [presses_csv, molds_csv, orders_csv] = await Promise.all(KINDS.map((k) => files[k]!.text()));
+    const [presses_csv, molds_csv, orders_csv] = await Promise.all(KINDS.map((k) => readCsvText(files[k]!)));
     return {
       presses_csv,
       molds_csv,
@@ -137,6 +163,47 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
     }
   };
 
+  const xlsxSig = xlsxFile ? `${xlsxFile.name}:${xlsxFile.size}:${xlsxFile.lastModified}|${currency}` : "";
+  const xlsxFresh = xlsxCheck !== null && xlsxCheck.sig === xlsxSig;
+  const canSaveXlsx =
+    xlsxFresh && xlsxCheck!.report.ready && name.trim().length > 0 && name.trim().length <= 60 && !saving;
+  const xlsxConfig = () => ({ ...config, currency });
+
+  const handleValidateXlsx = async () => {
+    if (!xlsxFile) return;
+    if (xlsxFile.size > MAX_XLSX_BYTES) {
+      setMsg(t.xlsxTooLarge);
+      return;
+    }
+    setChecking(true);
+    setMsg(null);
+    try {
+      const res = await validateExcelFile(xlsxFile, xlsxConfig());
+      setXlsxCheck({ ...res, sig: xlsxSig });
+    } catch (e) {
+      setMsg(explain(e));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const handleSaveXlsx = async () => {
+    if (!canSaveXlsx || !xlsxCheck) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      const cfg = xlsxConfig();
+      const workspace = await savePilotWorkspaceApi({ name: name.trim(), dataset: xlsxCheck.dataset, config: cfg });
+      await activatePilotPayload({ workspace, dataset: xlsxCheck.dataset, config: cfg });
+      void refreshPilotWorkspaces();
+      onClose();
+    } catch (e) {
+      setMsg(explain(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const fileLabel = (f: CsvImportIssue["file"]) =>
     f === "presses" ? t.csvFilePresses : f === "molds" ? t.csvFileMolds : f === "orders" ? t.csvFileOrders : t.csvFileGeneral;
   const tplLabel = (k: Kind) => (k === "presses" ? t.csvTplPresses : k === "molds" ? t.csvTplMolds : t.csvTplOrders);
@@ -146,7 +213,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
       {items.map((it, i) => (
         <li
           key={`${it.code}-${it.file}-${it.row ?? "x"}-${i}`}
-          className={`rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug ${
+          className={`rounded-lg border px-2.5 py-1.5 text-xs leading-snug ${
             tone === "error"
               ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
               : "border-amber-500/40 bg-amber-500/10 text-amber-100"
@@ -188,7 +255,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-bold text-slate-100 sm:text-base">{t.csvTitle}</h3>
-              <p className="text-[11px] leading-snug text-slate-400">{t.csvSubtitle}</p>
+              <p className="text-xs leading-snug text-slate-400">{t.csvSubtitle}</p>
             </div>
           </div>
           <button
@@ -203,6 +270,82 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6">
+          {/* Excel or CSV */}
+          <div
+            data-testid="import-mode-toggle"
+            className="inline-flex w-full items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1 text-xs font-semibold"
+          >
+            {(["xlsx", "csv"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                data-testid={`import-mode-${m}`}
+                aria-pressed={mode === m}
+                disabled={saving}
+                onClick={() => {
+                  setMode(m);
+                  setMsg(null);
+                }}
+                className={`min-h-[40px] flex-1 rounded-lg px-3 transition ${
+                  mode === m ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                }`}
+              >
+                {m === "xlsx" ? t.xlsxTabExcel : t.xlsxTabCsv}
+              </button>
+            ))}
+          </div>
+
+          {mode === "xlsx" && (
+            <>
+              <section>
+                <h4 className="mb-2 text-xs font-bold text-slate-200">{t.xlsxStepTemplate}</h4>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {([false, true] as const).map((sample) => (
+                    <a
+                      key={String(sample)}
+                      href={getTemplateDownloadUrl(sample)}
+                      data-testid={sample ? "xlsx-template-sample" : "xlsx-template-blank"}
+                      className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:border-cyan-500/50 hover:text-white"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                      <span className="truncate">{sample ? t.xlsxTemplateSample : t.xlsxTemplateBlank}</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h4 className="mb-2 text-xs font-bold text-slate-200">{t.xlsxStepUpload}</h4>
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-3 py-2 text-xs text-slate-300 hover:border-cyan-500/50">
+                  <Upload className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                  <span dir="auto" className="min-w-0 flex-1 truncate">
+                    {xlsxFile?.name ?? t.xlsxChooseFile}
+                  </span>
+                  {xlsxFresh && (
+                    <span className="shrink-0 text-slate-400">
+                      {fillTpl(t.xlsxCounts, {
+                        presses: xlsxCheck!.report.summary.presses_total,
+                        molds: xlsxCheck!.report.summary.molds_total,
+                        orders: xlsxCheck!.report.summary.orders_total,
+                      })}
+                    </span>
+                  )}
+                  <input
+                    type="file"
+                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    data-testid="xlsx-file"
+                    className="sr-only"
+                    onChange={(e) => {
+                      setXlsxFile(e.target.files?.[0] ?? null);
+                      setMsg(null);
+                    }}
+                  />
+                </label>
+              </section>
+            </>
+          )}
+
+          {mode === "csv" && (
+          <>
           {/* Step 1: templates */}
           <section>
             <h4 className="mb-2 text-xs font-bold text-slate-200">{t.csvStepTemplates}</h4>
@@ -236,7 +379,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                       {cnt && (
                         <span
                           dir="ltr"
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold ${
                             cnt.valid === cnt.total && cnt.total > 0
                               ? "bg-emerald-500/20 text-emerald-300"
                               : "bg-rose-500/20 text-rose-300"
@@ -246,7 +389,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                         </span>
                       )}
                     </div>
-                    <label className="mt-1.5 flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-cyan-500/50">
+                    <label className="mt-1.5 flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:border-cyan-500/50">
                       <Upload className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
                       <span dir="auto" className="min-w-0 flex-1 truncate">
                         {files[k]?.name ?? t.csvChooseFile}
@@ -269,11 +412,14 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
             </div>
           </section>
 
+          </>
+          )}
+
           {/* Step 3: details */}
           <section>
             <h4 className="mb-2 text-xs font-bold text-slate-200">{t.csvStepDetails}</h4>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="block min-w-0 text-[11px] font-semibold text-slate-400">
+              <label className="block min-w-0 text-xs font-semibold text-slate-400">
                 {t.csvWsName}
                 <input
                   type="text"
@@ -285,7 +431,8 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                   className="mt-1 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-normal text-slate-100 placeholder:text-slate-600 focus:border-cyan-500/60 focus:outline-none"
                 />
               </label>
-              <label className="block min-w-0 text-[11px] font-semibold text-slate-400">
+              {mode === "csv" && (
+              <label className="block min-w-0 text-xs font-semibold text-slate-400">
                 {t.csvPlanStart}
                 <input
                   type="date"
@@ -295,14 +442,57 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
                   className="mt-1 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-normal text-slate-100 focus:border-cyan-500/60 focus:outline-none"
                 />
               </label>
+              )}
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-500">
+            {mode === "xlsx" && <p className="mt-1.5 text-xs text-slate-400">{t.xlsxDatesNote}</p>}
+            <p className="mt-1.5 text-xs text-slate-400">
               {t.csvCurrencyNote} <span dir="ltr" className="font-mono font-bold text-cyan-300">{currency}</span>
             </p>
           </section>
 
+          {/* Excel check result */}
+          {mode === "xlsx" && xlsxCheck && (
+            <section data-testid="xlsx-report" className="space-y-2">
+              <div
+                className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  !xlsxFresh
+                    ? "border-slate-700 bg-slate-800/60 text-slate-300"
+                    : xlsxCheck.report.ready
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+                }`}
+              >
+                {xlsxCheck.report.ready && xlsxFresh ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+                <span>{!xlsxFresh ? t.csvStale : xlsxCheck.report.ready ? t.csvResultOk : t.csvResultBlocked}</span>
+              </div>
+              {xlsxCheck.report.issues.filter((i) => i.severity !== "info").length > 0 && (
+                <ul className="max-h-56 space-y-1 overflow-y-auto overflow-x-hidden">
+                  {xlsxCheck.report.issues
+                    .filter((i) => i.severity !== "info")
+                    .map((it, i) => (
+                      <li
+                        key={`${it.code}-${it.entity_id ?? "x"}-${i}`}
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs leading-snug ${
+                          it.severity === "error"
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
+                            : "border-amber-500/40 bg-amber-500/10 text-amber-100"
+                        }`}
+                      >
+                        {it.entity_id && (
+                          <span dir="ltr" className="me-1.5 font-bold">
+                            {it.entity_id}
+                          </span>
+                        )}
+                        <span dir="auto" className="break-words">{it.message}</span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
+          )}
+
           {/* Validation preview */}
-          {report && (
+          {mode === "csv" && report && (
             <section data-testid="csv-report" className="space-y-2">
               <div
                 className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
@@ -318,7 +508,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
               </div>
               {report.errors.length > 0 && (
                 <div>
-                  <h5 className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-rose-300">
+                  <h5 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-rose-300">
                     <XCircle className="h-3.5 w-3.5" />
                     {t.csvErrorsHeading} (<span dir="ltr">{report.errors.length}</span>)
                   </h5>
@@ -327,7 +517,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
               )}
               {report.warnings.length > 0 && (
                 <div>
-                  <h5 className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+                  <h5 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     {t.csvWarningsHeading} (<span dir="ltr">{report.warnings.length}</span>)
                   </h5>
@@ -338,7 +528,7 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
           )}
 
           {msg && (
-            <p role="alert" className="break-words rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+            <p role="alert" className="break-words rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
               {msg}
             </p>
           )}
@@ -349,8 +539,8 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
           <button
             type="button"
             data-testid="csv-validate"
-            disabled={checking || saving || !allChosen}
-            onClick={() => void handleValidate()}
+            disabled={checking || saving || (mode === "csv" ? !allChosen : !xlsxFile)}
+            onClick={() => void (mode === "csv" ? handleValidate() : handleValidateXlsx())}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {checking && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -359,8 +549,8 @@ export function PlantCsvImportModal({ open, onClose }: { open: boolean; onClose:
           <button
             type="button"
             data-testid="csv-save-optimize"
-            disabled={!canSave}
-            onClick={() => void handleSave()}
+            disabled={mode === "csv" ? !canSave : !canSaveXlsx}
+            onClick={() => void (mode === "csv" ? handleSave() : handleSaveXlsx())}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

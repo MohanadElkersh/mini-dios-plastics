@@ -97,9 +97,9 @@ export function LoginGate() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-lg shadow-cyan-500/25 sm:mb-4 sm:h-14 sm:w-14">
             <Factory className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
-          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-0.5 text-xs font-semibold text-cyan-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            OR-Tools CP-SAT
+            Mini-DIOS
           </span>
           <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">{t.loginTitle}</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{t.loginSubtitle}</p>
@@ -137,7 +137,7 @@ export function LoginGate() {
               {t.loginCodeLabel}
             </label>
             <div className="relative" dir="ltr">
-              <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 id="dios-access-code"
                 data-testid="login-passcode-input"
@@ -191,8 +191,8 @@ export function LoginGate() {
 
         {/* Industrial Trust Strip */}
         <div className="mt-5 border-t border-slate-800/80 pt-4 text-center sm:mt-6">
-          <p className="text-[11px] font-semibold text-cyan-300/90">{t.loginTrustStrip}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{t.loginFooterNote}</p>
+          <p className="text-xs font-semibold text-cyan-300/90">{t.loginTrustStrip}</p>
+          <p className="mt-1 text-xs text-slate-400">{t.loginFooterNote}</p>
         </div>
       </div>
     </div>

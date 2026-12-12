@@ -318,7 +318,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
           <span>{t.diClickHint}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-3 text-[11px]">
+          <div className="flex items-center gap-3 text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-300">
               <span className="h-2 w-4 rounded-full bg-emerald-400" />
               {isAr ? "خفض الهالك / التأخير (−)" : "Waste / Risk Reduction (−)"}
@@ -333,7 +333,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
               type="button"
               data-testid="btn-causal-clear-selection"
               onClick={() => setSelectedNodeId(null)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:border-cyan-500/50 hover:text-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-cyan-300 hover:border-cyan-500/50 hover:text-white"
             >
               <X className="h-3 w-3" />
               <span>{t.diClearSelectionBtn}</span>
@@ -352,7 +352,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                 <Sliders className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.diColLeversTitle}</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-400">{t.diColLeversSubtitle}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{t.diColLeversSubtitle}</p>
             </div>
             <div className="flex flex-1 flex-col justify-around gap-2">
               {levers.map((lv) => {
@@ -384,7 +384,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                       </span>
                       {isBool ? (
                         <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                             boolOn
                               ? "bg-emerald-400 text-slate-950"
                               : "bg-slate-800 text-slate-400"
@@ -395,14 +395,14 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                       ) : (
                         <span
                           dir="ltr"
-                          className="shrink-0 rounded-md border border-cyan-500/35 bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-200"
+                          className="shrink-0 rounded-md border border-cyan-500/35 bg-cyan-500/15 px-2 py-0.5 font-mono text-xs font-bold text-cyan-200"
                         >
                           {String(lv.current_value)}/100
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                      <span dir="ltr" className="font-mono text-slate-500">
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
+                      <span dir="ltr" className="font-mono text-slate-400">
                         {lv.lever_id}
                       </span>
                       <span>{lv.category === "operational_toggle" ? (isAr ? "مفتاح تشغيل" : "Mode Toggle") : (isAr ? "وزن هدف" : "Objective Weight")}</span>
@@ -457,7 +457,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                 <Cpu className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.diColIntermediatesTitle}</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-400">{t.diColIntermediatesSubtitle}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{t.diColIntermediatesSubtitle}</p>
             </div>
             <div className="flex flex-1 flex-col justify-around gap-2">
               {intermediates.map((im) => {
@@ -488,7 +488,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                       </span>
                       <span
                         dir="ltr"
-                        className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                        className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                           improved
                             ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
                             : "border border-amber-500/35 bg-amber-500/15 text-amber-200"
@@ -499,12 +499,12 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                     </div>
                     <div
                       dir="ltr"
-                      className="mt-1.5 flex items-center justify-between font-mono text-[11px] text-slate-300"
+                      className="mt-1.5 flex items-center justify-between font-mono text-xs text-slate-300"
                     >
                       <span className="text-slate-400">
                         FIFO: {im.baseline_value.toFixed(1)} {im.unit}
                       </span>
-                      <ArrowRight className="h-3 w-3 text-slate-500" />
+                      <ArrowRight className="h-3 w-3 text-slate-400" />
                       <span className="font-bold text-cyan-300">
                         Opt: {im.optimized_value.toFixed(1)} {im.unit}
                       </span>
@@ -558,7 +558,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                 <TrendingUp className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.diColOutcomesTitle}</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-400">{t.diColOutcomesSubtitle}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{t.diColOutcomesSubtitle}</p>
             </div>
             <div className="flex flex-1 flex-col justify-around gap-2">
               {outcomes.map((out) => {
@@ -591,7 +591,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                       </span>
                       <span
                         dir="ltr"
-                        className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
+                        className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                           isPositiveGood
                             ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                             : "border border-rose-500/40 bg-rose-500/15 text-rose-300"
@@ -602,7 +602,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                     </div>
                     <div
                       dir="ltr"
-                      className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400"
+                      className="mt-1.5 flex items-center justify-between font-mono text-xs text-slate-400"
                     >
                       <span>Base: {formatOutcomeValue(out.baseline_value, out.unit)}</span>
                       <span className={isPositiveGood ? "font-bold text-emerald-300" : "text-amber-300"}>
@@ -630,7 +630,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
             {activeFocusId && (
               <span
                 dir="ltr"
-                className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-200"
+                className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-xs font-bold text-cyan-200"
               >
                 {activeFocusId}
               </span>
@@ -641,7 +641,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
               type="button"
               data-testid="btn-causal-jump-dmn"
               onClick={() => onJumpToTab("dmn")}
-              className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-[11px] font-semibold text-purple-200 transition hover:bg-purple-500/25"
+              className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-xs font-semibold text-purple-200 transition hover:bg-purple-500/25"
             >
               <Layers className="h-3.5 w-3.5 text-purple-300" />
               <span>{t.diJumpToDmnBtn}</span>
@@ -650,7 +650,7 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
               type="button"
               data-testid="btn-causal-jump-uem"
               onClick={() => onJumpToTab("arch_uem")}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
             >
               <Boxes className="h-3.5 w-3.5 text-emerald-300" />
               <span>{t.diJumpToUemBtn}</span>
@@ -670,12 +670,12 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
               >
                 <div>
                   <div className="flex items-center justify-between gap-1.5">
-                    <span dir="ltr" className="font-mono text-[11px] font-bold text-cyan-300">
+                    <span dir="ltr" className="font-mono text-xs font-bold text-cyan-300">
                       {edge.source_id} → {edge.target_id}
                     </span>
                     <span
                       dir="ltr"
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                         edge.polarity === "-"
                           ? "bg-emerald-500/20 text-emerald-300"
                           : "bg-cyan-500/20 text-cyan-300"
@@ -684,12 +684,12 @@ export function CausalDiagramView({ blueprint, onJumpToTab }: CausalDiagramViewP
                       {edge.polarity}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
                     {isAr ? EDGE_MECHANISM_AR[edge.edge_id] ?? edge.mechanism : edge.mechanism}
                   </p>
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-800/80 pt-2 text-[10px]">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-800/80 pt-2 text-xs">
                   {edge.governed_by_primitive && (
                     <button
                       type="button"

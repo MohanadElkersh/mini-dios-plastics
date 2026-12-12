@@ -44,7 +44,7 @@ function SliderNumberField({
             }}
             className="min-h-[40px] w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-end font-mono text-base font-bold text-cyan-300 md:min-h-0 md:text-xs"
           />
-          <span className="w-14 text-[10px] text-slate-400">{unit}</span>
+          <span className="w-14 text-xs text-slate-400">{unit}</span>
         </div>
       </div>
       <div className="py-1.5 md:py-0">
@@ -78,7 +78,7 @@ export function PhysicsEditor() {
             <h3 className="text-sm font-bold text-white">
               {lang === "ar" ? "فيزياء التنظيف والتبديل" : "Purge & Changeover Physics"}
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {lang === "ar" ? "أزمنة وهالك تبديل الألوان والخامات" : "Color & incompatible resin purge rates"}
             </p>
           </div>
@@ -156,7 +156,7 @@ export function PhysicsEditor() {
             <h3 className="text-sm font-bold text-white">
               {lang === "ar" ? "الطاقة والقواعد المالية" : "Energy & Financial Rules"}
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {lang === "ar" ? "تعريفة الكهرباء، الذروة، وتكلفة الاحتفاظ" : "Electricity tariffs, WIP holding & FX"}
             </p>
           </div>
@@ -266,8 +266,8 @@ export function PhysicsEditor() {
             <h3 className="text-sm font-bold text-white">
               {lang === "ar" ? "التقويم ومحرك الحل" : "Calendar & Solver Engine"}
             </h3>
-            <p className="text-[11px] text-slate-400">
-              {lang === "ar" ? "أفق التخطيط وساعات رمضان وسقف الحل" : "Horizon bounds, Ramadan shifts & CP-SAT time cap"}
+            <p className="text-xs text-slate-400">
+              {lang === "ar" ? "أفق التخطيط وساعات رمضان وسقف الحل" : "Planning window, Ramadan shifts & planning time limit"}
             </p>
           </div>
         </div>
@@ -295,7 +295,7 @@ export function PhysicsEditor() {
         />
 
         <SliderNumberField
-          label={lang === "ar" ? "سقف وقت حل CP-SAT (ثانية)" : "CP-SAT Max Solve Time (sec)"}
+          label={lang === "ar" ? "أقصى وقت لإعداد الخطة (ثانية)" : "Longest time to build the plan (sec)"}
           unit="sec"
           value={ph.max_solve_seconds}
           min={1}
@@ -338,10 +338,10 @@ export function PhysicsEditor() {
           onChange={(v) => updatePhysics({ annual_operating_weeks: Math.round(v) })}
         />
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-[11px] leading-relaxed text-slate-400">
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-400">
           {lang === "ar"
-            ? "كل معاملات الفيزياء أعلاه تدخل مباشرة في قيود OR-Tools CP-SAT وخط الأساس FIFO وحسابات التوفير ومساعد العمليات وتصدير الإكسل."
-            : "All physics parameters above flow directly into OR-Tools CP-SAT constraints, the Naive FIFO baseline, ROI KPI cards, Operations Copilot, and Excel exports."}
+            ? "كل إعداد أعلاه يُستخدم في الخطة، وفي المقارنة بطريقتك الحالية، وفي أرقام التوفير، وفي المساعد، وفي ملفات الإكسل."
+            : "Every setting above is used by the plan, by the comparison with your current way, by the savings figures, by Ask, and by the Excel exports."}
         </div>
       </div>
     </div>

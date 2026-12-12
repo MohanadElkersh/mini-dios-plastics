@@ -28,7 +28,7 @@ function ShotHealthBar({ current, interval }: { current: number; interval: numbe
 
   return (
     <div className="min-w-[120px] space-y-1">
-      <div className="flex items-center justify-between font-mono text-[10px]">
+      <div className="flex items-center justify-between font-mono text-xs">
         <span className="text-slate-400">
           {current.toLocaleString()} / {interval.toLocaleString()}
         </span>
@@ -144,25 +144,25 @@ export function MoldsEditor() {
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-bold text-cyan-300">{m.mold_id}</span>
                   {m.is_hot_runner ? (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 text-xs font-bold text-cyan-300">
                       <Flame className="h-3 w-3" /> HR
                     </span>
                   ) : (
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">CR</span>
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-slate-400">CR</span>
                   )}
                 </div>
                 <div className="mt-1 font-semibold text-white">{m.name}</div>
               </div>
               <div className="flex flex-wrap justify-end gap-1">
                 {m.compatible_machines.map((mid) => (
-                  <span key={mid} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+                  <span key={mid} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-200">
                     {mid}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px]">
+            <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs">
               <div>
                 <span className="text-slate-400">Cav:</span>{" "}
                 <span dir="ltr" className="font-mono font-semibold text-slate-200">{m.cavities}</span>
@@ -239,7 +239,7 @@ export function MoldsEditor() {
                       <span className="text-rose-400">None</span>
                     ) : (
                       m.compatible_machines.map((mid) => (
-                        <span key={mid} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+                        <span key={mid} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-200">
                           {mid}
                         </span>
                       ))
@@ -254,11 +254,11 @@ export function MoldsEditor() {
                 </td>
                 <td className="px-3 py-2.5 text-center">
                   {m.is_hot_runner ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                    <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 text-xs font-bold text-cyan-300">
                       <Flame className="h-3 w-3" /> HR
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-400">CR</span>
+                    <span className="text-xs text-slate-400">CR</span>
                   )}
                 </td>
                 <td dir="ltr" className="px-3 py-2.5 text-end font-mono text-slate-300">
@@ -436,8 +436,8 @@ export function MoldsEditor() {
 
             {/* Live Shot-Count Health Bar */}
             <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-1.5 text-[11px] font-semibold text-slate-300">
-                Live Shot-Count Health (HC6 PM auto-triggers at ≥ 95%)
+              <div className="mb-1.5 text-xs font-semibold text-slate-300">
+                {lang === "ar" ? "عمر القالب بعدد الحقنات (الصيانة تلقائياً عند 95%)" : "Shots used before maintenance (maintenance booked at 95%)"}
               </div>
               <ShotHealthBar
                 current={editing.mold.current_shots}
@@ -468,7 +468,7 @@ export function MoldsEditor() {
                   return (
                     <label
                       key={p.machine_id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition ${
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
                         checked
                           ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200"
                           : "border-slate-800 bg-slate-900 text-slate-400"

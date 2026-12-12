@@ -85,12 +85,12 @@ export function ResinsEditor() {
               <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-sm font-bold text-cyan-300">
                 {r.resin_code}
               </span>
-              <span dir="ltr" className="font-mono text-[11px] text-amber-300">
+              <span dir="ltr" className="font-mono text-xs text-amber-300">
                 Dry {r.drying_lead_time_hrs}h • {r.barrel_temp_c}°C
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px]">
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs">
               <div>
                 <div className="text-slate-400">Virgin Stock</div>
                 <div dir="ltr" className="font-mono font-bold text-white">

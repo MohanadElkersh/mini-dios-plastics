@@ -125,11 +125,11 @@ export function HistoricalBacktestModal() {
                 <h2 className="truncate text-sm font-bold text-white sm:text-lg">
                   {t.backtestTitle}
                 </h2>
-                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
-                  {t.backtestBadge} • OR-Tools CP-SAT
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold uppercase text-emerald-300">
+                  {t.backtestBadge}
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400 sm:text-xs">
+              <p className="truncate text-xs text-slate-400 sm:text-xs">
                 {t.backtestSubtitle}
               </p>
             </div>
@@ -214,7 +214,7 @@ export function HistoricalBacktestModal() {
                   <Upload className="h-4 w-4" />
                   <span>{t.backtestUploadLabel}</span>
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-400">
                   {isAr
                     ? "الأعمدة: order_id, resin, color, qty_units, press_id, actual_changeover_hrs, actual_purge_scrap_kg..."
                     : "Columns: order_id, resin, color, qty_units, press_id, actual_changeover_hrs, actual_purge_scrap_kg..."}
@@ -235,8 +235,8 @@ export function HistoricalBacktestModal() {
               <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" />
               <p className="text-sm font-semibold text-white">
                 {isAr
-                  ? "جاري إعادة جدولة أوامر الشهر الماضي عبر محرك OR-Tools CP-SAT..."
-                  : "Replaying 30-day historical press orders through deterministic OR-Tools CP-SAT..."}
+                  ? "جارٍ إعادة جدولة أوامر الشهر الماضي..."
+                  : "Re-planning last month's press orders..."}
               </p>
             </div>
           )}
@@ -254,11 +254,11 @@ export function HistoricalBacktestModal() {
                     <h3 className="text-sm font-bold text-white">
                       {isAr
                         ? `بطاقة الإثبات التنفيذية: السجل الفعلي مقابل إعادة تشغيل Mini-DIOS (${backtestReport.period_days} يوماً)`
-                        : `Executive Proof Card: Actual Factory Log vs. Mini-DIOS CP-SAT Replay (${backtestReport.period_days} Days)`}
+                        : `What actually happened vs. the Mini-DIOS plan (${backtestReport.period_days} days)`}
                     </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] text-slate-300">
+                    <span className="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1 font-mono text-xs text-slate-300">
                       {backtestReport.source_label} • {backtestReport.orders_analyzed}{" "}
                       {isAr ? "أمر مرجعي" : "log orders"} • {backtestReport.solve_time_ms} ms
                     </span>
@@ -266,7 +266,7 @@ export function HistoricalBacktestModal() {
                       type="button"
                       data-testid="btn-backtest-print-pdf"
                       onClick={() => triggerExecutivePdfPrint("backtest")}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 md:min-h-0"
                     >
                       <Printer className="h-3.5 w-3.5 text-amber-400" />
                       <span>{t.printPdfBtn}</span>
@@ -277,7 +277,7 @@ export function HistoricalBacktestModal() {
                 {/* 4 Hero ROI Pillars */}
                 <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl border border-emerald-500/40 bg-slate-950/80 p-4">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-300">
+                    <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
                       <span>{t.backtestCashLeftTitle}</span>
                       <TrendingUp className="h-4 w-4 text-emerald-400" />
                     </div>
@@ -288,7 +288,7 @@ export function HistoricalBacktestModal() {
                     >
                       {fmtMoney(d.total_cash_left_on_floor_1month)}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400">
                       {isAr ? "وفورات مباشرة:" : "Direct cost cut:"}{" "}
                       <span dir="ltr" className="font-mono text-slate-200">
                         {fmtMoney(d.direct_cost_savings_1month)}
@@ -297,7 +297,7 @@ export function HistoricalBacktestModal() {
                   </div>
 
                   <div className="rounded-xl border border-cyan-500/40 bg-slate-950/80 p-4">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-cyan-300">
+                    <div className="flex items-center justify-between text-xs font-semibold text-cyan-300">
                       <span>{t.backtestAnnualizedTitle}</span>
                       <Flame className="h-4 w-4 text-cyan-400" />
                     </div>
@@ -308,7 +308,7 @@ export function HistoricalBacktestModal() {
                     >
                       {fmtMoney(d.annualized_cash_left_on_floor)}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400">
                       {isAr ? "تجنب غرامات التصدير:" : "Export penalties saved:"}{" "}
                       <span dir="ltr" className="font-mono text-emerald-300">
                         {fmtMoney(d.export_penalties_avoided)}
@@ -317,7 +317,7 @@ export function HistoricalBacktestModal() {
                   </div>
 
                   <div className="rounded-xl border border-amber-500/40 bg-slate-950/80 p-4">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-amber-300">
+                    <div className="flex items-center justify-between text-xs font-semibold text-amber-300">
                       <span>{t.backtestExtraOutputTitle}</span>
                       <PackageCheck className="h-4 w-4 text-amber-400" />
                     </div>
@@ -328,14 +328,14 @@ export function HistoricalBacktestModal() {
                     >
                       +{formatNumber(d.extra_sellable_tons_unlocked, 1)} t
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-400" dir="ltr">
+                    <div className="mt-1 text-xs text-slate-400" dir="ltr">
                       +{d.extra_sellable_units_unlocked.toLocaleString("en-US")} pcs •{" "}
                       {formatNumber(d.changeover_hrs_freed, 1)}h freed
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-indigo-500/40 bg-slate-950/80 p-4">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-300">
+                    <div className="flex items-center justify-between text-xs font-semibold text-indigo-300">
                       <span>{t.backtestPaybackTitle}</span>
                       <CalendarClock className="h-4 w-4 text-indigo-400" />
                     </div>
@@ -345,7 +345,7 @@ export function HistoricalBacktestModal() {
                     >
                       {d.estimated_payback_days} {isAr ? "أيام فقط" : "Days"}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400">
                       {isAr
                         ? "استرداد كامل للاشتراك من وفورات أول أسبوع"
                         : "Full license payback inside Week 1"}
@@ -360,12 +360,12 @@ export function HistoricalBacktestModal() {
                   <h3 className="text-sm font-bold text-white">
                     {isAr
                       ? "مقارنة تفصيلية (تفاحة بتفاحة): الأداء التاريخي الفعلي مقابل إعادة تشغيل Mini-DIOS"
-                      : "Apples-to-Apples Breakdown: Actual Factory History vs. Mini-DIOS CP-SAT Replay"}
+                      : "Side by side: what actually happened vs. the Mini-DIOS plan"}
                   </h3>
                 </div>
                 <div className="overflow-x-auto touch-pan-x">
                   <table className="w-full min-w-[600px] text-start text-xs">
-                    <thead className="bg-slate-900/80 text-[11px] uppercase text-slate-400">
+                    <thead className="bg-slate-900/80 text-xs uppercase text-slate-400">
                       <tr>
                         <th className="px-4 py-3 text-start">
                           {isAr ? "مؤشر الأداء التشغيلي والمالي (30 يوماً)" : "30-Day Operational & Financial Metric"}
@@ -374,7 +374,7 @@ export function HistoricalBacktestModal() {
                           {isAr ? "السجل الفعلي للمصنع" : "Actual Historical Log"}
                         </th>
                         <th className="px-4 py-3 text-end">
-                          {isAr ? "إعادة تشغيل Mini-DIOS" : "Mini-DIOS CP-SAT Replay"}
+                          {isAr ? "إعادة تشغيل Mini-DIOS" : "Mini-DIOS plan"}
                         </th>
                         <th className="px-4 py-3 text-end">
                           {isAr ? "المكسب المحقق / الوفر" : "Unlocked Savings / Delta"}
@@ -477,7 +477,7 @@ export function HistoricalBacktestModal() {
               <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4">
                 <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
                   {isAr
-                    ? "توزيع الساعات المحررة ووفر الهالك حسب الماكينة (30 يوماً)"
+                    ? "توزيع الساعات المحررة ووفر الهالك حسب المكبس (30 يوماً)"
                     : "Press-by-Press Unlocked Hours & Purge Scrap Saved (30-Day Replay)"}
                 </h4>
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -488,17 +488,17 @@ export function HistoricalBacktestModal() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono font-bold text-cyan-300">{pb.press_id}</span>
-                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300">
                           +{pb.unlocked_hrs.toFixed(1)}h freed
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
                         <span>{isAr ? "التبديل:" : "Setups:"}</span>
                         <span dir="ltr" className="font-mono text-slate-200">
                           {pb.actual_changeover_hrs.toFixed(1)}h → {pb.optimized_changeover_hrs.toFixed(1)}h
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
                         <span>{isAr ? "هالك التنظيف:" : "Purge Scrap:"}</span>
                         <span dir="ltr" className="font-mono text-emerald-300">
                           {pb.actual_purge_scrap_kg.toFixed(0)}kg → {pb.optimized_purge_scrap_kg.toFixed(0)}kg (-
@@ -515,12 +515,12 @@ export function HistoricalBacktestModal() {
 
         {/* Footer */}
         <div className="flex shrink-0 items-center justify-between border-t border-slate-800 bg-slate-950/90 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-3">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
             <span>
               {isAr
                 ? "حساب حتمي 100% من فيزياء القوالب والمكابس — صفر تقديرات تخمينية"
-                : "100% Deterministic CP-SAT Replay — Zero LLM Arithmetic"}
+                : "Every number comes from your own data and a fixed calculation, never guessed by AI"}
             </span>
           </div>
           <button

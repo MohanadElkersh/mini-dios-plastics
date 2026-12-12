@@ -150,14 +150,14 @@ export function WorkspaceSwitcher() {
               </button>
 
               {/* Saved pilot workspaces */}
-              <div className="mt-1 flex items-center justify-between border-t border-slate-800 px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="mt-1 flex items-center justify-between border-t border-slate-800 px-2.5 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-slate-400">
                 <span className="truncate">{t.wsSavedHeading}</span>
                 <span dir="ltr" className="font-mono">
                   {pilotWorkspaces.length}/{pilotMaxWorkspaces}
                 </span>
               </div>
               {pilotWorkspaces.length === 0 && (
-                <p className="px-2.5 py-1.5 text-[11px] text-slate-500">{t.wsNoSaved}</p>
+                <p className="px-2.5 py-1.5 text-xs text-slate-400">{t.wsNoSaved}</p>
               )}
               <ul className="space-y-0.5">
                 {pilotWorkspaces.map((ws) => {
@@ -190,7 +190,7 @@ export function WorkspaceSwitcher() {
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate">{ws.name}</span>
-                              <span dir="ltr" className="block truncate text-start font-mono text-[10px] font-normal text-slate-500">
+                              <span dir="ltr" className="block truncate text-start font-mono text-xs font-normal text-slate-400">
                                 {ws.currency} · {ws.row_counts.presses}P / {ws.row_counts.molds}M / {ws.row_counts.orders}O
                               </span>
                             </span>
@@ -225,7 +225,7 @@ export function WorkspaceSwitcher() {
                         </div>
                       )}
                       {deleting && (
-                        <div className="mx-1 mb-1 flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-200">
+                        <div className="mx-1 mb-1 flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-200">
                           <span className="min-w-0 flex-1">{t.wsDeleteConfirm}</span>
                           <button
                             type="button"
@@ -367,12 +367,12 @@ export function WorkspaceSwitcher() {
               </div>
 
               {isSharedDemo && inWalkthrough && (
-                <p className="mt-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-2 text-[11px] text-slate-400">
+                <p className="mt-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-400">
                   {t.wsSharedDemoNote}
                 </p>
               )}
               {err && (
-                <p role="alert" className="mt-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-200">
+                <p role="alert" className="mt-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-200">
                   {err}
                 </p>
               )}
@@ -401,7 +401,7 @@ export function WorkspaceSwitcher() {
           <FolderOpen className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
         )}
         <span className="min-w-0 truncate">{activeName}</span>
-        <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" />
+        <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
       </button>
       {panel}
       <PlantCsvImportModal open={csvOpen} onClose={() => setCsvOpen(false)} />

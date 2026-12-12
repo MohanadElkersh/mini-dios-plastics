@@ -102,7 +102,7 @@ export function PinScenarioButton({
           className="absolute end-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-[#0c1324] p-3 shadow-2xl shadow-black/60"
         >
           <div className="mb-2 flex items-start justify-between gap-2">
-            <p className="text-[11px] font-medium leading-snug text-slate-300">
+            <p className="text-xs font-medium leading-snug text-slate-300">
               {t.pinReplaceTitle}
             </p>
             <button
@@ -125,14 +125,14 @@ export function PinScenarioButton({
                   className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-2 text-start text-xs text-slate-200 transition hover:border-cyan-500/50 hover:bg-cyan-500/10"
                 >
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-cyan-500/20 font-mono text-[10px] font-bold text-cyan-300">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-cyan-500/20 font-mono text-xs font-bold text-cyan-300">
                       {slot}
                     </span>
                     <span className="truncate font-medium">
                       {existing?.label ?? `${t.pinSlotLabel} ${slot}`}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[10px] text-cyan-400">
+                  <span className="shrink-0 text-xs text-cyan-400">
                     {lang === "ar" ? "استبدال" : "Replace"}
                   </span>
                 </button>

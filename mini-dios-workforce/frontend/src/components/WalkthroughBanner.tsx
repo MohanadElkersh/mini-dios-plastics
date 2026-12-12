@@ -33,7 +33,7 @@ export function WalkthroughBanner() {
             data-testid="walkthrough-reset"
             disabled={loading}
             onClick={() => void enterWalkthrough()}
-            className="min-h-[36px] text-[11px] font-semibold text-slate-400 underline hover:text-white disabled:opacity-50"
+            className="min-h-[36px] text-xs font-semibold text-slate-400 underline hover:text-white disabled:opacity-50"
           >
             {t.wtReset}
           </button>

@@ -54,9 +54,9 @@ export function MoneyFirstSummaryStrip() {
 
 
   const cardCls = "min-w-0 rounded-xl border border-slate-800 bg-[#0f1629] px-3.5 py-3";
-  const labelCls = "text-[11px] font-medium text-slate-400";
+  const labelCls = "text-xs font-medium text-slate-400";
   const numCls = "mt-1 break-words text-lg font-extrabold sm:text-xl";
-  const capCls = "mt-0.5 text-[10px] text-slate-500";
+  const capCls = "mt-0.5 text-xs text-slate-400";
 
   return (
     <section data-testid="money-first-strip" className="min-w-0 space-y-3">
@@ -68,7 +68,7 @@ export function MoneyFirstSummaryStrip() {
           </div>
           <div className={capCls}>{t.mfVsBaseline}</div>
           {currency === "EGP" && (
-            <div dir="ltr" className="mt-0.5 text-start text-[10px] text-slate-500">
+            <div dir="ltr" className="mt-0.5 text-start text-xs text-slate-400">
               1 SAR = {result.fx_egp_per_sar} EGP
             </div>
           )}
@@ -142,7 +142,7 @@ export function MoneyFirstSummaryStrip() {
                   </span>
                 </li>
               </ul>
-              <div className="mt-2 text-[11px] text-slate-500">
+              <div className="mt-2 text-xs text-slate-400">
                 <span dir="ltr">{formatSavingsPct(savings.pct)}</span> {t.sbOfCost}
               </div>
             </div>

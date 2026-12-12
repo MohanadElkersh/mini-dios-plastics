@@ -35,7 +35,10 @@ function findTarget(target: string): HTMLElement | null {
   const found = findTargetExact(target);
   if (found) return found;
   // Step 2 prefers the Gantt toolbar strip; fall back to the whole card (e.g. empty schedule).
-  return target === "gantt-header" ? findTargetExact("gantt") : null;
+  if (target === "gantt-header") return findTargetExact("gantt");
+  // No savings line when the plan saves nothing this week: point at Needs your attention instead.
+  if (target === "money-summary") return findTargetExact("needs-attention");
+  return null;
 }
 
 function findTargetExact(target: string): HTMLElement | null {
@@ -287,7 +290,7 @@ export function GuidedTour() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div dir="ltr" className="text-start font-mono text-[10px] text-slate-500">
+            <div dir="ltr" className="text-start font-mono text-xs text-slate-400">
               {step + 1} / {STEPS.length}
             </div>
             <h2 id="tour-title" className="mt-0.5 text-sm font-bold text-white">

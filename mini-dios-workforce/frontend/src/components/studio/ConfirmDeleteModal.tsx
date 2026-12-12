@@ -55,7 +55,7 @@ export function ConfirmDeleteModal({
           {references.length > 0 ? (
             <>
               <p className="font-medium text-amber-200">{t.studioConfirmDeleteMsg}</p>
-              <ul className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-100">
+              <ul className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100">
                 {references.map((ref, idx) => (
                   <li key={idx} className="font-mono">
                     • {ref}

@@ -65,7 +65,7 @@ export function DataStudioView() {
               {/* Modified Items Badge */}
               <span
                 data-testid="studio-modified-badge"
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   modifiedCount > 0
                     ? "border border-amber-400/50 bg-amber-500/20 text-amber-200"
                     : "border border-slate-700 bg-slate-800 text-slate-300"
@@ -78,7 +78,7 @@ export function DataStudioView() {
               {validation && (
                 <span
                   data-testid="studio-validation-pill"
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     errCount > 0
                       ? "border border-rose-500/50 bg-rose-500/20 text-rose-200"
                       : warnCount > 0
@@ -143,7 +143,7 @@ export function DataStudioView() {
                 {st.icon}
                 <span>{st.label}</span>
                 {st.count !== undefined && (
-                  <span className="rounded-md bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                  <span className="rounded-md bg-slate-950/70 px-1.5 py-0.5 font-mono text-xs text-slate-300">
                     {st.count}
                   </span>
                 )}
@@ -160,7 +160,7 @@ export function DataStudioView() {
             <AlertCircle className="h-4 w-4" />
             <span>Pre-Solve Blocking Errors ({validation.error_count})</span>
           </div>
-          <ul className="space-y-1 text-[11px]">
+          <ul className="space-y-1 text-xs">
             {validation.issues
               .filter((i) => i.severity === "error")
               .map((i, idx) => (
