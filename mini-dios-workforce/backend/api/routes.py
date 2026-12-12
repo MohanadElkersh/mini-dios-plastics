@@ -17,6 +17,7 @@ from core.auth import (
     clear_login_failures,
     clear_session_cookie,
     consume_copilot_live_quota,
+    copilot_quota_key,
     get_client_ip,
     get_optional_session,
     is_admin_label,
@@ -787,7 +788,7 @@ async def copilot_ask_endpoint(
     force_offline = False
     quota_limited = False
     if api_key_present and not offline_mode:
-        allowed, used, limit = consume_copilot_live_quota(session.session_id)
+        allowed, used, limit = consume_copilot_live_quota(copilot_quota_key(session))
         if not allowed:
             force_offline = True
             quota_limited = True
@@ -845,7 +846,7 @@ def advisor_ask_endpoint(
         elif os.environ.get("OFFLINE_MODE", "false").lower() in ("true", "1", "yes"):
             out["ai_error"] = "offline_mode"
         else:
-            allowed, _used, _limit = consume_copilot_live_quota(session.session_id)
+            allowed, _used, _limit = consume_copilot_live_quota(copilot_quota_key(session))
             if not allowed:
                 out["ai_error"] = "quota_limited"
             else:

@@ -1,7 +1,7 @@
 # Production Docker Compose for Mini-DIOS Plastics (Shareable Hosted Executive Demo)
 # Usage:
 #   AUTH_SECRET_KEY="$(openssl rand -hex 32)" \
-#   DEMO_ACCESS_CODES="Executive Demo:DIOS-2026,Alexandria Plant:ALEX-2026,Riyadh Plant:KSA-2026" \
+#   DEMO_ACCESS_CODES="Executive Demo:<code>,Alexandria Plant:<code>,Riyadh Plant:<code>" \
 #   docker compose -f docker-compose.prod.yml up --build -d
 
 services:
@@ -14,7 +14,7 @@ services:
       - DIOS_AUDIT_DB=/data/audit.db
       - AUTH_ENABLED=${AUTH_ENABLED:-true}
       - AUTH_SECRET_KEY=${AUTH_SECRET_KEY:-replace-with-strong-32-byte-secret}
-      - DEMO_ACCESS_CODES=${DEMO_ACCESS_CODES:-Executive Demo:DIOS-2026,Alexandria Plant:ALEX-2026,Riyadh Plant:KSA-2026}
+      - DEMO_ACCESS_CODES=${DEMO_ACCESS_CODES:?Set DEMO_ACCESS_CODES (Label:CODE,Label:CODE) before starting}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - ALLOW_INSTANT_DEMO=${ALLOW_INSTANT_DEMO:-false}
       - COPILOT_MAX_LIVE_CALLS_PER_HOUR=${COPILOT_MAX_LIVE_CALLS_PER_HOUR:-15}

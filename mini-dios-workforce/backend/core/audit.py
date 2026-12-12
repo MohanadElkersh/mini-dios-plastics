@@ -4,8 +4,11 @@ Supports:
 1. `DATABASE_URL` (PostgreSQL on Neon, Supabase, or Render Postgres):
    - Automatically normalizes `postgres://` -> `postgresql://`.
    - Enforces a Render Free-Tier safe connection pool (`pool_size=3`, `max_overflow=2`, `pool_pre_ping=True`).
-2. Local SQLite Fallback (`data/mini_dios.db` or `DIOS_AUDIT_DB`):
-   - Activated automatically when `DATABASE_URL` is unset or points to `sqlite:///`, so the app never crashes on startup.
+   - Retries the first connection (`DATABASE_CONNECT_ATTEMPTS`, default 4) so a sleeping Neon compute can wake.
+   - If PostgreSQL is configured but still unreachable, raises `PostgresUnavailableError` instead of quietly
+     switching to throwaway storage (opt back in with `DIOS_ALLOW_SQLITE_FALLBACK=true`).
+2. Local SQLite (`data/mini_dios.db` or `DIOS_AUDIT_DB`):
+   - Used when `DATABASE_URL` is unset or points to `sqlite:///` (local dev, tests).
 
 Auto-migrated tables scoped by `sandbox_id` (`session_id`) and `access_code` (`client_label`):
 - `plastics_audit_runs`: Cryptographic SHA-256 solver audit trail.
@@ -19,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -37,6 +41,28 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "mini_dios.d
 LEGACY_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "audit.db"
 DEFAULT_SESSION_ID = "local"
 DEFAULT_ACCESS_CODE = "Local Plant"
+
+class PostgresUnavailableError(RuntimeError):
+    """`DATABASE_URL` points to PostgreSQL but it could not be reached after all retries."""
+
+
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("true", "1", "yes")
+
+
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int(os.environ.get(name, str(default)).strip())))
+    except ValueError:
+        return default
+
+
+def _env_float(name: str, default: float, lo: float, hi: float) -> float:
+    try:
+        return max(lo, min(hi, float(os.environ.get(name, str(default)).strip())))
+    except ValueError:
+        return default
+
 
 POOL_CONFIG = {
     "pool_size": 3,
@@ -157,40 +183,74 @@ class AuditStore:
         self._init_schema()
 
     def _try_init_postgres(self, pg_url: str) -> bool:
-        """Attempt to initialize a bounded PostgreSQL connection pool via SQLAlchemy (psycopg2 / psycopg)."""
-        try:
-            from sqlalchemy import create_engine, text
+        """Initialize a bounded PostgreSQL connection pool via SQLAlchemy (psycopg2 / psycopg).
 
-            sa_url = pg_url
-            if sa_url.startswith("postgresql://"):
-                try:
-                    import psycopg  # noqa: F401
-                except ImportError:
+        Retries the first connection so a suspended Neon compute has time to wake. When every attempt
+        fails, raises `PostgresUnavailableError` (the request fails and the next one retries) rather than
+        silently writing to an ephemeral SQLite file that is wiped on restart. Set
+        `DIOS_ALLOW_SQLITE_FALLBACK=true` to restore the old fall-back behaviour.
+        """
+        attempts = _env_int("DATABASE_CONNECT_ATTEMPTS", 4, 1, 10)
+        backoff_s = _env_float("DATABASE_CONNECT_BACKOFF_SECONDS", 2.0, 0.0, 30.0)
+        last_exc: Optional[BaseException] = None
+        for attempt in range(1, attempts + 1):
+            engine = None
+            try:
+                from sqlalchemy import create_engine, text
+
+                sa_url = pg_url
+                if sa_url.startswith("postgresql://"):
                     try:
-                        import psycopg2  # noqa: F401
-
-                        sa_url = "postgresql+psycopg2://" + sa_url[len("postgresql://") :]
+                        import psycopg  # noqa: F401
                     except ImportError:
-                        pass
+                        try:
+                            import psycopg2  # noqa: F401
 
-            engine = create_engine(
-                sa_url,
-                pool_size=POOL_CONFIG["pool_size"],
-                max_overflow=POOL_CONFIG["max_overflow"],
-                pool_pre_ping=POOL_CONFIG["pool_pre_ping"],
-                pool_timeout=10,
-            )
-            with engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
-            self._sa_engine = engine
-            return True
-        except Exception as exc:
+                            sa_url = "postgresql+psycopg2://" + sa_url[len("postgresql://") :]
+                        except ImportError:
+                            pass
+
+                engine = create_engine(
+                    sa_url,
+                    pool_size=POOL_CONFIG["pool_size"],
+                    max_overflow=POOL_CONFIG["max_overflow"],
+                    pool_pre_ping=POOL_CONFIG["pool_pre_ping"],
+                    pool_timeout=10,
+                )
+                with engine.connect() as conn:
+                    conn.execute(text("SELECT 1"))
+                self._sa_engine = engine
+                if attempt > 1:
+                    print(f"[AuditStore] PostgreSQL connected on attempt {attempt}/{attempts}.", flush=True)
+                return True
+            except Exception as exc:
+                last_exc = exc
+                if engine is not None:
+                    try:
+                        engine.dispose()
+                    except Exception:
+                        pass
+                # Never print the URL or exception text verbatim: it can contain the connection string.
+                print(
+                    f"[AuditStore] PostgreSQL connection attempt {attempt}/{attempts} failed ({type(exc).__name__}).",
+                    flush=True,
+                )
+                if attempt < attempts and backoff_s > 0:
+                    time.sleep(backoff_s * attempt)
+
+        self._sa_engine = None
+        if _env_flag("DIOS_ALLOW_SQLITE_FALLBACK"):
             print(
-                f"[AuditStore] DATABASE_URL PostgreSQL init failed ({exc}); falling back cleanly to local SQLite at {self.db_path}.",
+                f"[AuditStore] WARNING: PostgreSQL unreachable; DIOS_ALLOW_SQLITE_FALLBACK=true, using ephemeral "
+                f"SQLite at {self.db_path}. Data saved now is lost on restart.",
                 flush=True,
             )
-            self._sa_engine = None
             return False
+        raise PostgresUnavailableError(
+            f"DATABASE_URL is set but PostgreSQL was unreachable after {attempts} attempts "
+            f"({type(last_exc).__name__ if last_exc else 'unknown error'}). Refusing to fall back to "
+            "ephemeral SQLite; set DIOS_ALLOW_SQLITE_FALLBACK=true to allow it."
+        )
 
     @contextmanager
     def _session(self) -> Iterator[_DbSessionAdapter]:

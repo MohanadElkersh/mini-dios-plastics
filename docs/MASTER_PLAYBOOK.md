@@ -52,7 +52,7 @@ In every plastics plant sale, there are two key people in the room with complete
 
 ## 3. Live 10-Minute Executive Demo Script (With Backtest Replay & Guided Setup)
 
-1. **Minute 0–1 (Private Access & Language/Currency):** Open `https://mini-dios-plastics.onrender.com`, sign in with **`ALEX-2026`** (Egypt) or **`KSA-2026`** (KSA), and switch immediately to **`EGP`** or **`SAR`** and **`English`** or **`العربية`**. Reassure them that every guest session is isolated, and production runs privately on their own server.
+1. **Minute 0–1 (Private Access & Language/Currency):** Open `https://mini-dios-plastics.onrender.com`, sign in with **`<EGYPT-CODE>`** (Egypt) or **`<KSA-CODE>`** (KSA), and switch immediately to **`EGP`** or **`SAR`** and **`English`** or **`العربية`**. Reassure them that every guest session is isolated, and production runs privately on their own server.
 2. **Minute 1–2.5 (The "Proof Engine" — 1-Month Historical Backtest Replay):** On **Tab 1**, click **`1-Month Historical Backtest`**, then click **`Run Sample 30-Day Plant Replay`**. Show the **Actual History vs. Mini-DIOS Replay** card: exact purge scrap saved, changeover hours freed, extra sellable tons unlocked from those freed hours, **Total Cash Left on the Floor**, and a payback period measured in days. Say: *"You don't have to take our word for it—send us 2–4 weeks of your own past press spreadsheet and we will run this exact replay before you spend a pound."*
 3. **Minute 2.5–4 (3-Hour Onboarding Proof — 5-Step Guided Plant Setup):** Click **`5-Step Guided Plant Setup`** on Tab 1. Walk briefly through the 5 plain-language steps (Process & Model, Presses & Backup Logic, Purge & Regrind Rules, Shifts & Tariffs, and Export Container & Warehouse Rules). Point out the **"Current Specs Only" Readiness Checklist**—confirming that **zero historical ERP data** is required.
 4. **Minute 4–5.5 (Tab 1 Risk Radar & Container Consolidation):** Show the **Proactive Risk Radar**—including the **Resin Silo Depletion Clock**, **Mold M-04 Maintenance Health**, and **Finished-Goods Warehouse & Trapped Container Alerts**. Explain how **`Container Sync`** in the top bar aligns multi-SKU export orders so finished goods ship together instead of trapping working capital in the warehouse.
@@ -76,7 +76,7 @@ In every plastics plant sale, there are two key people in the room with complete
   > 2. Multi-item export containers where the first SKU sits in the warehouse for days waiting for the last SKU before you can ship and collect cash.
   > 3. Critical floor scheduling rules living inside one planner's head instead of a permanent company system.
   >
-  > Instead of pitching slides, we offer the **1-Month Historical Backtest Challenge** on **Mini-DIOS Plastics**: send us 2–4 weeks of a past press schedule (or test our built-in 30-day sample right now at `https://mini-dios-plastics.onrender.com` with code **`[ALEX-2026 / KSA-2026]`**), and we will show you side by side the exact `[EGP / SAR]` purge scrap saved, extra sellable tons unlocked, and working capital freed.
+  > Instead of pitching slides, we offer the **1-Month Historical Backtest Challenge** on **Mini-DIOS Plastics**: send us 2–4 weeks of a past press schedule (or test our built-in 30-day sample right now at `https://mini-dios-plastics.onrender.com` with code **`[<EGYPT-CODE> / <KSA-CODE>]`**), and we will show you side by side the exact `[EGP / SAR]` purge scrap saved, extra sellable tons unlocked, and working capital freed.
   >
   > Open to a 10-minute look this `[Tuesday / Wednesday]`?
 
@@ -88,7 +88,7 @@ In every plastics plant sale, there are two key people in the room with complete
   > 2. تجميد السيولة في المخزن لما صنف من حاوية تصدير يخلص بدري وينتظر باقي أصناف الحاوية أيام قبل الشحن والتحصيل.
   > 3. اعتماد جدولة المصنع بالكامل على خبرة فردية غير موثقة في نظام مؤسسي دائم.
   >
-  > بدل أي عرض نظري، بنقدم لحضرتك **تحدي المحاكاة التاريخية لمدة 30 يوماً** على منصة **Mini-DIOS للبلاستيك**: تقدر تجرب فوراً نموذج 30 يوم فعلي على الرابط `https://mini-dios-plastics.onrender.com` برمز الدخول **`ALEX-2026`** (أو نبعتلك قالب إكسل بسيط لآخر أسبوعين إنتاج عندك)، وهتشوف بالجنيه المصري حجم الخامات الموفرة، والأطنان البيعية الإضافية، والسيولة المحررة من المخزن.
+  > بدل أي عرض نظري، بنقدم لحضرتك **تحدي المحاكاة التاريخية لمدة 30 يوماً** على منصة **Mini-DIOS للبلاستيك**: تقدر تجرب فوراً نموذج 30 يوم فعلي على الرابط `https://mini-dios-plastics.onrender.com` برمز الدخول **`<EGYPT-CODE>`** (أو نبعتلك قالب إكسل بسيط لآخر أسبوعين إنتاج عندك)، وهتشوف بالجنيه المصري حجم الخامات الموفرة، والأطنان البيعية الإضافية، والسيولة المحررة من المخزن.
   >
   > يناسب حضرتك 10 دقايق يوم `[الثلاثاء / الأربعاء]`؟
 
@@ -97,7 +97,7 @@ In every plastics plant sale, there are two key people in the room with complete
   >
   > في مصانع البلاستيك والتعبئة في `[الرياض / جدة / الدمام]`، تضيع نسبة كبيرة من الطاقة الإنتاجية والسيولة الأسبوعية بسبب ثلاثة عوامل: هالك تنظيف الألوان وتبديل القوالب، وتكدس مخزون المنتج التام بانتظار اكتمال حاويات التصدير، وتضارب الأولويات بين الإنتاج والمستودعات والمالية.
   >
-  > بدلاً من العروض النظرية، نقدم لسعادتكم **تحدي المحاكاة التاريخية لـ 30 يوماً** عبر منصة **Mini-DIOS للبلاستيك**: يمكنكم تجربة محاكاة 30 يوماً فورية عبر `https://mini-dios-plastics.onrender.com` برمز الدخول **`KSA-2026`** (أو تزويدنا بسجل أسبوعين إلى 4 أسابيع ماضية)، لنعرض لكم بالريال السعودي بدقة حجم الهالك الموفر، والأطنان الإضافية القابلة للبيع، وفترة الاسترداد بالأيام.
+  > بدلاً من العروض النظرية، نقدم لسعادتكم **تحدي المحاكاة التاريخية لـ 30 يوماً** عبر منصة **Mini-DIOS للبلاستيك**: يمكنكم تجربة محاكاة 30 يوماً فورية عبر `https://mini-dios-plastics.onrender.com` برمز الدخول **`<KSA-CODE>`** (أو تزويدنا بسجل أسبوعين إلى 4 أسابيع ماضية)، لنعرض لكم بالريال السعودي بدقة حجم الهالك الموفر، والأطنان الإضافية القابلة للبيع، وفترة الاسترداد بالأيام.
   >
   > هل يناسبكم موعد مختصر مدته 10 دقائق يوم `[الثلاثاء / الأربعاء]`؟
 
@@ -107,14 +107,14 @@ In every plastics plant sale, there are two key people in the room with complete
   >
   > We built **Mini-DIOS Plastics** specifically as a **Decision Shield for Production Managers**: in 5 seconds, it gives you mathematical proof showing management the exact cost paid vs. export penalty avoided (`e.g., +8,000 overtime protects 45,000 in export penalties`), coordinates multi-item export containers, and exports ready-to-run Excel shift and press sheets—requiring **zero historical ERP cleanup**.
   >
-  > Try the **Plant Manager View** live in 5 minutes at `https://mini-dios-plastics.onrender.com` (Access Code: **`[ALEX-2026 / KSA-2026]`**). Open to a quick 10-minute walkthrough this week?
+  > Try the **Plant Manager View** live in 5 minutes at `https://mini-dios-plastics.onrender.com` (Access Code: **`[<EGYPT-CODE> / <KSA-CODE>]`**). Open to a quick 10-minute walkthrough this week?
 
 - **Arabic (لمدير المصنع / مدير تخطيط الإنتاج — "درع القرار لمدير الإنتاج"):**
   > أهلاً يا بشمهندس `[الاسم]` — كمدير مصنع أو مدير إنتاج، لما ماكينة تعطل فجأة أو يدخل أمر تصدير عاجل، حضرتك اللي بتشيل عبء تعديل الجدول لساعات، وتبرير الساعات الإضافية أو توقف الصيانة للإدارة المالية.
   >
   > صممنا **Mini-DIOS للبلاستيك** ليكون **"درع قرار" لمدير الإنتاج**: في 5 ثوانٍ يعطيك إثباتاً رقمياً واضحاً للإدارة يوضح التكلفة المدفوعة مقابل الغرامات التي تم تفاديها، وينسق حاويات التصدير وتوافر الفنيين في ذروة التبديلات، ويصدر جدول الإكسل جاهزاً للصالة — **وبدون الحاجة لأي بيانات ERP تاريخية قديمة** (تجهيز كامل في 3 ساعات فقط).
   >
-  > جرب **"عرض مدير المصنع والإنتاج"** بنفسك في 5 دقائق على `https://mini-dios-plastics.onrender.com` برمز الدخول **`[ALEX-2026 / KSA-2026]`**. يسعدني نعمل جولة سريعة 10 دقائق هذا الأسبوع.
+  > جرب **"عرض مدير المصنع والإنتاج"** بنفسك في 5 دقائق على `https://mini-dios-plastics.onrender.com` برمز الدخول **`[<EGYPT-CODE> / <KSA-CODE>]`**. يسعدني نعمل جولة سريعة 10 دقائق هذا الأسبوع.
 
 ---
 

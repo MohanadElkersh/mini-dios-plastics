@@ -14,6 +14,7 @@ load_neon_env()
 load_dotenv()
 
 from api.routes import router
+from core.audit import PostgresUnavailableError
 from core.disruptions import UnknownMachineError
 from core.solver import SolverBusyError
 
@@ -56,6 +57,21 @@ async def solver_busy_handler(request: Request, exc: SolverBusyError) -> JSONRes
             "detail": str(exc),
             "detail_ar": SOLVER_BUSY_MESSAGE_AR,
             "code": "solver_busy",
+            "retry_after_s": 5,
+        },
+    )
+
+
+@app.exception_handler(PostgresUnavailableError)
+async def database_unavailable_handler(request: Request, exc: PostgresUnavailableError) -> JSONResponse:
+    """Neon is configured but unreachable (e.g. still waking): answer 503 so the client retries, never
+    silently save to throwaway storage."""
+    return JSONResponse(
+        status_code=503,
+        headers={"Retry-After": "5"},
+        content={
+            "detail": "The database is waking up or unreachable. Please retry in a few seconds.",
+            "code": "database_unavailable",
             "retry_after_s": 5,
         },
     )

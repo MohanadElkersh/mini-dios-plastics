@@ -26,6 +26,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 _ENV_LOADED = False
 _JWKS_CACHE: dict[str, Any] = {"fetched_at": 0.0, "keys": []}
+_JWK_CLIENTS: dict[str, Any] = {}
 
 # Neon Function slugs are short DNS labels. Anything else (e.g. `x@attacker.example#`) could turn the
 # constructed `https://{branch}-{slug}{suffix}` URL into a request to an arbitrary host (SSRF).
@@ -188,24 +189,41 @@ def fetch_neon_auth_jwks(timeout_s: float = 6.0, force_refresh: bool = False) ->
         }
 
 
+def _get_jwk_client(jwks_url: str) -> Any:
+    """One cached `PyJWKClient` per JWKS URL (it caches signing keys), instead of a fetch per request."""
+    from jwt import PyJWKClient
+
+    client = _JWK_CLIENTS.get(jwks_url)
+    if client is None:
+        client = PyJWKClient(jwks_url, cache_keys=True, lifespan=300)
+        _JWK_CLIENTS[jwks_url] = client
+    return client
+
+
 def verify_neon_auth_jwt(token: str) -> Optional[dict[str, Any]]:
-    """Verify a Neon Auth JWT bearer token against `NEON_AUTH_JWKS_URL`."""
+    """Verify a Neon Auth JWT bearer token against `NEON_AUTH_JWKS_URL`.
+
+    When `NEON_AUTH_AUDIENCE` / `NEON_AUTH_ISSUER` are set, the `aud` / `iss` claims must match too.
+    """
     load_neon_env()
     jwks_url = os.environ.get("NEON_AUTH_JWKS_URL", "").strip()
     if not token or not jwks_url:
         return None
+    audience = os.environ.get("NEON_AUTH_AUDIENCE", "").strip() or None
+    issuer = os.environ.get("NEON_AUTH_ISSUER", "").strip() or None
     try:
         import jwt
-        from jwt import PyJWKClient
 
-        jwk_client = PyJWKClient(jwks_url)
-        signing_key = jwk_client.get_signing_key_from_jwt(token)
-        claims = jwt.decode(
-            token,
-            signing_key.key,
-            algorithms=["RS256", "ES256", "EdDSA"],
-            options={"verify_aud": False},
-        )
+        signing_key = _get_jwk_client(jwks_url).get_signing_key_from_jwt(token)
+        decode_kwargs: dict[str, Any] = {
+            "algorithms": ["RS256", "ES256", "EdDSA"],
+            "options": {"verify_aud": audience is not None, "require": ["exp", "sub"]},
+        }
+        if audience is not None:
+            decode_kwargs["audience"] = audience
+        if issuer is not None:
+            decode_kwargs["issuer"] = issuer
+        claims = jwt.decode(token, signing_key.key, **decode_kwargs)
         sub = str(claims.get("sub") or claims.get("id") or "").strip()
         if not sub:
             return None

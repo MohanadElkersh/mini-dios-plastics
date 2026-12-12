@@ -367,3 +367,24 @@ def test_ctp_peak_cost_equals_kpi_peak_cost(tmp_path: Path) -> None:
         assert expected > 0
         assert abs(q.financial_impact.extra_peak_surcharge_cost - expected) <= 0.01
         assert q.financial_impact.extra_electricity_cost + q.financial_impact.extra_changeover_cost >= expected - 0.01
+
+
+def test_unreachable_postgres_raises_instead_of_silent_sqlite(tmp_path: Path, monkeypatch) -> None:
+    """A configured but unreachable DATABASE_URL must not quietly switch to throwaway SQLite."""
+    import pytest
+
+    from core.audit import PostgresUnavailableError
+
+    monkeypatch.setenv("DIOS_AUDIT_DB", str(tmp_path / "ephemeral.db"))
+    monkeypatch.setenv("DATABASE_CONNECT_ATTEMPTS", "2")
+    monkeypatch.setenv("DATABASE_CONNECT_BACKOFF_SECONDS", "0")
+    monkeypatch.delenv("DIOS_ALLOW_SQLITE_FALLBACK", raising=False)
+    unreachable = "postgresql://user:pass@127.0.0.1:1/diosdb"
+
+    with pytest.raises(PostgresUnavailableError):
+        AuditStore(database_url=unreachable)
+
+    # Explicit opt-in keeps the old behaviour for local experiments.
+    monkeypatch.setenv("DIOS_ALLOW_SQLITE_FALLBACK", "true")
+    store = AuditStore(database_url=unreachable)
+    assert store.storage_backend == "sqlite_fallback"

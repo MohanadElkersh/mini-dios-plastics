@@ -11,6 +11,8 @@ services:
     rootDir: mini-dios-workforce/backend
     dockerfilePath: ./Dockerfile
     plan: free
+    # Deploy a new commit on main only after the GitHub CI checks (.github/workflows/ci.yml) pass.
+    autoDeployTrigger: checksPass
     healthCheckPath: /api/health
     envVars:
       - key: PORT
@@ -26,8 +28,10 @@ services:
         value: "true"
       - key: AUTH_SECRET_KEY
         generateValue: true
+      # Access codes are secrets: this repository is public, so set the value only in the Render
+      # dashboard (format "Label:CODE,Label:CODE"). Never write real codes in this file.
       - key: DEMO_ACCESS_CODES
-        value: "Executive Demo:DIOS-2026,Alexandria Plant:ALEX-2026,Riyadh Plant:KSA-2026"
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false
       - key: ALLOW_INSTANT_DEMO
@@ -71,6 +75,7 @@ services:
     rootDir: mini-dios-workforce/frontend
     dockerfilePath: ./Dockerfile
     plan: free
+    autoDeployTrigger: checksPass
     envVars:
       - key: PORT
         value: "3000"
