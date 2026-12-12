@@ -2,13 +2,13 @@
 
 > **What this document is:** A ready-to-send outreach, 1-month historical backtest challenge, dual-audience messaging kit (Factory Owner vs. Production Manager), and 1-page modular proposal for plastic injection, blow-molding, and extrusion factories in **Egypt** and **Saudi Arabia (KSA)** using our private hosted sandbox (`https://mini-dios-plastics.onrender.com`).
 > **Who it is for:** Founders, sales leaders, and ERP/System Integrator partners running daily WhatsApp, LinkedIn, and email outreach plus 10-minute executive demos.
-> **What it helps you do:** Win both the Factory Owner (institutional memory & cash unlocked) and the Production Manager (their daily "Decision Shield"), eliminate skepticism with the **1-Month Historical Backtest Challenge**, and close modular annual licenses or 60-day paid pilots (`ALEX-2026` for Egypt or `KSA-2026` for KSA).
+> **What it helps you do:** Win both the Factory Owner (institutional memory & cash unlocked) and the Production Manager (their daily "Decision Shield"), eliminate skepticism with the **1-Month Historical Backtest Challenge**, and close modular annual licenses or 60-day paid pilots (`<EGYPT-CODE>` for Egypt or `<KSA-CODE>` for KSA).
 
 ---
 
 ## 1. Dual-Audience Outreach Messages (WhatsApp, LinkedIn DM & Email in EN & AR)
 
-### 1A. Egypt Market (Borg El Arab, 10th of Ramadan, 6th of October — Access Code `ALEX-2026`)
+### 1A. Egypt Market (Borg El Arab, 10th of Ramadan, 6th of October — Access Code `<EGYPT-CODE>`)
 
 #### Angle 1: Factory Owner / Chairman (Institutional Memory, Container Cash Flow & 30-Day Backtest Challenge)
 
@@ -25,7 +25,7 @@
   > - وكمان تقدر تجرب **`الإعداد الموجه للمصنع (5 خطوات)`** اللي بيجهز مصنعك في 3 ساعات فقط **بدون أي بيانات ERP تاريخية قديمة**.
   >
   > 🔗 الرابط: `https://mini-dios-plastics.onrender.com`
-  > 🔑 رمز الدخول الخاص بمصر: **`ALEX-2026`** *(جلسة معزولة — حوّل للجنيه المصري والعربي بضغطة واحدة)*
+  > 🔑 رمز الدخول الخاص بمصر: **`<EGYPT-CODE>`** *(جلسة معزولة — حوّل للجنيه المصري والعربي بضغطة واحدة)*
   >
   > تحب نجربها سوا في 10 دقايق يوم `[الثلاثاء / الأربعاء]`؟
 
@@ -36,7 +36,7 @@
   >
   > Instead of a slide deck, try our **1-Month Historical Backtest Challenge** live in 5 minutes:
   > 🔗 Live Demo: `https://mini-dios-plastics.onrender.com`
-  > 🔑 Egypt Access Code: **`ALEX-2026`** *(switch to `EGP` & Arabic in 1 click)*
+  > 🔑 Egypt Access Code: **`<EGYPT-CODE>`** *(switch to `EGP` & Arabic in 1 click)*
   >
   > Click **`1-Month Historical Backtest`** on Tab 1 to run a 30-day replay (or upload 2–4 weeks of your own past press log) and see exact **EGP** cash left on the floor, extra sellable tons unlocked, and container working capital freed. Open to a 10-minute look this `[Tuesday / Wednesday]`?
 
@@ -50,18 +50,18 @@
   > - ينسق أصناف حاويات التصدير تلقائياً (`مزامنة الحاويات`) عشان المخزن ما يتزحمش.
   > - يصدر الجدول جاهزاً بضغطة زر إلى **Excel وCSV وملف جاهز لـ Odoo / SAP** — وبيشتغل في **3 ساعات فقط بالإعداد الموجه بدون الحاجة لأي بيانات ERP تاريخية قديمة**.
   >
-  > جرب **"عرض مدير المصنع والإنتاج"** داخل التقرير التنفيذي على `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`ALEX-2026`**). يسعدني نعمل جولة سريعة 10 دقايق هذا الأسبوع.
+  > جرب **"عرض مدير المصنع والإنتاج"** داخل التقرير التنفيذي على `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`<EGYPT-CODE>`**). يسعدني نعمل جولة سريعة 10 دقايق هذا الأسبوع.
 
 - **WhatsApp / LinkedIn DM — English (Plant / Production Manager — Decision Shield):**
   > Hi `[First Name]` — when a major press trips mid-week or Sales drops a rush export order at `[Plant Name]`, you're the one stuck rebuilding Excel schedules and justifying overtime or mold maintenance to Finance.
   >
   > We built **Mini-DIOS Plastics** as a **Decision Shield for Production Managers**: in 5 seconds, it gives you instant mathematical proof for overtime, relief technicians, maintenance windows, and rush-order trade-offs, coordinates multi-SKU export containers, and exports directly to **Excel, CSV, or Odoo/SAP**—with **zero historical ERP cleanup required** (3-hour Guided Setup).
   >
-  > Try the **Plant Manager View** and **1-Month Backtest Replay** at `https://mini-dios-plastics.onrender.com` (Code: **`ALEX-2026`**). Open to a 10-min walkthrough?
+  > Try the **Plant Manager View** and **1-Month Backtest Replay** at `https://mini-dios-plastics.onrender.com` (Code: **`<EGYPT-CODE>`**). Open to a 10-min walkthrough?
 
 ---
 
-### 1B. KSA Market (Riyadh, Jeddah, Dammam — Access Code `KSA-2026`)
+### 1B. KSA Market (Riyadh, Jeddah, Dammam — Access Code `<KSA-CODE>`)
 
 #### Angle 1: Factory Owner / CEO (Capacity Unlock, Working Capital & 30-Day Backtest Challenge)
 
@@ -75,7 +75,7 @@
   > 2. استعرض **`التقرير التنفيذي (عرض المالك / رئيس مجلس الإدارة)`** لإنهاء التضارب بين الإنتاج والمستودعات والمالية، مع تجهيز المصنع في 3 ساعات فقط بدون الحاجة لبيانات ERP تاريخية.
   >
   > 🔗 الرابط: `https://mini-dios-plastics.onrender.com`
-  > 🔑 رمز الدخول الخاص بالمملكة: **`KSA-2026`** *(جلسة معزولة — تدعم الريال والعربية)*
+  > 🔑 رمز الدخول الخاص بالمملكة: **`<KSA-CODE>`** *(جلسة معزولة — تدعم الريال والعربية)*
   >
   > يسعدنا تنسيق جولة عملية مدتها 10 دقائق يوم `[الثلاثاء / الأربعاء]`؟
 
@@ -84,7 +84,7 @@
   >
   > Rather than a slide deck, we invite you to run our **1-Month Historical Backtest Challenge** live in 5 minutes (100% **SDAIA / PDPL-ready** on KSA private cloud or your own factory server):
   > 🔗 Live Demo: `https://mini-dios-plastics.onrender.com`
-  > 🔑 KSA Access Code: **`KSA-2026`** *(full `SAR` & Arabic support)*
+  > 🔑 KSA Access Code: **`<KSA-CODE>`** *(full `SAR` & Arabic support)*
   >
   > Click **`1-Month Historical Backtest`** on Tab 1 to replay 30 days of press logs (or upload 2–4 weeks of your own floor spreadsheet) and see exact **SAR** cash left on the floor, extra sellable tons unlocked, and export container working capital freed. Would `[Tuesday / Wednesday]` work for a 10-minute walkthrough?
 
@@ -93,7 +93,7 @@
 - **WhatsApp / LinkedIn DM — Gulf Executive Arabic (لمدير المصنع / مدير العمليات — السعودية):**
   > حياك الله مهندس `[الاسم]` — صممنا **Mini-DIOS للبلاستيك** ليكون **"درع قرار" لمدير المصنع والإنتاج**: يمنحك إثباتاً رقمياً فورياً بالريال السعودي أمام الإدارة عند تعطل مكبس أو دخول طلب عاجل (التكلفة المدفوعة مقابل الغرامات المتجنبة)، وينسق شحنات التصدير ومخزون المنتج التام، ويضمن امتثال 100% لنظام العمل السعودي و**ورديات رمضان (6 ساعات / 36 ساعة أسبوعياً)**، مع تصدير مباشر إلى **Excel وCSV وOdoo/SAP** وتجهيز كامل في 3 ساعات بدون بيانات ERP تاريخية.
   >
-  > جرب **"عرض مدير المصنع والإنتاج"** مباشرة عبر `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`KSA-2026`**).
+  > جرب **"عرض مدير المصنع والإنتاج"** مباشرة عبر `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`<KSA-CODE>`**).
 
 ---
 
@@ -107,7 +107,7 @@ Use this message right after a prospect visits the link or finishes a first call
   > Hi `[First Name]`,
   >
   > To make this a 100% zero-risk decision for `[Plant Name]`, here is our **1-Month Historical Backtest Challenge**:
-  > 1. Download the simple 1-sheet press-log template from `https://mini-dios-plastics.onrender.com` (Access Code: **`[ALEX-2026 / KSA-2026]`** → click **`1-Month Historical Backtest`** → **`Download CSV / Excel Template`**), or send us 2 to 4 weeks of your recent Excel press schedule as-is.
+  > 1. Download the simple 1-sheet press-log template from `https://mini-dios-plastics.onrender.com` (Access Code: **`[<EGYPT-CODE> / <KSA-CODE>]`** → click **`1-Month Historical Backtest`** → **`Download CSV / Excel Template`**), or send us 2 to 4 weeks of your recent Excel press schedule as-is.
   > 2. We run your exact past orders and machine constraints through Mini-DIOS and hand you an apples-to-apples **Actual History vs. Mini-DIOS Replay Report** showing:
   >    - Exact kg of virgin purge scrap and changeover hours that could have been saved
   >    - Extra sellable units & tons unlocked from those freed press hours
@@ -121,7 +121,7 @@ Use this message right after a prospect visits the link or finishes a first call
   > الأستاذ / المهندس `[الاسم]` المحترم،
   >
   > لكي يكون القرار مبنياً 100% على أرقام مصنعكم الفعلية وبدون أي مخاطرة، نقترح عليكم **تحدي المحاكاة التاريخية لمدة شهر**:
-  > 1. يمكنكم تحميل قالب سجل الإنتاج البسيط من الرابط `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`[ALEX-2026 / KSA-2026]`** ← اضغط **`محاكاة تاريخية (شهر)`** ← **`تحميل قالب Excel / CSV`**)، أو إرسال جدول إكسل لآخر أسبوعين إلى 4 أسابيع إنتاج كما هو.
+  > 1. يمكنكم تحميل قالب سجل الإنتاج البسيط من الرابط `https://mini-dios-plastics.onrender.com` (رمز الدخول: **`[<EGYPT-CODE> / <KSA-CODE>]`** ← اضغط **`محاكاة تاريخية (شهر)`** ← **`تحميل قالب Excel / CSV`**)، أو إرسال جدول إكسل لآخر أسبوعين إلى 4 أسابيع إنتاج كما هو.
   > 2. نقوم بإعادة تشغيل نفس أوامركم السابقة على قواعد ماكيناتكم وإصدار **تقرير المقارنة الفعلي (التاريخ الفعلي مقابل إعادة تشغيل Mini-DIOS)** الذي يوضح بدقة:
   >    - كمية هالك تنظيف الخامات وساعات تبديل القوالب التي كان يمكن توفيرها
   >    - الكميات والأطنان البيعية الإضافية المحررة من ساعات التوقف
@@ -138,7 +138,7 @@ Use this message right after a prospect visits the link or finishes a first call
 
 | Time | Exact Click Path | What to Show & Say |
 | :--- | :--- | :--- |
-| **0:00 – 1:00** | **Access Gate** → Enter **`ALEX-2026`** (Egypt) or **`KSA-2026`** (KSA) → Choose **`EGP`** or **`SAR`** and **`English`** or **`العربية`**. | *"Every guest gets a private, isolated sandbox—and in production it runs privately on your own factory server."* |
+| **0:00 – 1:00** | **Access Gate** → Enter **`<EGYPT-CODE>`** (Egypt) or **`<KSA-CODE>`** (KSA) → Choose **`EGP`** or **`SAR`** and **`English`** or **`العربية`**. | *"Every guest gets a private, isolated sandbox—and in production it runs privately on your own factory server."* |
 | **1:00 – 2:30** | **Tab 1 (`Plant Scope`)** → Click **`1-Month Historical Backtest`** → Click **`Run Sample 30-Day Plant Replay`**. | *"Here is our Proof Engine: an apples-to-apples replay of 30 days of past press logs showing exact purge scrap saved, extra sellable tons unlocked, cash left on the floor, and payback in days."* |
 | **2:30 – 4:00** | **Tab 1** → Click **`5-Step Guided Plant Setup`** → Step through 1 to 5 → Show the **`"Current Specs Only" Readiness Checklist`**. | *"We onboard your factory in 3 hours by capturing your floor rules first—requiring zero historical ERP data."* |
 | **4:00 – 6:00** | **Tab 1 `Proactive Risk Radar` & Tab 4 `Press Gantt`** → Toggle **`Container Sync`**, **`Auto PM`**, and **`Peak Tariff Avoid`** ON. | *"Watch dark-to-light purges turn into clean Light → Dark runs, while Container Sync aligns multi-SKU export containers so finished goods don't clog the warehouse."* |
@@ -149,7 +149,7 @@ Use this message right after a prospect visits the link or finishes a first call
 
 | التوقيت | المسار الدقيق في الواجهة | ماذا تعرض وماذا تقول |
 | :--- | :--- | :--- |
-| **0:00 – 1:00** | **بوابة الدخول** ← أدخل **`ALEX-2026`** أو **`KSA-2026`** ← اختر **`EGP`** أو **`SAR`** واضغط **`العربية`**. | *"كل مصنع يحصل على بيئة معزولة، وفي التشغيل الفعلي يعمل النظام داخل خادم المصنع بخصوصية تامة."* |
+| **0:00 – 1:00** | **بوابة الدخول** ← أدخل **`<EGYPT-CODE>`** أو **`<KSA-CODE>`** ← اختر **`EGP`** أو **`SAR`** واضغط **`العربية`**. | *"كل مصنع يحصل على بيئة معزولة، وفي التشغيل الفعلي يعمل النظام داخل خادم المصنع بخصوصية تامة."* |
 | **1:00 – 2:30** | **التبويب 1** ← اضغط **`محاكاة تاريخية (شهر)`** ← اضغط **`تشغيل محاكاة نموذجية لـ 30 يوماً`**. | *"هذا هو محرك الإثبات: مقارنة لسجل 30 يوماً فعلياً توضح الهالك الموفر، والأطنان البيعية الإضافية، والسيولة المهدرة في الصالة، وفترة الاسترداد بالأيام."* |
 | **2:30 – 4:00** | **التبويب 1** ← اضغط **`الإعداد الموجه للمصنع (5 خطوات)`** ← استعرض الخطوات الخمس و**`قائمة جاهزية المواصفات الحالية فقط`**. | *"نجهز المصنع في 3 ساعات فقط بإدخال قواعد الصالة أولاً — وبصفر حاجة لأي بيانات ERP تاريخية قديمة."* |
 | **4:00 – 6:00** | **التبويب 1 `رادار المخاطر` والتبويب 4 `مخطط جانت`** ← فعّل **`مزامنة الحاويات`** و**`صيانة ذاتية`** و**`تجنب ذروة الكهرباء`**. | *"شاهد ترتيب الألوان من الفاتح للغامق، مع مزامنة حاويات التصدير متعددة الأصناف لمنع تكدس المستودع وتجميد رأس المال."* |

@@ -5,8 +5,13 @@ Designed for shareable hosted demos of Mini-DIOS Plastics:
 - `AUTH_ENABLED=true`: protects all operational `/api/*` endpoints behind an `HttpOnly`
   HMAC-SHA256 signed session cookie (`dios_session`).
 - Per-IP sliding-window brute-force rate limiting on `POST /api/auth/login`.
-- Per-session hourly sliding-window quota shield (`COPILOT_MAX_LIVE_CALLS_PER_HOUR`)
-  protecting live Gemini API calls with automatic fallback to deterministic offline CP-SAT.
+- Hourly sliding-window quota shield protecting live Gemini / AI Gateway calls with automatic fallback
+  to deterministic offline CP-SAT. The per-client cap (`COPILOT_MAX_LIVE_CALLS_PER_HOUR`) is counted per
+  access code, not per login, so signing in again does not reset it; an app-wide cap
+  (`COPILOT_MAX_LIVE_CALLS_PER_HOUR_GLOBAL`) bounds total spend across all clients.
+- Memory bound (Render Free, 512 MB): each bucket holds at most its limit of timestamps, and the number of
+  tracked keys (IPs, access codes, sessions) is capped at `RATE_LIMIT_MAX_TRACKED_KEYS` (default 2048);
+  stale keys are dropped first, then the least recently active. The app-wide bucket is never dropped.
 """
 from __future__ import annotations
 
@@ -29,11 +34,40 @@ SESSION_TTL_SECONDS = 60 * 60 * 24  # 24 hours
 LOGIN_WINDOW_SECONDS = 60 * 5  # 5 minutes
 LOGIN_MAX_FAILURES = 10
 COPILOT_WINDOW_SECONDS = 60 * 60  # 1 hour
+COPILOT_GLOBAL_BUCKET = "__global__"
 
 _EPHEMERAL_FALLBACK_SECRET = secrets.token_hex(32)
 _lock = threading.Lock()
 _login_failures: dict[str, deque[float]] = defaultdict(deque)
 _copilot_calls: dict[str, deque[float]] = defaultdict(deque)
+DEFAULT_MAX_TRACKED_KEYS = 2048
+
+
+def _max_tracked_keys() -> int:
+    try:
+        return max(64, min(100_000, int(os.environ.get("RATE_LIMIT_MAX_TRACKED_KEYS", DEFAULT_MAX_TRACKED_KEYS))))
+    except ValueError:
+        return DEFAULT_MAX_TRACKED_KEYS
+
+
+def _prune_buckets(buckets: dict[str, deque[float]], window_s: float, now: float, keep: tuple[str, ...] = ()) -> None:
+    """Keep the number of tracked keys bounded. Caller must hold `_lock`."""
+    cap = _max_tracked_keys()
+    if len(buckets) <= cap:
+        return
+    for key in list(buckets):
+        if key in keep:
+            continue
+        dq = buckets[key]
+        while dq and now - dq[0] > window_s:
+            dq.popleft()
+        if not dq:
+            del buckets[key]
+    if len(buckets) <= cap:
+        return
+    by_last_seen = sorted((k for k in buckets if k not in keep), key=lambda k: buckets[k][-1] if buckets[k] else 0.0)
+    for key in by_last_seen[: len(buckets) - cap]:
+        del buckets[key]
 
 
 class AuthSession(BaseModel):
@@ -57,6 +91,10 @@ def is_auth_enabled() -> bool:
     return os.environ.get("AUTH_ENABLED", "false").strip().lower() in ("true", "1", "yes")
 
 
+def is_neon_auth_bearer_enabled() -> bool:
+    return os.environ.get("NEON_AUTH_BEARER_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+
+
 def is_instant_demo_enabled() -> bool:
     return os.environ.get("ALLOW_INSTANT_DEMO", "false").strip().lower() in ("true", "1", "yes")
 
@@ -73,6 +111,29 @@ def get_copilot_hourly_limit() -> int:
         return max(0, val)
     except ValueError:
         return 15
+
+
+def get_copilot_global_hourly_limit() -> int:
+    """App-wide cap on live AI calls per hour across every client (default: 4x the per-client cap)."""
+    raw = os.environ.get("COPILOT_MAX_LIVE_CALLS_PER_HOUR_GLOBAL", "").strip()
+    if raw:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            pass
+    return get_copilot_hourly_limit() * 4
+
+
+def copilot_quota_key(session: "AuthSession") -> str:
+    """Bucket key for the live AI quota.
+
+    With the Login Gate on, every login mints a new `session_id`, so a per-session bucket would reset on
+    each sign-in. Count per access-code label instead (all logins with the same code share one bucket).
+    """
+    if session.auth_enabled:
+        label = (session.client_label or "").strip().lower() or "unknown"
+        return f"label:{label}"
+    return f"session:{session.session_id}"
 
 
 def parse_access_codes() -> dict[str, str]:
@@ -236,9 +297,14 @@ def get_client_ip(request: Request) -> str:
 def check_login_rate_limit(ip: str) -> None:
     now = time.time()
     with _lock:
-        dq = _login_failures[ip]
+        dq = _login_failures.get(ip)
+        if dq is None:
+            return
         while dq and now - dq[0] > LOGIN_WINDOW_SECONDS:
             dq.popleft()
+        if not dq:
+            del _login_failures[ip]
+            return
         if len(dq) >= LOGIN_MAX_FAILURES:
             raise HTTPException(
                 status_code=429,
@@ -249,6 +315,7 @@ def check_login_rate_limit(ip: str) -> None:
 def record_login_failure(ip: str) -> None:
     now = time.time()
     with _lock:
+        _prune_buckets(_login_failures, LOGIN_WINDOW_SECONDS, now, keep=(ip,))
         dq = _login_failures[ip]
         while dq and now - dq[0] > LOGIN_WINDOW_SECONDS:
             dq.popleft()
@@ -260,22 +327,28 @@ def clear_login_failures(ip: str) -> None:
         _login_failures.pop(ip, None)
 
 
-def consume_copilot_live_quota(session_id: str) -> tuple[bool, int, int]:
-    """Check and consume 1 live Gemini Copilot call for `session_id`.
+def consume_copilot_live_quota(quota_key: str) -> tuple[bool, int, int]:
+    """Check and consume 1 live AI call for `quota_key` (see `copilot_quota_key`).
 
-    Returns `(allowed, used_in_window, limit)`.
+    Both the per-client and the app-wide hourly caps must have room; a call is only counted when it is
+    allowed. Returns `(allowed, used_in_window, limit)` for the per-client bucket.
     """
     limit = get_copilot_hourly_limit()
     if limit <= 0:
         return False, 0, 0
+    global_limit = get_copilot_global_hourly_limit()
     now = time.time()
     with _lock:
-        dq = _copilot_calls[session_id]
-        while dq and now - dq[0] > COPILOT_WINDOW_SECONDS:
-            dq.popleft()
-        if len(dq) >= limit:
+        _prune_buckets(_copilot_calls, COPILOT_WINDOW_SECONDS, now, keep=(COPILOT_GLOBAL_BUCKET, quota_key))
+        dq = _copilot_calls[quota_key]
+        gdq = _copilot_calls[COPILOT_GLOBAL_BUCKET]
+        for q in (dq, gdq):
+            while q and now - q[0] > COPILOT_WINDOW_SECONDS:
+                q.popleft()
+        if len(dq) >= limit or len(gdq) >= global_limit:
             return False, len(dq), limit
         dq.append(now)
+        gdq.append(now)
         return True, len(dq), limit
 
 
@@ -297,7 +370,11 @@ def get_optional_session(request: Request) -> Optional[AuthSession]:
     sess = verify_session_token(token)
     if sess is not None:
         return sess
-    # Also support Neon Auth JWT Bearer tokens verified against NEON_AUTH_JWKS_URL
+    # Optional Neon Auth JWT Bearer tokens verified against NEON_AUTH_JWKS_URL. Off unless
+    # NEON_AUTH_BEARER_ENABLED=true: otherwise anyone who can create a Neon Auth account would bypass
+    # the access-code Login Gate.
+    if not is_neon_auth_bearer_enabled():
+        return None
     auth_header = (request.headers.get("authorization") or "").strip()
     if auth_header.lower().startswith("bearer "):
         bearer_token = auth_header[7:].strip()
@@ -308,12 +385,15 @@ def get_optional_session(request: Request) -> Optional[AuthSession]:
             if neon_claims is not None:
                 auth_on = is_auth_enabled()
                 lbl = neon_claims["client_label"]
+                # A self-chosen account name must never grant Admin (labels like "admin" do).
+                if is_admin_label(lbl, True):
+                    lbl = "Neon Auth User"
                 return AuthSession(
                     session_id=neon_claims["session_id"],
                     client_label=lbl,
                     authenticated=True,
                     auth_enabled=auth_on,
-                    is_admin=is_admin_label(lbl, auth_on),
+                    is_admin=False,
                 )
     return None
 

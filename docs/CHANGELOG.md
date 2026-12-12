@@ -4,6 +4,19 @@ All updates to the canonical Master Living Documents (`docs/MASTER_USER_GUIDE_AN
 
 ---
 
+## v2.1.1 (Security & Data-Safety Hardening) — 2026-12-12
+
+### Application & Documentation Changes
+- **Access codes out of the public repo:** `render.yaml` now declares `DEMO_ACCESS_CODES` with `sync: false`; real codes live only in the Render dashboard. `.env.example`, `docker-compose.prod.yml` and all docs use placeholders (`<EGYPT-CODE>`, `<KSA-CODE>`, `<DEMO-CODE>`). The old codes remain in git history, so they must be replaced in Render.
+- **AI cost cap per access code:** `COPILOT_MAX_LIVE_CALLS_PER_HOUR` is now counted per access-code label instead of per login, so signing in again no longer resets it. New app-wide cap `COPILOT_MAX_LIVE_CALLS_PER_HOUR_GLOBAL` (default 4x the per-code cap).
+- **No silent switch to throwaway storage:** when `DATABASE_URL` points to PostgreSQL, the first connection is retried long enough for a sleeping Neon Free compute (Frankfurt) to wake when reached from Render (Oregon): 5 attempts, linear waits of 1.5/3/4.5/6 s (15 s in all), each attempt capped by a 5 s connect timeout, so it gives up after 15–40 s (`DATABASE_CONNECT_ATTEMPTS`, `DATABASE_CONNECT_BACKOFF_SECONDS`, `DATABASE_CONNECT_TIMEOUT_SECONDS`). Start-up is serialized, and for 5 s after a failed start other requests get the 503 at once instead of each running a new retry cycle. If Neon is still unreachable, requests get a clean `503 database_unavailable` instead of quietly saving to `/tmp` SQLite. `DIOS_ALLOW_SQLITE_FALLBACK=true` restores the old behaviour.
+- **CI before deploy:** `.github/workflows/ci.yml` runs backend `pytest`, the frontend type check (`tsc --noEmit`) and the frontend build on every push and pull request, with no production secrets; `render.yaml` sets `autoDeployTrigger: checksPass` on both services.
+- **Neon Auth bearer path off by default:** Neon Auth JWTs are accepted only with `NEON_AUTH_BEARER_ENABLED=true`, never grant Admin, use a cached key client, and check `aud` / `iss` when `NEON_AUTH_AUDIENCE` / `NEON_AUTH_ISSUER` are set.
+- **Bounded rate-limit memory (512 MB):** login-failure and AI-quota tracking keeps at most `RATE_LIMIT_MAX_TRACKED_KEYS` keys (default 2048; stale keys dropped first, the app-wide AI bucket never), and a login check alone no longer stores an entry.
+- **10 MB upload cap:** plant `.xlsx` / CSV imports and backtest logs over `MAX_UPLOAD_MB` (default 10) get `413 file_too_large` with an English and Arabic message; oversized request bodies are refused before they are read.
+
+---
+
 ## v2.1 (Pilot Input Wizard, Demo Walkthrough Split & 3-Step UX Simplification) — 2026-12-02
 
 Covers code commits `edb1d14`, `da83152`, `87aa6ff` and `2b142c3`.
@@ -176,7 +189,7 @@ Covers code commits `c40155f`, `5e46cc3`, `e8cfb31`, `2a33007`, `7224755` and `4
 - **Compact Mobile Header, Controls Drawer & Sticky Bottom Action Bar (`frontend/src/components/TopBar.tsx`, `DecisionLoopStrip.tsx`, `LoginGate.tsx`):**
   - Preserved the full desktop (`lg:`) top bar while condensing mobile (`< lg`) into a compact top row (`Brand`, `SAR/EGP`, `العربية/EN`, and `Controls` / `الإعدادات` slide-over drawer button) plus a **Sticky Bottom Action Bar (`lg:hidden`)** pinning **`Run CP-SAT Optimization`** and **`Ops Copilot`** for one-thumb mobile access.
   - Added the **Mobile Controls Drawer** containing `Peak Tariff Avoid`, `Ramadan Shift`, `Auto PM`, `Executive Brief`, solver status telemetry, and Hosted Sandbox (`Reset Sandbox`, `Sign Out`) controls.
-  - Converted the 6 main workspace tabs and the 5-stage `Decision Intelligence Loop` into single-row horizontal snap-scroll strips on mobile with active-tab auto-scrolling, and updated `LoginGate.tsx` with `dir="ltr"` on passcode inputs so codes like `ALEX-2026` type cleanly in Arabic RTL.
+  - Converted the 6 main workspace tabs and the 5-stage `Decision Intelligence Loop` into single-row horizontal snap-scroll strips on mobile with active-tab auto-scrolling, and updated `LoginGate.tsx` with `dir="ltr"` on passcode inputs so codes like `<EGYPT-CODE>` type cleanly in Arabic RTL.
 - **Responsive Studio Cards, Keyboard-Safe Modals, Touch Gantt & Copilot Drawer (`ScopeView.tsx`, `DataStudioView.tsx`, `QuickAddModal.tsx`, `ExecutiveBriefModal.tsx`, `studio/ConfirmDeleteModal.tsx`, `PressesEditor.tsx`, `MoldsEditor.tsx`, `ResinsEditor.tsx`, `OrdersEditor.tsx`, `PhysicsEditor.tsx`, `TradeoffConsole.tsx`, `PinScenarioButton.tsx`, `ScenarioComparisonMatrix.tsx`, `RiskRadarPanel.tsx`, `ProductionGanttView.tsx`, `FinancialsView.tsx`, `WorkforceView.tsx`, `CopilotDrawer.tsx`):**
   - Added stacked mobile cards (`md:hidden`) for Presses, Molds, Resins, and Production Orders in Tab 2 while preserving desktop tables (`hidden md:block`) with sticky first columns.
   - Upgraded all modals and the `Ops Copilot` drawer (`92dvh` on mobile) with scrollable inner bodies and sticky footers/chat input bars pinned above the mobile keyboard.

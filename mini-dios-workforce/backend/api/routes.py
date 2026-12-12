@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
+import time
 from typing import Any, Literal, Optional
 
 import ortools
@@ -10,13 +12,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from core.audit import AuditStore
+from core.audit import AuditStore, PostgresUnavailableError
+from core.upload_limits import read_upload_capped
 from core.auth import (
     AuthSession,
     check_login_rate_limit,
     clear_login_failures,
     clear_session_cookie,
     consume_copilot_live_quota,
+    copilot_quota_key,
     get_client_ip,
     get_optional_session,
     is_admin_label,
@@ -121,19 +125,34 @@ from core.workforce_solver import solve_workforce, solve_workforce_with_callouts
 router = APIRouter(prefix="/api", tags=["Mini-DIOS Plastics"])
 
 _audit_store: Optional[AuditStore] = None
+_audit_store_lock = threading.Lock()
+_audit_store_failed_at: float = 0.0
+# After a failed database start-up, answer 503 straight away for this long (matches the 503's Retry-After)
+# instead of letting every queued request run its own full retry cycle on a 0.1 CPU instance.
+AUDIT_STORE_RETRY_COOLDOWN_SECONDS = 5.0
 
 
 def get_audit_store() -> AuditStore:
-    global _audit_store
-    if _audit_store is None:
-        _audit_store = AuditStore()
+    global _audit_store, _audit_store_failed_at
+    if _audit_store is not None:
+        return _audit_store
+    with _audit_store_lock:
+        if _audit_store is None:
+            if time.monotonic() - _audit_store_failed_at < AUDIT_STORE_RETRY_COOLDOWN_SECONDS:
+                raise PostgresUnavailableError("PostgreSQL start-up failed moments ago; retry shortly.")
+            try:
+                _audit_store = AuditStore()
+            except PostgresUnavailableError:
+                _audit_store_failed_at = time.monotonic()
+                raise
     return _audit_store
 
 
 def set_audit_store(store: AuditStore) -> None:
     """Allow tests to inject an isolated SQLite audit store."""
-    global _audit_store
+    global _audit_store, _audit_store_failed_at
     _audit_store = store
+    _audit_store_failed_at = 0.0
 
 
 # --------------------------------------------------------------------------------------------
@@ -672,7 +691,7 @@ async def validate_endpoint(
         upload = form.get("file")
         if upload is None or not hasattr(upload, "read"):
             raise HTTPException(status_code=400, detail="Expected multipart field 'file' containing an .xlsx workbook.")
-        raw_bytes = await upload.read()
+        raw_bytes = await read_upload_capped(upload)
         filename = getattr(upload, "filename", "uploaded_plastics_plant.xlsx") or "uploaded_plastics_plant.xlsx"
         config_raw = form.get("config")
         config = SolverConfig.model_validate_json(str(config_raw)) if config_raw else default_config()
@@ -787,7 +806,7 @@ async def copilot_ask_endpoint(
     force_offline = False
     quota_limited = False
     if api_key_present and not offline_mode:
-        allowed, used, limit = consume_copilot_live_quota(session.session_id)
+        allowed, used, limit = consume_copilot_live_quota(copilot_quota_key(session))
         if not allowed:
             force_offline = True
             quota_limited = True
@@ -845,7 +864,7 @@ def advisor_ask_endpoint(
         elif os.environ.get("OFFLINE_MODE", "false").lower() in ("true", "1", "yes"):
             out["ai_error"] = "offline_mode"
         else:
-            allowed, _used, _limit = consume_copilot_live_quota(session.session_id)
+            allowed, _used, _limit = consume_copilot_live_quota(copilot_quota_key(session))
             if not allowed:
                 out["ai_error"] = "quota_limited"
             else:
@@ -1304,7 +1323,7 @@ async def backtest_replay_endpoint(
         form = await request.form()
         upload = form.get("file")
         if upload is not None and hasattr(upload, "read"):
-            raw_bytes = await upload.read()
+            raw_bytes = await read_upload_capped(upload)
             filename = getattr(upload, "filename", "backtest_log.csv") or "backtest_log.csv"
             try:
                 rows = parse_backtest_upload(raw_bytes, filename=filename)

@@ -226,3 +226,55 @@ def test_copilot_hourly_quota_shield_falls_back_to_deterministic_offline(isolate
         assert data3["result"]["audit"]["all_hard_constraints_passed"] is True
         # Live Gemini was NOT called a 3rd time
         assert mock_gemini.call_count == 2
+
+
+def test_copilot_quota_is_per_access_code_not_per_login(isolated_env, monkeypatch):
+    """Signing in again must not reset the live AI quota; an app-wide cap bounds all clients together."""
+    from core.auth import AuthSession, consume_copilot_live_quota, copilot_quota_key
+
+    monkeypatch.setenv("COPILOT_MAX_LIVE_CALLS_PER_HOUR", "2")
+    monkeypatch.setenv("COPILOT_MAX_LIVE_CALLS_PER_HOUR_GLOBAL", "3")
+
+    first_login = AuthSession(session_id="sess_a", client_label="Alexandria Plant", auth_enabled=True)
+    second_login = AuthSession(session_id="sess_b", client_label="Alexandria Plant", auth_enabled=True)
+    other_code = AuthSession(session_id="sess_c", client_label="Riyadh Plant", auth_enabled=True)
+
+    assert copilot_quota_key(first_login) == copilot_quota_key(second_login)
+    assert copilot_quota_key(first_login) != copilot_quota_key(other_code)
+
+    assert consume_copilot_live_quota(copilot_quota_key(first_login))[0] is True
+    assert consume_copilot_live_quota(copilot_quota_key(second_login))[0] is True
+    # Same access code, new login: still over the per-code cap of 2.
+    assert consume_copilot_live_quota(copilot_quota_key(second_login))[0] is False
+
+    # A different code has its own bucket, until the app-wide cap of 3 is reached.
+    assert consume_copilot_live_quota(copilot_quota_key(other_code))[0] is True
+    assert consume_copilot_live_quota(copilot_quota_key(other_code))[0] is False
+
+
+def test_copilot_quota_key_is_per_session_when_auth_disabled():
+    from core.auth import AuthSession, copilot_quota_key
+
+    local = AuthSession(session_id="local", client_label="Local Plant", auth_enabled=False)
+    assert copilot_quota_key(local) == "session:local"
+
+
+def test_neon_auth_bearer_is_off_unless_enabled(isolated_env, monkeypatch):
+    """A Neon Auth account must not bypass the access-code gate unless explicitly switched on."""
+    import core.neon_services as neon_services
+
+    fake_claims = {"session_id": "neon_abc", "client_label": "admin", "claims": {}}
+    monkeypatch.setattr(neon_services, "verify_neon_auth_jwt", lambda token: fake_claims)
+    monkeypatch.setenv("NEON_AUTH_JWKS_URL", "https://example.invalid/jwks.json")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer any-token"}
+
+    monkeypatch.delenv("NEON_AUTH_BEARER_ENABLED", raising=False)
+    assert client.get("/api/workspaces", headers=headers).status_code == 401
+
+    monkeypatch.setenv("NEON_AUTH_BEARER_ENABLED", "true")
+    me = client.get("/api/auth/me", headers=headers).json()
+    assert me["authenticated"] is True
+    # A self-chosen "admin" name never grants Admin.
+    assert me["is_admin"] is False
+    assert client.get("/api/admin/engine-mode", headers=headers).status_code == 403

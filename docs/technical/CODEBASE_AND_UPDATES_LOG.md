@@ -194,7 +194,7 @@ DIOs/
 #### Views, Modals & Studio Editors (`25` files)
 | File Path | Purpose | Key Exports | Key Dependencies |
 | :--- | :--- | :--- | :--- |
-| `frontend/src/components/LoginGate.tsx` | Hosted executive access gate supporting multi-client passcodes (`ALEX-2026`, `KSA-2026`, `DIOS-2026`) and optional instant demo. | `LoginGate` | `lib/store.tsx`, `lib/i18n.ts` |
+| `frontend/src/components/LoginGate.tsx` | Hosted executive access gate supporting multi-client passcodes (`<EGYPT-CODE>`, `<KSA-CODE>`, `<DEMO-CODE>`) and optional instant demo. | `LoginGate` | `lib/store.tsx`, `lib/i18n.ts` |
 | `frontend/src/components/TopBar.tsx` | Responsive header (desktop bar + mobile compact bar with slide-over Controls drawer including `Container Sync` + sticky bottom action bar for Run Optimization & Ops Copilot). | `TopBar` | `lib/store.tsx`, `lib/i18n.ts` |
 | `frontend/src/components/DecisionLoopStrip.tsx` | 5-stage horizontal snap-scroll strip (`1. Model → 2. Sense → 3. Optimize → 4. Command → 5. Adapt`) with live risk, status, constraint, and savings badges. | `DecisionLoopStrip` | `lib/store.tsx`, `lib/i18n.ts` |
 | `frontend/src/components/ScopeView.tsx` | Tab 1 (`Plant Scope & Readiness`): Saved Workspaces, 1-Month Historical Backtest & 5-Step Guided Setup action banner, Current Specs Readiness Checklist, Quick-Add Hub, 6 KPI pills, Risk Radar, inline Resin & Mold PM health, Pre-Solve Diagnostics, Press Fleet. | `ScopeView` | `RiskRadarPanel`, `lib/store.tsx` |
