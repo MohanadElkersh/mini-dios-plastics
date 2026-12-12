@@ -84,10 +84,10 @@ export function DIBlueprintModal() {
         role="dialog"
         aria-modal="true"
         aria-label={t.diModalTitle}
-        className="relative z-10 flex h-[94dvh] w-full max-w-[1360px] flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-[#060a14] shadow-2xl sm:h-[90dvh] sm:rounded-2xl sm:border"
+        className="relative z-10 flex h-[94dvh] w-full max-w-[1360px] flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-dios-chrome shadow-2xl sm:h-[90dvh] sm:rounded-2xl sm:border"
       >
         {/* Top Modal Header + Persistent Export Bar */}
-        <div className="border-b border-slate-800 bg-[#090f1e] px-4 py-3 sm:px-6">
+        <div className="border-b border-slate-800 bg-dios-deep px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
@@ -199,7 +199,7 @@ export function DIBlueprintModal() {
                     onClick={() => setDiBlueprintTab(tab.id)}
                     className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                       active
-                        ? "bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20"
+                        ? "bg-cyan-500 text-ink shadow-md shadow-cyan-500/20"
                         : "border border-slate-800 bg-slate-900/90 text-slate-300 hover:border-slate-700 hover:text-white"
                     }`}
                   >

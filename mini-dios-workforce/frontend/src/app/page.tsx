@@ -53,8 +53,8 @@ function DashboardShell() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#060a13] px-4 text-slate-300">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-lg shadow-cyan-500/20">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-dios-canvas px-4 text-slate-300">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-ink shadow-lg shadow-cyan-500/20">
           <Factory className="h-6 w-6" />
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
@@ -221,7 +221,7 @@ function DashboardShell() {
               data-testid="btn-retry-optimize"
               disabled={loading}
               onClick={() => void retryOptimize()}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50 md:min-h-[36px]"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-ink hover:bg-amber-300 disabled:opacity-50 md:min-h-[36px]"
             >
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {t.wizRetryOptimize}
@@ -240,7 +240,7 @@ function DashboardShell() {
               type="button"
               data-testid="btn-open-studio-fix"
               onClick={() => setActiveView("studio")}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-slate-950 hover:bg-amber-300 md:min-h-[36px]"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-amber-400 px-3.5 py-2 font-bold text-ink hover:bg-amber-300 md:min-h-[36px]"
             >
               {t.wizOpenStudio}
             </button>

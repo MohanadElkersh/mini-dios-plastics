@@ -284,8 +284,8 @@ export function GuidedTour() {
         style={cardStyle}
         className={
           cardStyle
-            ? "z-10 rounded-2xl border border-cyan-500/40 bg-[#0b1120] p-4 text-slate-200 shadow-2xl outline-none"
-            : "fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md rounded-t-3xl border border-b-0 border-cyan-500/40 bg-[#0b1120] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-slate-200 shadow-2xl outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border-b"
+            ? "z-10 rounded-2xl border border-cyan-500/40 bg-dios-deep p-4 text-slate-200 shadow-2xl outline-none"
+            : "fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md rounded-t-3xl border border-b-0 border-cyan-500/40 bg-dios-deep p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-slate-200 shadow-2xl outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border-b"
         }
       >
         <div className="flex items-start justify-between gap-3">
@@ -325,7 +325,7 @@ export function GuidedTour() {
               type="button"
               data-testid="tour-done"
               onClick={finish}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 text-xs font-bold text-ink hover:bg-cyan-400"
             >
               <span>{t.tourDone}</span>
             </button>
@@ -334,7 +334,7 @@ export function GuidedTour() {
               type="button"
               data-testid="tour-next"
               onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-cyan-500 px-4 text-xs font-bold text-ink hover:bg-cyan-400"
             >
               <span>{t.tourNext}</span>
               <Next className="h-3.5 w-3.5" />

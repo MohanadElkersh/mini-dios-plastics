@@ -149,7 +149,7 @@ export function ExecutiveBriefModal() {
                 onClick={() => setAudienceTab("owner")}
                 className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition md:min-h-0 ${
                   audienceTab === "owner"
-                    ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+                    ? "bg-emerald-500 text-ink shadow-md shadow-emerald-500/20"
                     : "bg-slate-900 text-slate-300 hover:text-white"
                 }`}
               >
@@ -162,7 +162,7 @@ export function ExecutiveBriefModal() {
                 onClick={() => setAudienceTab("manager")}
                 className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition md:min-h-0 ${
                   audienceTab === "manager"
-                    ? "bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20"
+                    ? "bg-cyan-500 text-ink shadow-md shadow-cyan-500/20"
                     : "bg-slate-900 text-slate-300 hover:text-white"
                 }`}
               >

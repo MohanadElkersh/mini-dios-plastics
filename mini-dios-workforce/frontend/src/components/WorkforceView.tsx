@@ -46,6 +46,7 @@ import {
 } from "@/lib/i18n";
 import { uiLabel } from "@/lib/uiLabels";
 import { useApp } from "@/lib/store";
+import { chartTheme, useTheme } from "@/lib/theme";
 import type {
   Currency,
   FactoryWorker,
@@ -129,6 +130,7 @@ export function WorkforceView() {
     reOptimizeShifts,
     runSolve,
   } = useApp();
+  const ct = chartTheme(useTheme());
 
   const isAr = lang === "ar";
   const dayNames = DAY_NAMES_I18N[lang];
@@ -450,7 +452,7 @@ export function WorkforceView() {
   // Empty state if workspace has 0 workers
   if (!dataset) {
     return (
-      <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#0f1629] p-8 text-center">
+      <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-dios-panel p-8 text-center">
         <Loader2 className="mb-3 h-7 w-7 animate-spin text-cyan-400" />
         <p className="text-sm font-semibold text-white">
           {isAr ? "جاري تحميل بيانات القوى العاملة..." : "Loading factory workforce workspace..."}
@@ -472,7 +474,7 @@ export function WorkforceView() {
   return (
     <div className="space-y-6" data-testid="workforce-view">
       {/* Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-dios-panel px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 text-cyan-300">
             <Users className="h-5 w-5" />
@@ -518,7 +520,7 @@ export function WorkforceView() {
             data-testid="btn-reoptimize-shifts"
             disabled={workforceLoading || loading || workers.length === 0}
             onClick={() => void handleReOptimize()}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto md:min-h-0"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-ink shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto md:min-h-0"
           >
             {workforceLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -549,7 +551,7 @@ export function WorkforceView() {
           <button
             type="button"
             onClick={() => void (result ? handleReOptimize() : runSolve())}
-            className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+            className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-ink hover:bg-cyan-400"
           >
             {isAr ? "تحديث الخطة" : "Update plan"}
           </button>
@@ -560,7 +562,7 @@ export function WorkforceView() {
       {wf && activePlan && (
         <div
           data-testid="workforce-roster-matrix"
-          className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]"
+          className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
             <div>
@@ -595,7 +597,7 @@ export function WorkforceView() {
                   onClick={() => setRosterPlanMode("optimized")}
                   className={`rounded-md px-2.5 py-1 transition ${
                     rosterPlanMode === "optimized"
-                      ? "bg-cyan-500 text-slate-950"
+                      ? "bg-cyan-500 text-ink"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -676,7 +678,7 @@ export function WorkforceView() {
                       data-testid={`roster-row-${row.worker_id}`}
                       className="hover:bg-slate-900/50"
                     >
-                      <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2">
+                      <td className="sticky start-0 z-10 whitespace-nowrap bg-dios-panel/95 px-4 py-2">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs font-bold text-cyan-300">
                             {row.worker_id}
@@ -732,7 +734,7 @@ export function WorkforceView() {
       {/* 2. Interactive Workforce Controls & Quick Disruption Strip */}
       <div className="grid gap-4">
         {/* Quick Disruption Strip */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div>
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -769,7 +771,7 @@ export function WorkforceView() {
                     <span>{w.name.split(" ")[0]}</span>
                     <span
                       className={`rounded px-1 py-0.5 text-xs font-bold uppercase ${
-                        isSick ? "bg-rose-500 text-white" : "bg-emerald-500/20 text-emerald-300"
+                        isSick ? "bg-rose-500 text-on-fill" : "bg-emerald-500/20 text-emerald-300"
                       }`}
                     >
                       {isSick ? (isAr ? "مريض" : "Sick") : isAr ? "حاضر" : "In"}
@@ -807,7 +809,7 @@ export function WorkforceView() {
         {/* KPI 1: Active Staff & Utilization */}
         <div
           data-testid="kpi-wf-staff"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "الكادر النشط والاستغلال" : "Active Staff & Utilization"}</span>
@@ -832,7 +834,7 @@ export function WorkforceView() {
         {/* KPI 2: Weekly Labor & Overtime Saved */}
         <div
           data-testid="kpi-wf-savings"
-          className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[#0f1629] to-cyan-500/10 p-4 shadow-lg shadow-emerald-500/10"
+          className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-dios-panel to-cyan-500/10 p-4 shadow-lg shadow-emerald-500/10"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
             <span>{isAr ? "وفر العمالة والإضافي أسبوعياً" : "Weekly Labor & OT Saved"}</span>
@@ -853,7 +855,7 @@ export function WorkforceView() {
         {/* KPI 3: Overtime Hours Reduced */}
         <div
           data-testid="kpi-wf-overtime"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "خفض ساعات العمل الإضافي" : "Overtime Hours Reduced"}</span>
@@ -879,7 +881,7 @@ export function WorkforceView() {
           className={`rounded-2xl border p-4 shadow-lg ${
             optKpis && optKpis.understaffed_slots > 0
               ? "border-amber-500/40 bg-amber-500/10"
-              : "border-slate-800 bg-[#0f1629]"
+              : "border-slate-800 bg-dios-panel"
           }`}
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
@@ -918,7 +920,7 @@ export function WorkforceView() {
         {/* KPI 5: Compliance & Fairness */}
         <div
           data-testid="kpi-wf-compliance"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 shadow-lg"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-4 shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>{isAr ? "الالتزام والعدالة" : "Compliance & Fairness"}</span>
@@ -952,7 +954,7 @@ export function WorkforceView() {
       {wf && (
         <div
           data-testid="workforce-demand-chart"
-          className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5"
+          className="rounded-2xl border border-slate-800 bg-dios-panel p-5"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -992,7 +994,7 @@ export function WorkforceView() {
                   onClick={() => setChartGroupMode("slot")}
                   className={`rounded-md px-2.5 py-1 transition ${
                     chartGroupMode === "slot"
-                      ? "bg-cyan-500 text-slate-950"
+                      ? "bg-cyan-500 text-ink"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1003,7 +1005,7 @@ export function WorkforceView() {
                   onClick={() => setChartGroupMode("day")}
                   className={`rounded-md px-2.5 py-1 transition ${
                     chartGroupMode === "day"
-                      ? "bg-cyan-500 text-slate-950"
+                      ? "bg-cyan-500 text-ink"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1016,17 +1018,17 @@ export function WorkforceView() {
           <div dir="ltr" className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
                 <XAxis
                   dataKey="label"
-                  stroke="#94a3b8"
+                  stroke={ct.axis}
                   fontSize={10}
                   interval={0}
                   angle={chartGroupMode === "slot" ? -30 : 0}
                   textAnchor={chartGroupMode === "slot" ? "end" : "middle"}
                   height={chartGroupMode === "slot" ? 48 : 28}
                 />
-                <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
+                <YAxis stroke={ct.axis} fontSize={11} allowDecimals={false} />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload || payload.length === 0) return null;
@@ -1037,7 +1039,7 @@ export function WorkforceView() {
                       reasons: string[];
                     };
                     return (
-                      <div className="max-w-xs rounded-xl border border-slate-700 bg-[#0b1120] p-3 text-xs text-slate-100 shadow-xl">
+                      <div className="max-w-xs rounded-xl border border-slate-700 bg-dios-deep p-3 text-xs text-slate-100 shadow-xl">
                         <div className="mb-1.5 font-bold text-white">{label}</div>
                         <div className="flex items-center justify-between gap-4">
                           <span className="text-slate-400">
@@ -1077,7 +1079,7 @@ export function WorkforceView() {
                 <Bar
                   dataKey="required"
                   name={isAr ? "العدد المطلوب" : "Required Headcount"}
-                  fill="#475569"
+                  fill={ct.muted}
                   radius={[4, 4, 0, 0]}
                 />
                 <Bar
@@ -1118,7 +1120,7 @@ export function WorkforceView() {
       {/* 5. Sub-Panel C — Worker Directory & Inline CRUD Editor */}
       <div
         data-testid="workforce-directory"
-        className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]"
+        className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
           <div>
@@ -1181,7 +1183,7 @@ export function WorkforceView() {
               type="button"
               data-testid="btn-add-worker"
               onClick={openAddWorker}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 sm:flex-initial md:min-h-0"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-cyan-400 sm:flex-initial md:min-h-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{isAr ? "إضافة عامل" : "Add Worker"}</span>
@@ -1451,7 +1453,7 @@ export function WorkforceView() {
               <button
                 type="submit"
                 data-testid="worker-form-submit"
-                className="rounded-lg bg-cyan-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+                className="rounded-lg bg-cyan-500 px-4 py-1.5 text-xs font-bold text-ink hover:bg-cyan-400"
               >
                 {editingOriginalId
                   ? isAr
@@ -1492,7 +1494,7 @@ export function WorkforceView() {
                     data-testid={`worker-dir-row-${w.worker_id}`}
                     className={`hover:bg-slate-900/40 ${isSick ? "bg-rose-950/20" : ""}`}
                   >
-                    <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2.5">
+                    <td className="sticky start-0 z-10 whitespace-nowrap bg-dios-panel/95 px-4 py-2.5">
                       <div className="font-mono text-xs font-bold text-cyan-300">{w.worker_id}</div>
                       <div className="font-semibold text-white">{w.name}</div>
                     </td>

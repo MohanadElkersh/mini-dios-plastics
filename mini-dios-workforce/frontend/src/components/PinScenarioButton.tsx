@@ -99,7 +99,7 @@ export function PinScenarioButton({
       {replaceOpen && (
         <div
           data-testid="pin-replace-popover"
-          className="absolute end-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-[#0c1324] p-3 shadow-2xl shadow-black/60"
+          className="absolute end-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-dios-surface p-3 shadow-2xl shadow-slate-950/60"
         >
           <div className="mb-2 flex items-start justify-between gap-2">
             <p className="text-xs font-medium leading-snug text-slate-300">

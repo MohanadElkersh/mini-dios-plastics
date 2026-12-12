@@ -30,7 +30,7 @@ export function ConfirmDeleteModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-rose-500/40 bg-[#0f1629] shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-rose-500/40 bg-dios-panel shadow-2xl sm:rounded-2xl"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800/80 px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -84,7 +84,7 @@ export function ConfirmDeleteModal({
             type="button"
             data-testid="confirm-delete-btn"
             onClick={onConfirm}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-rose-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-400 md:min-h-0"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-rose-500 px-4 py-1.5 text-xs font-bold text-on-fill hover:bg-rose-400 md:min-h-0"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>{t.studioConfirmDeleteBtn}</span>

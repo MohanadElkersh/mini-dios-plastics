@@ -180,7 +180,7 @@ export function DecisionCheckpointsDrawer() {
       {/* Slide-Over Panel */}
       <div
         data-testid="decision-checkpoints-drawer"
-        className="relative z-10 flex h-dvh w-full max-w-xl flex-col border-s border-slate-700/80 bg-[#0b1120] shadow-2xl"
+        className="relative z-10 flex h-dvh w-full max-w-xl flex-col border-s border-slate-700/80 bg-dios-deep shadow-2xl"
         role="dialog"
         aria-modal="true"
       >
@@ -228,7 +228,7 @@ export function DecisionCheckpointsDrawer() {
         </div>
 
         {/* Action Sub-Header */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#0f1629] px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-dios-panel px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-300">
               {checkpoints.length} {isAr ? "نقطة قرار محفوظة (بحد أقصى 25)" : "Saved Checkpoints (Max 25)"}
@@ -301,7 +301,7 @@ export function DecisionCheckpointsDrawer() {
                 <div
                   key={cp.id}
                   data-testid={`checkpoint-card-${cp.id}`}
-                  className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4 transition hover:border-slate-700"
+                  className="rounded-2xl border border-slate-800 bg-dios-panel p-4 transition hover:border-slate-700"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
@@ -355,7 +355,7 @@ export function DecisionCheckpointsDrawer() {
                       data-testid={`btn-restore-checkpoint-${cp.id}`}
                       disabled={restoringId !== null}
                       onClick={() => void handleRestore(cp.id)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
                     >
                       {isRestoring ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

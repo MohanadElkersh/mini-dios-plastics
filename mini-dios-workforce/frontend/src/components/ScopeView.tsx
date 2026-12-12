@@ -71,7 +71,7 @@ export function ScopeView() {
 
       {/* Folded by default: resin stock, mold counters and plant data checks. */}
       {(summary || validation) && (
-        <section data-testid="plant-check" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629]">
+        <section data-testid="plant-check" className="min-w-0 rounded-2xl border border-slate-800 bg-dios-panel">
           <button
             type="button"
             data-testid="plant-check-toggle"
@@ -91,7 +91,7 @@ export function ScopeView() {
       {summary && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Inline-Editable Resin Inventory vs. Weekly Demand */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+          <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-cyan-400" />
@@ -164,7 +164,7 @@ export function ScopeView() {
           </div>
 
           {/* Inline-Editable Mold Shot-Count Maintenance Health */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+          <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-amber-400" />
@@ -193,7 +193,7 @@ export function ScopeView() {
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                             mh.needs_pm
-                              ? "bg-amber-400 text-slate-950"
+                              ? "bg-amber-400 text-ink"
                               : "bg-slate-800 text-emerald-300"
                           }`}
                         >
@@ -249,7 +249,7 @@ export function ScopeView() {
 
       {/* Pre-Solve Plant Anomaly Diagnostics */}
       {validation && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+        <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <h3 className="text-sm font-bold text-white">{t.diagnosticsTitle}</h3>
@@ -366,7 +366,7 @@ function NeedsAttentionCard() {
     <section
       data-testid="needs-attention"
       data-tour="needs-attention"
-      className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5"
+      className="min-w-0 rounded-2xl border border-slate-800 bg-dios-panel p-4 sm:p-5"
     >
       <div className="mb-3 min-w-0">
         <h2 className="text-sm font-bold text-white">{t.needsAttentionTitle}</h2>
@@ -455,7 +455,7 @@ function PressWeekSnapshot() {
   const pct = (h: number) => Math.max(0, Math.min(100, (h / horizon) * 100));
 
   return (
-    <section data-testid="press-snapshot" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5">
+    <section data-testid="press-snapshot" className="min-w-0 rounded-2xl border border-slate-800 bg-dios-panel p-4 sm:p-5">
       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Factory className="h-4 w-4 shrink-0 text-indigo-400" />
@@ -553,7 +553,7 @@ function PressNowNext() {
   const queues = pressQueues(result.optimized);
   if (queues.length === 0) return null;
   return (
-    <section data-testid="press-now-next" className="min-w-0 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 sm:p-5">
+    <section data-testid="press-now-next" className="min-w-0 rounded-2xl border border-slate-800 bg-dios-panel p-4 sm:p-5">
       <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-white">{t.todayNowNextTitle}</h2>
         <button

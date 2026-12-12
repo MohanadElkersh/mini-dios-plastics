@@ -149,14 +149,14 @@ export function CopilotDrawer() {
     <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/65 backdrop-blur-sm md:items-stretch print:hidden">
       <div
         data-testid="copilot-drawer"
-        className={`flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-[#070b14] shadow-2xl transition-[max-width] md:h-dvh md:max-h-dvh ${copilotMode === "whatif" ? "md:max-w-[min(1120px,94vw)]" : "md:max-w-xl"} md:rounded-none md:border-s md:border-t-0`}
+        className={`flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-dios-chrome shadow-2xl transition-[max-width] md:h-dvh md:max-h-dvh ${copilotMode === "whatif" ? "md:max-w-[min(1120px,94vw)]" : "md:max-w-xl"} md:rounded-none md:border-s md:border-t-0`}
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-800 px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 text-slate-950 shadow-md shadow-cyan-500/20">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 text-ink shadow-md shadow-cyan-500/20">
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -186,7 +186,7 @@ export function CopilotDrawer() {
               data-testid="copilot-tab"
               onClick={() => setCopilotMode("copilot")}
               className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
-                copilotMode === "copilot" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                copilotMode === "copilot" ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
               }`}
             >
               {t.advTabCopilot}
@@ -198,7 +198,7 @@ export function CopilotDrawer() {
               data-testid="advisor-tab"
               onClick={() => setCopilotMode("advisor")}
               className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
-                copilotMode === "advisor" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                copilotMode === "advisor" ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
               }`}
             >
               {t.advTabAsk}
@@ -210,7 +210,7 @@ export function CopilotDrawer() {
               data-testid="whatif-tab"
               onClick={() => setCopilotMode("whatif")}
               className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-bold transition ${
-                copilotMode === "whatif" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"
+                copilotMode === "whatif" ? "bg-cyan-500 text-ink" : "text-slate-300 hover:text-white"
               }`}
             >
               {t.askTabWhatIf}
@@ -297,7 +297,7 @@ export function CopilotDrawer() {
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/20 text-indigo-300">
                     <Bot className="h-4 w-4" />
                   </div>
-                  <div className="min-w-0 flex-1 space-y-2.5 rounded-2xl rounded-ts-sm border border-slate-800 bg-[#0f1629] p-3.5 text-xs">
+                  <div className="min-w-0 flex-1 space-y-2.5 rounded-2xl rounded-ts-sm border border-slate-800 bg-dios-panel p-3.5 text-xs">
                     <p className="leading-relaxed text-slate-200">
                       {m.response.reply.split(/(\*\*[^*]+\*\*)/g).map((part, pi) =>
                         part.startsWith("**") && part.endsWith("**") ? (
@@ -499,7 +499,7 @@ export function CopilotDrawer() {
                               className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
                                 m.applied
                                   ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                                  : "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                                  : "bg-cyan-500 text-ink hover:bg-cyan-400"
                               }`}
                             >
                               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -623,7 +623,7 @@ export function CopilotDrawer() {
               type="submit"
               data-testid="copilot-submit"
               disabled={!input.trim() || isSimulating}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
             >
               {isSimulating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               <span>{t.copilotSend}</span>

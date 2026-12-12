@@ -207,7 +207,7 @@ export function ScenarioComparisonMatrix() {
   return (
     <section
       data-testid="scenario-comparison-matrix"
-      className="rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-[#0f172a] to-[#0b1120] p-4 shadow-xl shadow-black/30"
+      className="rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-dios-panel to-dios-deep p-4 shadow-xl shadow-slate-950/30"
     >
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -265,7 +265,7 @@ export function ScenarioComparisonMatrix() {
             <table className="w-full min-w-[620px] border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="sticky start-0 z-10 w-36 min-w-[135px] max-w-[150px] border-e border-slate-800/80 bg-[#0d1425]/95 px-2.5 py-3 text-start text-xs font-semibold uppercase tracking-wider text-slate-400 backdrop-blur-sm sm:w-56 sm:max-w-none sm:px-3">
+                  <th className="sticky start-0 z-10 w-36 min-w-[135px] max-w-[150px] border-e border-slate-800/80 bg-dios-surface/95 px-2.5 py-3 text-start text-xs font-semibold uppercase tracking-wider text-slate-400 backdrop-blur-sm sm:w-56 sm:max-w-none sm:px-3">
                     {isAr ? "المؤشر التنفيذي" : "Executive KPI"}
                   </th>
                   {pinnedScenarios.map((snap, idx) => {
@@ -323,7 +323,7 @@ export function ScenarioComparisonMatrix() {
                               <button
                                 type="button"
                                 onClick={() => commitRename(snap.slot)}
-                                className="rounded bg-cyan-500 p-1 text-slate-950 hover:bg-cyan-400"
+                                className="rounded bg-cyan-500 p-1 text-ink hover:bg-cyan-400"
                               >
                                 <Check className="h-3.5 w-3.5" />
                               </button>
@@ -359,7 +359,7 @@ export function ScenarioComparisonMatrix() {
                             className={`inline-flex w-full items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                               isActive
                                 ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                                : "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500 hover:text-slate-950"
+                                : "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500 hover:text-ink"
                             }`}
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -389,7 +389,7 @@ export function ScenarioComparisonMatrix() {
 
                   return (
                     <tr key={row.id} className="hover:bg-slate-900/40">
-                      <td className="sticky start-0 z-10 border-e border-slate-800/80 bg-[#0d1425]/95 px-2.5 py-3 font-medium text-slate-300 backdrop-blur-sm sm:px-3">
+                      <td className="sticky start-0 z-10 border-e border-slate-800/80 bg-dios-surface/95 px-2.5 py-3 font-medium text-slate-300 backdrop-blur-sm sm:px-3">
                         {row.label}
                       </td>
                       {pinnedScenarios.map((snap, idx) => {
@@ -465,7 +465,7 @@ export function ScenarioComparisonMatrix() {
 
                 {/* Active Disruptions & Toggles Summary Row */}
                 <tr className="hover:bg-slate-900/40">
-                  <td className="sticky start-0 z-10 border-e border-slate-800/80 bg-[#0d1425]/95 px-2.5 py-3 font-medium text-slate-300 backdrop-blur-sm sm:px-3">
+                  <td className="sticky start-0 z-10 border-e border-slate-800/80 bg-dios-surface/95 px-2.5 py-3 font-medium text-slate-300 backdrop-blur-sm sm:px-3">
                     {t.compareRowToggles}
                   </td>
                   {pinnedScenarios.map((snap) => {

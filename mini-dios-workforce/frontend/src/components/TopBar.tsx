@@ -35,6 +35,7 @@ import type { ViewTab } from "@/lib/types";
 import { ShareMenu } from "./ShareMenu";
 import { ShiftRulesPanel } from "./ShiftRulesPanel";
 import { SolveModeToggle } from "./SolveModeToggle";
+import { ThemeChoice, ThemeToggle } from "./ThemeToggle";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 export function TopBar() {
@@ -129,7 +130,7 @@ export function TopBar() {
       toggle: togglePeakTariffMode,
       icon: <Zap className="h-4 w-4 text-emerald-400" />,
       onCls: "border-emerald-400/60 bg-emerald-500/20 text-emerald-200",
-      pillCls: "bg-emerald-400 text-slate-950",
+      pillCls: "bg-emerald-400 text-ink",
     },
     {
       key: "ramadan",
@@ -139,7 +140,7 @@ export function TopBar() {
       toggle: toggleRamadanMode,
       icon: <Moon className="h-4 w-4 text-amber-400" />,
       onCls: "border-amber-400/60 bg-amber-500/20 text-amber-200",
-      pillCls: "bg-amber-400 text-slate-950",
+      pillCls: "bg-amber-400 text-ink",
     },
     {
       key: "pm",
@@ -149,7 +150,7 @@ export function TopBar() {
       toggle: toggleAutonomousPmMode,
       icon: <Wrench className="h-4 w-4 text-purple-400" />,
       onCls: "border-purple-400/60 bg-purple-500/20 text-purple-200",
-      pillCls: "bg-purple-400 text-slate-950",
+      pillCls: "bg-purple-400 text-ink",
     },
     {
       key: "container",
@@ -159,7 +160,7 @@ export function TopBar() {
       toggle: toggleContainerSyncMode,
       icon: <Boxes className="h-4 w-4 text-cyan-400" />,
       onCls: "border-cyan-400/60 bg-cyan-500/20 text-cyan-200",
-      pillCls: "bg-cyan-400 text-slate-950",
+      pillCls: "bg-cyan-400 text-ink",
     },
   ];
   const activeModes = modes.filter((m) => m.on);
@@ -188,11 +189,11 @@ export function TopBar() {
 
   return (
     <>
-      <header className="relative z-30 w-full max-w-full overflow-x-clip border-b border-slate-800/90 bg-[#070b14]/95 backdrop-blur lg:sticky lg:top-0 print:hidden">
+      <header className="relative z-30 w-full max-w-full overflow-x-clip border-b border-slate-800/90 bg-dios-chrome/95 backdrop-blur lg:sticky lg:top-0 print:hidden">
         <div className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-6 lg:gap-3 lg:py-2.5">
           {/* Brand */}
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-lg shadow-cyan-500/20">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-ink shadow-lg shadow-cyan-500/20">
               <Factory className="h-5 w-5" />
             </div>
             <h1 className="hidden text-sm font-bold tracking-tight text-white 2xl:block">Mini-DIOS</h1>
@@ -282,6 +283,9 @@ export function TopBar() {
               <span>{lang === "en" ? "ع" : "EN"}</span>
             </button>
 
+            {/* On narrow phones the switch lives in Plant settings > Display, so the plant name keeps its room. */}
+            <ThemeToggle className={`${iconBtn} max-sm:hidden`} />
+
             {!inHub && (
               <>
                 <button
@@ -321,7 +325,7 @@ export function TopBar() {
             >
               <Settings2 className="h-4 w-4 text-cyan-400" />
               {!inHub && activeModes.length > 0 && (
-                <span className="absolute -end-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-cyan-500 px-1 font-mono text-xs font-bold text-slate-950">
+                <span className="absolute -end-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-cyan-500 px-1 font-mono text-xs font-bold text-ink">
                   {activeModes.length}
                 </span>
               )}
@@ -334,7 +338,7 @@ export function TopBar() {
                 disabled={runDisabled}
                 onClick={() => void runSolve()}
                 aria-label={t.runOptimize}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px] lg:px-3.5"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px] lg:px-3.5"
               >
                 {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
                 <span className="max-[359px]:sr-only">{loading ? t.solving : t.runOptimize}</span>
@@ -380,7 +384,7 @@ export function TopBar() {
             role="dialog"
             aria-modal="true"
             aria-label={t.plantSettingsBtn}
-            className="relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-[#0b1120] shadow-2xl sm:h-dvh sm:max-h-dvh sm:max-w-sm sm:rounded-none sm:border-s sm:border-t-0"
+            className="relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-dios-deep shadow-2xl sm:h-dvh sm:max-h-dvh sm:max-w-sm sm:rounded-none sm:border-s sm:border-t-0"
           >
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
               <h2 className="text-sm font-bold text-white">{t.plantSettingsBtn}</h2>
@@ -432,12 +436,15 @@ export function TopBar() {
                       data-testid={`currency-${cur}`}
                       onClick={() => setCurrency(cur)}
                       className={`min-h-[40px] rounded-md px-4 py-1 transition ${
-                        currency === cur ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+                        currency === cur ? "bg-cyan-500 text-ink" : "text-slate-400 hover:text-slate-200"
                       }`}
                     >
                       {cur}
                     </button>
                   ))}
+                </div>
+                <div>
+                  <ThemeChoice />
                 </div>
               </section>
 
@@ -543,7 +550,7 @@ export function TopBar() {
                     <span
                       dir="ltr"
                       className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
-                        isUemActive ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-cyan-300"
+                        isUemActive ? "bg-emerald-400 text-ink" : "bg-slate-800 text-cyan-300"
                       }`}
                     >
                       {isUemActive ? "UEM+DI" : "Legacy"}
@@ -603,7 +610,7 @@ export function TopBar() {
         hidden={inHub}
         aria-label="Workspace Views"
         data-testid="mobile-bottom-action-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#070b14]/95 px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md lg:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-dios-chrome/95 px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md lg:hidden print:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {navItems.map((tab) => {
@@ -634,7 +641,7 @@ export function TopBar() {
             onClick={() => setCopilotOpen(true)}
             title={t.askBtnTitle}
             className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-bold transition ${
-              copilotOpen ? "bg-cyan-500 text-slate-950" : "bg-cyan-500/10 text-cyan-200"
+              copilotOpen ? "bg-cyan-500 text-ink" : "bg-cyan-500/10 text-cyan-200"
             }`}
           >
             <Sparkles className="h-5 w-5" />
@@ -656,7 +663,7 @@ export function TopBar() {
           <div
             role="dialog"
             aria-modal="true"
-            className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-[#0b1120] shadow-2xl sm:rounded-2xl sm:border"
+            className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-t border-slate-700/80 bg-dios-deep shadow-2xl sm:rounded-2xl sm:border"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
@@ -732,7 +739,7 @@ export function TopBar() {
                     onClick={() => void switchOptimizationEngine("legacy_cpsat_v1")}
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                       !isUemActive
-                        ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
+                        ? "bg-amber-500 text-ink shadow-md shadow-amber-500/20"
                         : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
                     }`}
                   >
@@ -745,7 +752,7 @@ export function TopBar() {
                     onClick={() => void switchOptimizationEngine("uem_di_v1")}
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                       isUemActive
-                        ? "bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20"
+                        ? "bg-emerald-400 text-ink shadow-md shadow-emerald-500/20"
                         : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
                     }`}
                   >

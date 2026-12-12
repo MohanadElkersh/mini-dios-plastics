@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { COPY } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
+import { ThemeToggle } from "./ThemeToggle";
 
 const ALLOW_INSTANT_DEMO_ENV =
   (process.env.NEXT_PUBLIC_ALLOW_INSTANT_DEMO || "").toLowerCase() === "true";
@@ -69,7 +70,7 @@ export function LoginGate() {
   return (
     <div
       data-testid="login-gate"
-      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#060a13] px-4 py-6 text-slate-100 sm:py-10"
+      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-dios-canvas px-4 py-6 text-slate-100 sm:py-10"
     >
       {/* Subtle Industrial Grid & Radial Glow */}
       <div
@@ -77,8 +78,9 @@ export function LoginGate() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(37,99,235,0.10),transparent_50%)]"
       />
 
-      {/* Top-Right Language Switcher */}
-      <div className="absolute end-4 top-4 z-10 sm:end-5 sm:top-5">
+      {/* Top-Right Language + Theme Switchers */}
+      <div className="absolute end-4 top-4 z-10 flex items-center gap-2 sm:end-5 sm:top-5">
+        <ThemeToggle className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/90 text-slate-200 shadow-lg transition hover:border-cyan-500/50" />
         <button
           type="button"
           data-testid="login-lang-toggle"
@@ -91,10 +93,10 @@ export function LoginGate() {
       </div>
 
       {/* Main Executive Card */}
-      <div className="relative z-10 mt-8 w-full max-w-md rounded-3xl border border-slate-800/90 bg-[#0c1324]/95 p-5 shadow-2xl shadow-black/70 backdrop-blur sm:mt-0 sm:p-7">
+      <div className="relative z-10 mt-8 w-full max-w-md rounded-3xl border border-slate-800/90 bg-dios-surface/95 p-5 shadow-2xl shadow-slate-950/70 backdrop-blur sm:mt-0 sm:p-7">
         {/* Brand Header */}
         <div className="mb-5 flex flex-col items-center text-center sm:mb-6">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-lg shadow-cyan-500/25 sm:mb-4 sm:h-14 sm:w-14">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-ink shadow-lg shadow-cyan-500/25 sm:mb-4 sm:h-14 sm:w-14">
             <Factory className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
           <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-0.5 text-xs font-semibold text-cyan-300">
@@ -157,7 +159,7 @@ export function LoginGate() {
             type="submit"
             data-testid="login-submit-btn"
             disabled={!passcode.trim() || submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:from-cyan-300 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2.5 text-sm font-bold text-ink shadow-lg shadow-cyan-500/20 transition hover:from-cyan-300 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting ? (
               <>

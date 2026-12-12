@@ -149,7 +149,7 @@ export function ShareMenu({ variant = "dropdown", onAction }: ShareMenuProps) {
         <div
           role="menu"
           data-testid="share-menu"
-          className="absolute end-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-slate-700 bg-[#0b1220] p-1.5 shadow-2xl shadow-black/50"
+          className="absolute end-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-slate-700 bg-dios-deep p-1.5 shadow-2xl shadow-slate-950/50"
         >
           {items}
         </div>

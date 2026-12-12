@@ -69,7 +69,7 @@ export function PhysicsEditor() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {/* Card 1: Purge & Changeover Physics */}
-      <div className="space-y-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-800 bg-dios-panel p-5">
         <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-300">
             <Flame className="h-4 w-4" />
@@ -147,7 +147,7 @@ export function PhysicsEditor() {
       </div>
 
       {/* Card 2: Energy & Financial Rules */}
-      <div className="space-y-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-800 bg-dios-panel p-5">
         <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
             <Zap className="h-4 w-4" />
@@ -234,7 +234,7 @@ export function PhysicsEditor() {
                   type="button"
                   onClick={() => setCurrency(cur)}
                   className={`rounded-md py-1 text-xs font-bold transition ${
-                    currency === cur ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
+                    currency === cur ? "bg-cyan-500 text-ink" : "text-slate-400 hover:text-white"
                   }`}
                 >
                   {cur}
@@ -257,7 +257,7 @@ export function PhysicsEditor() {
       </div>
 
       {/* Card 3: Calendar & Solver Engine */}
-      <div className="space-y-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-800 bg-dios-panel p-5">
         <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-300">
             <CalendarClock className="h-4 w-4" />

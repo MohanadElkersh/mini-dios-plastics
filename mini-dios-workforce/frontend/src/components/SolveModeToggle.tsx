@@ -35,7 +35,7 @@ export function SolveModeToggle({ testId = "solve-mode-toggle" }: { testId?: str
             disabled={loading}
             onClick={() => setSolveMode(opt.id)}
             className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2.5 py-1 transition disabled:opacity-60 md:min-h-0 ${
-              active ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+              active ? "bg-cyan-500 text-ink" : "text-slate-400 hover:text-slate-200"
             }`}
           >
             {opt.icon}

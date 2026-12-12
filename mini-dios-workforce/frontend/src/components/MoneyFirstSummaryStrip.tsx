@@ -53,7 +53,7 @@ export function MoneyFirstSummaryStrip() {
 
 
 
-  const cardCls = "min-w-0 rounded-xl border border-slate-800 bg-[#0f1629] px-3.5 py-3";
+  const cardCls = "min-w-0 rounded-xl border border-slate-800 bg-dios-panel px-3.5 py-3";
   const labelCls = "text-xs font-medium text-slate-400";
   const numCls = "mt-1 break-words text-lg font-extrabold sm:text-xl";
   const capCls = "mt-0.5 text-xs text-slate-400";
@@ -120,7 +120,7 @@ export function MoneyFirstSummaryStrip() {
             <span>{showBreakdown ? t.sbHide : t.sbShow}</span>
           </button>
           {showBreakdown && (
-            <div data-testid="mf-breakdown" className="mt-2 max-w-xl rounded-xl border border-slate-800 bg-[#0f1629] p-3.5">
+            <div data-testid="mf-breakdown" className="mt-2 max-w-xl rounded-xl border border-slate-800 bg-dios-panel p-3.5">
               <div className="mb-2 text-xs font-bold text-slate-200">{t.sbTitle}</div>
               <ul className="space-y-1.5 text-xs">
                 {breakdownRows.map((row) => (

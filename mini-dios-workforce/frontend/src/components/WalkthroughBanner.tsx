@@ -23,7 +23,7 @@ export function WalkthroughBanner() {
             type="button"
             data-testid="walkthrough-create-project"
             onClick={startNewProject}
-            className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 sm:min-h-[36px]"
+            className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-bold text-ink transition hover:bg-cyan-400 sm:min-h-[36px]"
           >
             <Factory className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{t.wtCreateBtn}</span>

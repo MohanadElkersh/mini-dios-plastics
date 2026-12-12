@@ -110,7 +110,7 @@ export function HistoricalBacktestModal() {
 
       <div
         data-testid="historical-backtest-modal"
-        className="relative z-10 flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-[#0b1120] shadow-2xl sm:rounded-2xl"
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-dios-deep shadow-2xl sm:rounded-2xl"
         role="dialog"
         aria-modal="true"
       >
@@ -148,7 +148,7 @@ export function HistoricalBacktestModal() {
         {/* Body */}
         <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           {/* Action Bar: 1-Click Sample Replay + Download Templates + File Uploader */}
-          <div className="grid gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] p-4 lg:grid-cols-12">
+          <div className="grid gap-3 rounded-2xl border border-slate-800 bg-dios-panel p-4 lg:grid-cols-12">
             <div className="flex flex-col justify-between gap-2.5 lg:col-span-7">
               <div className="text-xs font-bold text-slate-200">
                 {isAr
@@ -161,7 +161,7 @@ export function HistoricalBacktestModal() {
                   data-testid="btn-run-sample-backtest"
                   disabled={busy}
                   onClick={() => void handleRunSample()}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 md:min-h-0"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-ink shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 md:min-h-0"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                   <span>{t.backtestRunSampleBtn}</span>
@@ -231,7 +231,7 @@ export function HistoricalBacktestModal() {
           )}
 
           {busy && !backtestReport && (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#0f1629] p-10 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-800 bg-dios-panel p-10 text-center">
               <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" />
               <p className="text-sm font-semibold text-white">
                 {isAr
@@ -246,7 +246,7 @@ export function HistoricalBacktestModal() {
               {/* Executive Actual vs. Mini-DIOS ROI Replay Hero Card */}
               <div
                 data-testid="backtest-roi-replay-card"
-                className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[#0f1629] to-cyan-500/10 p-5 shadow-xl"
+                className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-dios-panel to-cyan-500/10 p-5 shadow-xl"
               >
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -355,7 +355,7 @@ export function HistoricalBacktestModal() {
               </div>
 
               {/* Side-by-Side Comparison Table: Actual History vs. Mini-DIOS CP-SAT Replay */}
-              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]">
+              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-dios-panel">
                 <div className="border-b border-slate-800 px-5 py-3.5">
                   <h3 className="text-sm font-bold text-white">
                     {isAr
@@ -474,7 +474,7 @@ export function HistoricalBacktestModal() {
               </div>
 
               {/* Per-Press Unlocked Capacity & Scrap Reduction Breakdown */}
-              <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4">
+              <div className="rounded-2xl border border-slate-800 bg-dios-panel p-4">
                 <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
                   {isAr
                     ? "توزيع الساعات المحررة ووفر الهالك حسب المكبس (30 يوماً)"

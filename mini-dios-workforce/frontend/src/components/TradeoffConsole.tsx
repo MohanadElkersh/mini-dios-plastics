@@ -169,7 +169,7 @@ export function TradeoffConsole() {
           />
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-8 text-center">
+        <div className="rounded-2xl border border-slate-800 bg-dios-panel p-8 text-center">
           <Activity className="mx-auto mb-3 h-8 w-8 text-cyan-400" />
           <p className="text-sm text-slate-300">{t.noResultYet}</p>
         </div>
@@ -182,7 +182,7 @@ export function TradeoffConsole() {
       {result && (
         <div
           data-testid="container-wip-sync-panel"
-          className="rounded-2xl border border-cyan-500/30 bg-[#0f1629] p-5"
+          className="rounded-2xl border border-cyan-500/30 bg-dios-panel p-5"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -219,7 +219,7 @@ export function TradeoffConsole() {
               <span
                 className={`rounded px-1.5 py-0.5 text-xs ${
                   config.container_sync_enabled !== false
-                    ? "bg-cyan-400 text-slate-950"
+                    ? "bg-cyan-400 text-ink"
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
@@ -285,7 +285,7 @@ export function TradeoffConsole() {
       {/* Main Controls Grid: 4 Sliders (Left) + Custom Composable Scenario Builder (Right) */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 4 Executive Sliders */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-5">
+        <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5 lg:col-span-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-white">{t.weightsTitle}</h2>
@@ -365,7 +365,7 @@ export function TradeoffConsole() {
         </div>
 
         {/* Custom Composable Scenario Builder Panel */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-7">
+        <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-white">{t.scenarioBuilderTitle}</h2>
@@ -400,7 +400,7 @@ export function TradeoffConsole() {
                 data-testid="btn-run-scenario-solve"
                 disabled={loading}
                 onClick={() => void runSolve(config)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-cyan-400 disabled:opacity-50 md:min-h-0"
               >
                 <Play className="h-3.5 w-3.5" />
                 <span>{t.runOptimize}</span>
@@ -784,7 +784,7 @@ export function TradeoffConsole() {
       {/* Bottom Row: 6/6 Hard Constraint Verification + Audit Trail (admin only; plant users see the proof in the Brief) */}
       {result && isAdmin && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-7">
+          <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
@@ -810,7 +810,7 @@ export function TradeoffConsole() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-5">
+          <div className="rounded-2xl border border-slate-800 bg-dios-panel p-5 lg:col-span-5">
             <div className="mb-3 flex items-center gap-2">
               <History className="h-4 w-4 text-cyan-400" />
               <h3 className="text-sm font-bold text-white">{t.auditHistoryTitle}</h3>
@@ -869,7 +869,7 @@ function KpiCard({
     amber: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   };
   return (
-    <div data-testid={testId} className="rounded-2xl border border-slate-800 bg-[#0f1629] p-4">
+    <div data-testid={testId} className="rounded-2xl border border-slate-800 bg-dios-panel p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-400">{label}</span>
         <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${accentMap[accent]}`}>
