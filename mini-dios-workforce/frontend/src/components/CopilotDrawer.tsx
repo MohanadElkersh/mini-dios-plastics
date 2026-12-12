@@ -72,8 +72,8 @@ export function CopilotDrawer() {
       response: {
         reply:
           lang === "ar"
-            ? "مساعد عمليات Mini-DIOS للبلاستيك جاهز لمحاكاة أي سيناريو مركّب عبر OR-Tools CP-SAT (أعطال ماكينات، نقص خامات، أوامر تصدير عاجلة، أو تحليل اختناقات). اختر أحد الأمثلة أو اكتب سؤالك."
-            : "Mini-DIOS Plastics Operations Copilot is ready. Ask ANY multi-disruption what-if (breakdowns, resin shortages, rush export orders, strategy trade-offs, or mold bottlenecks) — 100% solved by OR-Tools CP-SAT.",
+            ? "المساعد جاهز. اسأل عن أي ظرف طارئ أو أكثر معاً (عطل مكبس، نقص خامة، أمر تصدير عاجل، أو اختناق في القوالب). اختر أحد الأمثلة أو اكتب سؤالك."
+            : "Ask is ready. Try any what-if, even several at once: a press breakdown, a resin shortage, a rush export order, a trade-off between goals, or a mold bottleneck.",
         action: "ready",
         tool_calls_executed: [],
         config,
@@ -471,7 +471,7 @@ export function CopilotDrawer() {
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400">OTIF / OEE:</span>{" "}
+                            <span className="text-slate-400">{lang === "ar" ? "في الموعد / الكفاءة:" : "On time / OEE:"}</span>{" "}
                             <span className="font-mono font-bold text-indigo-300">
                               {simRes.optimized.kpis.otif_pct.toFixed(1)}% /{" "}
                               {simRes.optimized.kpis.oee_pct.toFixed(1)}%
@@ -576,7 +576,7 @@ export function CopilotDrawer() {
                       <span>•</span>
                       <span>Gemini: {m.response.timing.gemini_ms}ms</span>
                       <span>•</span>
-                      <span>CP-SAT: {m.response.timing.solver_ms}ms</span>
+                      <span>{lang === "ar" ? "الخطة" : "Plan"}: {m.response.timing.solver_ms}ms</span>
                       <span>•</span>
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] uppercase text-slate-300">
                         {m.response.source}
@@ -594,7 +594,7 @@ export function CopilotDrawer() {
               <div>
                 <div className="font-semibold">{t.copilotSimulating}</div>
                 <div className="text-[11px] text-cyan-300/80">
-                  Constructing composable parameters & solving deterministic OR-Tools CP-SAT...
+                  {lang === "ar" ? "جارٍ تحديث الخطة..." : "Updating the plan..."}
                 </div>
               </div>
             </div>

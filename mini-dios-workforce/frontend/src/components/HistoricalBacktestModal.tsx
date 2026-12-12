@@ -126,7 +126,7 @@ export function HistoricalBacktestModal() {
                   {t.backtestTitle}
                 </h2>
                 <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
-                  {t.backtestBadge} • OR-Tools CP-SAT
+                  {t.backtestBadge}
                 </span>
               </div>
               <p className="truncate text-[11px] text-slate-400 sm:text-xs">
@@ -235,8 +235,8 @@ export function HistoricalBacktestModal() {
               <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" />
               <p className="text-sm font-semibold text-white">
                 {isAr
-                  ? "جاري إعادة جدولة أوامر الشهر الماضي عبر محرك OR-Tools CP-SAT..."
-                  : "Replaying 30-day historical press orders through deterministic OR-Tools CP-SAT..."}
+                  ? "جارٍ إعادة جدولة أوامر الشهر الماضي..."
+                  : "Re-planning last month's press orders..."}
               </p>
             </div>
           )}
@@ -254,7 +254,7 @@ export function HistoricalBacktestModal() {
                     <h3 className="text-sm font-bold text-white">
                       {isAr
                         ? `بطاقة الإثبات التنفيذية: السجل الفعلي مقابل إعادة تشغيل Mini-DIOS (${backtestReport.period_days} يوماً)`
-                        : `Executive Proof Card: Actual Factory Log vs. Mini-DIOS CP-SAT Replay (${backtestReport.period_days} Days)`}
+                        : `What actually happened vs. the Mini-DIOS plan (${backtestReport.period_days} days)`}
                     </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -360,7 +360,7 @@ export function HistoricalBacktestModal() {
                   <h3 className="text-sm font-bold text-white">
                     {isAr
                       ? "مقارنة تفصيلية (تفاحة بتفاحة): الأداء التاريخي الفعلي مقابل إعادة تشغيل Mini-DIOS"
-                      : "Apples-to-Apples Breakdown: Actual Factory History vs. Mini-DIOS CP-SAT Replay"}
+                      : "Side by side: what actually happened vs. the Mini-DIOS plan"}
                   </h3>
                 </div>
                 <div className="overflow-x-auto touch-pan-x">
@@ -374,7 +374,7 @@ export function HistoricalBacktestModal() {
                           {isAr ? "السجل الفعلي للمصنع" : "Actual Historical Log"}
                         </th>
                         <th className="px-4 py-3 text-end">
-                          {isAr ? "إعادة تشغيل Mini-DIOS" : "Mini-DIOS CP-SAT Replay"}
+                          {isAr ? "إعادة تشغيل Mini-DIOS" : "Mini-DIOS plan"}
                         </th>
                         <th className="px-4 py-3 text-end">
                           {isAr ? "المكسب المحقق / الوفر" : "Unlocked Savings / Delta"}
@@ -520,7 +520,7 @@ export function HistoricalBacktestModal() {
             <span>
               {isAr
                 ? "حساب حتمي 100% من فيزياء القوالب والمكابس — صفر تقديرات تخمينية"
-                : "100% Deterministic CP-SAT Replay — Zero LLM Arithmetic"}
+                : "Every number comes from your own data and a fixed calculation, never guessed by AI"}
             </span>
           </div>
           <button

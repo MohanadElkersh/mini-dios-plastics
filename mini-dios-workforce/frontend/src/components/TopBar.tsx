@@ -2,9 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  AlertTriangle,
   Boxes,
-  CheckCircle2,
   CircleHelp,
   Cpu,
   Download,
@@ -31,9 +29,11 @@ import {
 import { downloadDiBlueprintArtifact } from "@/lib/api";
 import { buildAttentionItems } from "@/lib/attention";
 import { COPY, STATUS_LABELS } from "@/lib/i18n";
+import { PLAN_HEALTH_DOT, PLAN_HEALTH_TEXT, planHealth } from "@/lib/planHealth";
 import { useApp } from "@/lib/store";
 import type { ViewTab } from "@/lib/types";
 import { ShareMenu } from "./ShareMenu";
+import { ShiftRulesPanel } from "./ShiftRulesPanel";
 import { SolveModeToggle } from "./SolveModeToggle";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -105,7 +105,6 @@ export function TopBar() {
     }
   };
 
-  const planLooksGood = result ? result.status === "OPTIMAL" || result.status === "FEASIBLE" : false;
   const planTime = (() => {
     if (!result?.created_at) return "";
     const iso = result.created_at;
@@ -115,7 +114,11 @@ export function TopBar() {
   })();
 
   // Same count as the "Needs your attention" card on Today (one per kind of problem).
-  const activeRiskCount = result ? buildAttentionItems(result, validation, lang).length : 0;
+  const attentionItems = result ? buildAttentionItems(result, validation, lang) : [];
+  const activeRiskCount = attentionItems.length;
+  // One calm status that matches the worst open item on Today (never green beside a problem).
+  const health = planHealth(result, attentionItems, lang);
+  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
 
   const modes = [
     {
@@ -256,16 +259,10 @@ export function TopBar() {
               <span
                 data-testid="plan-status-pill"
                 title={`${STATUS_LABELS[lang][result.status] ?? result.status} • ${result.solve_time_ms} ms • ${result.run_id}`}
-                className="hidden items-center gap-1.5 text-[11px] text-slate-400 2xl:inline-flex"
+                className="hidden items-center gap-1.5 text-xs text-slate-400 2xl:inline-flex"
               >
-                {planLooksGood ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
-                )}
-                <span className={planLooksGood ? "text-emerald-300" : "text-amber-300"}>
-                  {planLooksGood ? t.planUpdated : t.planNeedsReview}
-                </span>
+                <span aria-hidden className={`h-2 w-2 rounded-full ${PLAN_HEALTH_DOT[health.tone]}`} />
+                <span className={PLAN_HEALTH_TEXT[health.tone]}>{health.label}</span>
                 {planTime && <span dir="ltr" className="font-mono">{planTime}</span>}
                 {gapLabel && (
                   <span data-testid="status-pill-gap" dir="ltr" className="font-mono text-amber-300">
@@ -340,7 +337,7 @@ export function TopBar() {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px] lg:px-3.5"
               >
                 {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
-                <span className="hidden sm:inline">{loading ? t.solving : t.runOptimize}</span>
+                <span className="max-[359px]:sr-only">{loading ? t.solving : t.runOptimize}</span>
               </button>
             )}
 
@@ -445,6 +442,60 @@ export function TopBar() {
               </section>
 
               {!inHub && (
+                <section className="space-y-2 border-t border-slate-800 pt-4" data-testid="settings-shift-rules">
+                  <ShiftRulesPanel />
+                </section>
+              )}
+
+              {!inHub && (
+                <section className="space-y-2 border-t border-slate-800 pt-4" data-testid="settings-how-it-works">
+                  <button
+                    type="button"
+                    data-testid="btn-how-it-works"
+                    aria-expanded={howItWorksOpen}
+                    onClick={() => setHowItWorksOpen((v) => !v)}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-cyan-500/50"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Cpu className="h-4 w-4 text-cyan-400" />
+                      {t.howItWorksBtn}
+                    </span>
+                    <span aria-hidden className="text-slate-400">{howItWorksOpen ? "−" : "+"}</span>
+                  </button>
+                  {howItWorksOpen && (
+                    <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs leading-relaxed text-slate-300">
+                      <p className="text-slate-400">{t.howItWorksIntro}</p>
+                      {lang === "ar" ? (
+                        <ul className="list-disc space-y-1.5 ps-4">
+                          <li>تُحسب الخطة بمحرّك جدولة رياضي (Google OR-Tools CP-SAT)، لا بالذكاء الاصطناعي، فتعطي البيانات نفسها النتيجة نفسها في كل مرة.</li>
+                          <li>القواعد الصارمة لا تُكسر أبداً: سعة كل مكبس وحمولته، توافق القالب مع المكبس، وقت تغيير القالب والتجفيف، صيانة القالب عند 95% من عدد الطلقات، ومواعيد التصدير.</li>
+                          <li>بعد ذلك يوازن المحرّك بين التسليم في الموعد وتكلفة الكهرباء والعمالة والمخزون حسب الأولويات في إعدادات المصنع.</li>
+                          {result && (
+                            <li dir="auto">
+                              {(STATUS_LABELS.ar[result.status] ?? result.status)} • {result.solve_time_ms} ms
+                              {gapLabel ? ` • ${gapLabel}` : ""}
+                            </li>
+                          )}
+                        </ul>
+                      ) : (
+                        <ul className="list-disc space-y-1.5 ps-4">
+                          <li>The plan is calculated by a scheduling engine (Google OR-Tools CP-SAT), not by AI, so the same data always gives the same plan.</li>
+                          <li>Hard rules are never broken: each press&apos;s capacity and tonnage, which molds fit which press, mold change and drying time, mold maintenance at 95% of shots, and export ship dates.</li>
+                          <li>Within those rules it balances on-time delivery against power, labor and stock costs, using the priorities in plant settings.</li>
+                          {result && (
+                            <li dir="auto">
+                              {(STATUS_LABELS.en[result.status] ?? result.status)} • {result.solve_time_ms} ms
+                              {gapLabel ? ` • ${gapLabel}` : ""}
+                            </li>
+                          )}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {!inHub && (
                 <div className="space-y-2 lg:hidden">
                   <ShareMenu variant="list" onAction={() => setPlantSettingsOpen(false)} />
                   <button
@@ -467,10 +518,8 @@ export function TopBar() {
                 {result && !inHub && (
                   <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5 text-xs text-slate-300">
                     <span className="inline-flex items-center gap-2">
-                      <Cpu className="h-4 w-4 text-emerald-400" />
-                      <span className={planLooksGood ? "font-bold text-emerald-300" : "font-bold text-amber-300"}>
-                        {planLooksGood ? t.planUpdated : t.planNeedsReview}
-                      </span>
+                      <span aria-hidden className={`h-2 w-2 rounded-full ${PLAN_HEALTH_DOT[health.tone]}`} />
+                      <span className={`font-bold ${PLAN_HEALTH_TEXT[health.tone]}`}>{health.label}</span>
                     </span>
                     <span dir="ltr" className="font-mono text-[11px] text-slate-400">
                       {isAdmin ? `${result.solve_time_ms} ms${gapLabel ? ` • ${gapLabel}` : ""} • ${result.run_id}` : planTime}

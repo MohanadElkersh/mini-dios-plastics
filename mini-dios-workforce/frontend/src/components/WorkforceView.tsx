@@ -17,7 +17,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sliders,
   Sparkles,
   Trash2,
   UserCheck,
@@ -423,19 +422,6 @@ export function WorkforceView() {
     setFormError(null);
   };
 
-  const handleWeightSlider = (
-    key: "w_labor_cost" | "w_coverage" | "w_fairness",
-    val: number
-  ) => {
-    const clamped = Math.max(0, Math.min(100, val));
-    const next = { ...wfCfg, [key]: clamped };
-    if (next.w_labor_cost + next.w_coverage + next.w_fairness === 0) {
-      next[key] = 5;
-    }
-    updateWorkforceConfig({ [key]: next[key] });
-    setHasPendingEdits(true);
-  };
-
   const handleReOptimize = async () => {
     await reOptimizeShifts();
     setHasPendingEdits(false);
@@ -494,9 +480,7 @@ export function WorkforceView() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-white">
-                {isAr
-                  ? "إدارة القوى العاملة وجدولة الورديات (CP-SAT)"
-                  : "Factory Workforce Management & Shift Scheduling"}
+                {isAr ? "الورديات والعمال هذا الأسبوع" : "Shifts and people this week"}
               </h2>
               {config.ramadan_shift_mode && (
                 <span
@@ -510,16 +494,14 @@ export function WorkforceView() {
               {hasPendingEdits && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
                   <Sparkles className="h-3 w-3" />
-                  {isAr
-                    ? "تعديلات جديدة — اضغط إعادة تحسين الورديات"
-                    : "Pending edits — click Re-Optimize Shifts"}
+                  {isAr ? "تعديلات جديدة: اضغط تحديث الخطة" : "New changes: press Update plan"}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-400">
               {isAr
-                ? "مرتبط حتمياً بمخطط جانت للمكابس (تبويب 4) وقائمة الأرباح والوفورات (تبويب 5) بدون أي ملفات خارجية."
-                : "Deterministically coupled to Press Gantt demand (Tab 4) and synced live with Executive P&L (Tab 5). 100% in-dashboard."}
+                ? "تُبنى الورديات من جدول المكابس، وتظهر تكلفتها في تبويب التوفير. أولويات الورديات وقواعد العمل في إعدادات المصنع."
+                : "Shifts follow the press schedule, and their cost shows on the Savings tab. Shift priorities and labor rules are in plant settings."}
             </p>
           </div>
         </div>
@@ -528,7 +510,7 @@ export function WorkforceView() {
           {wf && (
             <span className="hidden rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 font-mono text-[11px] text-slate-300 sm:inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              {wf.status} • {wf.solve_time_ms} ms • {wf.shift_hours} {uiLabel(lang, "h/shift")}
+              {wf.shift_hours} {uiLabel(lang, "h/shift")}
             </span>
           )}
           <button
@@ -546,13 +528,277 @@ export function WorkforceView() {
             <span>
               {workforceLoading
                 ? isAr
-                  ? "جاري تحسين الورديات..."
-                  : "Optimizing Shifts..."
+                  ? "جارٍ تحديث الخطة..."
+                  : "Updating plan..."
                 : isAr
-                ? "إعادة تحسين الورديات"
-                : "Re-Optimize Shifts"}
+                ? "تحديث الخطة"
+                : "Update plan"}
             </span>
           </button>
+        </div>
+      </div>
+
+      {/* No solved workforce yet notice */}
+      {!wf && workers.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-5 py-4">
+          <p className="text-xs text-cyan-100">
+            {isAr
+              ? "اضغط تحديث الخطة لبناء جدول ورديات الأسبوع من جدول المكابس."
+              : "Press Update plan to build this week's shift roster from the press schedule."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void (result ? handleReOptimize() : runSolve())}
+            className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+          >
+            {isAr ? "تحديث الخطة" : "Update plan"}
+          </button>
+        </div>
+      )}
+
+      {/* 3. Sub-Panel A — Weekly Shift Roster Matrix */}
+      {wf && activePlan && (
+        <div
+          data-testid="workforce-roster-matrix"
+          className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
+            <div>
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-cyan-400" />
+                <h3 className="text-sm font-bold text-white">
+                  {isAr
+                    ? "أ. مصفوفة ورديات الأسبوع (العامل × الأيام)"
+                    : "A. Weekly Shift Roster Matrix (Worker × Sun–Sat)"}
+                </h3>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                {wf.shift_names.map((sn) => (
+                  <span
+                    key={sn}
+                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${shiftCellStyle(sn)}`}
+                  >
+                    <span>{shiftLabels[sn] ?? sn}</span>
+                    <span dir="ltr" className="font-mono opacity-80">
+                      {wf.shift_windows[sn]}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Optimized vs Baseline switcher */}
+              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setRosterPlanMode("optimized")}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    rosterPlanMode === "optimized"
+                      ? "bg-cyan-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {isAr ? "الخطة الجديدة" : "New plan"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRosterPlanMode("baseline")}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    rosterPlanMode === "baseline"
+                      ? "bg-slate-700 text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {isAr ? "تدوير ثابت" : "Static Rotation"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Role Filter Bar */}
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/70 bg-slate-900/40 px-5 py-2.5">
+            <button
+              type="button"
+              data-testid="roster-filter-ALL"
+              onClick={() => setRosterRoleFilter("ALL")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                rosterRoleFilter === "ALL"
+                  ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
+                  : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+              }`}
+            >
+              {isAr ? `الكل (${activePlan.rosters.length})` : `All (${activePlan.rosters.length})`}
+            </button>
+            {ALL_ROLES.map((r) => {
+              const cnt = activePlan.rosters.filter((row) => row.role === r).length;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  data-testid={`roster-filter-${r}`}
+                  onClick={() => setRosterRoleFilter(r)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                    rosterRoleFilter === r
+                      ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  }`}
+                >
+                  {roleShort[r]} ({cnt})
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Matrix Table */}
+          <div className="max-h-[430px] overflow-auto touch-pan-x">
+            <table className="w-full min-w-[680px] text-start text-xs">
+              <thead className="sticky top-0 z-20 bg-slate-900 text-[11px] uppercase text-slate-400">
+                <tr>
+                  <th className="sticky start-0 z-20 bg-slate-900/95 px-4 py-2.5 text-start">{isAr ? "العامل" : "Worker"}</th>
+                  <th className="px-3 py-2.5 text-start">{isAr ? "الدور" : "Role"}</th>
+                  {dayNames.map((d) => (
+                    <th key={d} className="px-2 py-2.5 text-center">
+                      {d}
+                    </th>
+                  ))}
+                  <th className="px-3 py-2.5 text-end">{isAr ? "الساعات" : "Hrs"}</th>
+                  <th className="px-3 py-2.5 text-end">{isAr ? "إضافي" : "OT"}</th>
+                  <th className="px-4 py-2.5 text-end">{isAr ? "التكلفة" : "Cost"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {filteredRosterRows.map((row) => {
+                  const liveW = workersById.get(row.worker_id);
+                  return (
+                    <tr
+                      key={row.worker_id}
+                      data-testid={`roster-row-${row.worker_id}`}
+                      className="hover:bg-slate-900/50"
+                    >
+                      <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-cyan-300">
+                            {row.worker_id}
+                          </span>
+                          <span className="font-medium text-white">{row.name}</span>
+                          {liveW && liveW.status === "sick" && !row.cells.every((c) => c === "SICK") && (
+                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                              {isAr ? "مريض (بانتظار تحديث الخطة)" : "Sick (update plan to apply)"}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <span
+                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ROLE_BADGE_CLASSES[row.role]}`}
+                        >
+                          {roleLabels[row.role]}
+                        </span>
+                      </td>
+                      {row.cells.map((cell, idx) => (
+                        <td key={idx} className="px-1.5 py-2 text-center">
+                          <span
+                            className={`inline-block min-w-[66px] rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${shiftCellStyle(cell)}`}
+                          >
+                            {shiftLabels[cell] ?? cell}
+                          </span>
+                        </td>
+                      ))}
+                      <td className="px-3 py-2 text-end font-mono font-bold text-slate-200" dir="ltr">
+                        {row.weekly_hours}h
+                      </td>
+                      <td className="px-3 py-2 text-end font-mono" dir="ltr">
+                        {row.overtime_hours > 0 ? (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                            +{row.overtime_hours}h
+                          </span>
+                        ) : (
+                          <span className="text-slate-600">0h</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 text-end font-mono text-slate-300" dir="ltr">
+                        {fmtMoney(row.labor_cost)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Interactive Workforce Controls & Quick Disruption Strip */}
+      <div className="grid gap-4">
+        {/* Quick Disruption Strip */}
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0f1629] p-5">
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HeartPulse className="h-4 w-4 text-rose-400" />
+                <h3 className="text-sm font-bold text-white">
+                  {isAr ? "من غائب اليوم؟" : "Who is off sick?"}
+                </h3>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {isAr ? "اضغط للتبديل بين حاضر ومريض" : "Tap to switch between in and sick"}
+              </span>
+            </div>
+            <p className="mb-3 text-[11px] text-slate-400">
+              {isAr
+                ? "سجّل غياب فني أو مشغل بضغطة واحدة، ثم اضغط تحديث الخطة لإعادة توزيع الورديات."
+                : "Mark a technician or operator as off sick with one tap, then press Update plan to rebalance the shifts."}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {quickDisruptionWorkers.map((w) => {
+                const isSick = w.status === "sick";
+                return (
+                  <button
+                    key={w.worker_id}
+                    type="button"
+                    data-testid={`quick-sick-${w.worker_id}`}
+                    onClick={() => handleToggleSick(w.worker_id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      isSick
+                        ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:text-white"
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-80">{w.worker_id}</span>
+                    <span>{w.name.split(" ")[0]}</span>
+                    <span
+                      className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase ${
+                        isSick ? "bg-rose-500 text-white" : "bg-emerald-500/20 text-emerald-300"
+                      }`}
+                    >
+                      {isSick ? (isAr ? "مريض" : "Sick") : isAr ? "حاضر" : "In"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 5 Hard Constraints Verification Strip */}
+          {wf && (
+            <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-3">
+              {wf.constraints_verified.map((c) => (
+                <span
+                  key={c.id}
+                  title={whcLabels[c.id] ?? c.name}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                    c.passed
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                      : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                  }`}
+                >
+                  {c.passed ? <Check className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+                  <span>{whcLabels[c.id] ?? c.name}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -701,406 +947,6 @@ export function WorkforceView() {
           </div>
         </div>
       </div>
-
-      {/* 2. Interactive Workforce Controls & Quick Disruption Strip */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Controls Panel */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-7">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-cyan-400" />
-              <h3 className="text-sm font-bold text-white">
-                {isAr ? "أوزان وقواعد جدولة الورديات" : "Workforce Optimization Weights & Labor Rules"}
-              </h3>
-            </div>
-            <span className="text-[11px] text-slate-400">
-              {isAr ? "قواعد CP-SAT الصارمة (5/5)" : "OR-Tools CP-SAT Live Controls"}
-            </span>
-          </div>
-
-          {/* 3 Live Sliders */}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="text-slate-300">
-                  {isAr ? "تكلفة العمالة والإضافي" : "Labor & Overtime Cost"}
-                </span>
-                <span className="font-mono font-bold text-cyan-300">{wfCfg.w_labor_cost}</span>
-              </div>
-              <div className="py-1.5 md:py-0">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  data-testid="slider-wf-cost"
-                  value={wfCfg.w_labor_cost}
-                  onChange={(e) => handleWeightSlider("w_labor_cost", Number(e.target.value))}
-                  className="dios-slider w-full"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="text-slate-300">
-                  {isAr ? "تغطية الورديات" : "Shift Coverage"}
-                </span>
-                <span className="font-mono font-bold text-emerald-300">{wfCfg.w_coverage}</span>
-              </div>
-              <div className="py-1.5 md:py-0">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  data-testid="slider-wf-coverage"
-                  value={wfCfg.w_coverage}
-                  onChange={(e) => handleWeightSlider("w_coverage", Number(e.target.value))}
-                  className="dios-slider w-full"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="text-slate-300">
-                  {isAr ? "عدالة وتفضيلات العمال" : "Worker Fairness"}
-                </span>
-                <span className="font-mono font-bold text-amber-300">{wfCfg.w_fairness}</span>
-              </div>
-              <div className="py-1.5 md:py-0">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  data-testid="slider-wf-fairness"
-                  value={wfCfg.w_fairness}
-                  onChange={(e) => handleWeightSlider("w_fairness", Number(e.target.value))}
-                  className="dios-slider w-full"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Numeric Physics Inputs */}
-          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-800/80 pt-3.5">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <span>{isAr ? "ماكينات لكل مشغل:" : "Presses / Operator:"}</span>
-              <input
-                type="number"
-                min={1}
-                max={4}
-                data-testid="input-presses-per-operator"
-                value={wfCfg.presses_per_operator}
-                onChange={(e) => {
-                  const v = Math.max(1, Math.min(4, Math.round(Number(e.target.value) || 1)));
-                  updateWorkforceConfig({ presses_per_operator: v });
-                  setHasPendingEdits(true);
-                }}
-                dir="ltr"
-                className="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center font-mono text-xs font-bold text-cyan-300 focus:border-cyan-500 focus:outline-none"
-              />
-            </label>
-
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <span>{isAr ? "الحد الأدنى للراحة (ساعة):" : "Min Rest Hours:"}</span>
-              <input
-                type="number"
-                min={0}
-                max={16}
-                data-testid="input-min-rest-hours"
-                value={wfCfg.min_rest_hours}
-                onChange={(e) => {
-                  const v = Math.max(0, Math.min(16, Math.round(Number(e.target.value) || 0)));
-                  updateWorkforceConfig({ min_rest_hours: v });
-                  setHasPendingEdits(true);
-                }}
-                dir="ltr"
-                className="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center font-mono text-xs font-bold text-emerald-300 focus:border-emerald-500 focus:outline-none"
-              />
-            </label>
-
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <span>{isAr ? "أيام راحة متتالية:" : "Min Days Off:"}</span>
-              <select
-                data-testid="select-min-days-off"
-                value={wfCfg.min_consecutive_days_off}
-                onChange={(e) => {
-                  updateWorkforceConfig({ min_consecutive_days_off: Number(e.target.value) });
-                  setHasPendingEdits(true);
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
-              >
-                <option value={1}>1</option>
-                <option value={2}>2</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        {/* Quick Disruption Strip */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0f1629] p-5 lg:col-span-5">
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <HeartPulse className="h-4 w-4 text-rose-400" />
-                <h3 className="text-sm font-bold text-white">
-                  {isAr ? "اختبار الغياب والمرضي الفوري" : "Quick Callout / Sick Disruption Strip"}
-                </h3>
-              </div>
-              <span className="text-[11px] text-slate-400">
-                {isAr ? "اضغط للتبديل نشط / مرضي" : "Click to toggle Active / Sick"}
-              </span>
-            </div>
-            <p className="mb-3 text-[11px] text-slate-400">
-              {isAr
-                ? "اختبر غياب فنيي القوالب أو المشغلين فوراً ثم اضغط إعادة تحسين الورديات لمشاهدة التوازن التلقائي."
-                : "Mark key Mold Technicians or Operators Sick with one click, then press Re-Optimize Shifts to watch CP-SAT rebalance."}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {quickDisruptionWorkers.map((w) => {
-                const isSick = w.status === "sick";
-                return (
-                  <button
-                    key={w.worker_id}
-                    type="button"
-                    data-testid={`quick-sick-${w.worker_id}`}
-                    onClick={() => handleToggleSick(w.worker_id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      isSick
-                        ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
-                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:text-white"
-                    }`}
-                  >
-                    <span className="font-mono text-[10px] opacity-80">{w.worker_id}</span>
-                    <span>{w.name.split(" ")[0]}</span>
-                    <span
-                      className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase ${
-                        isSick ? "bg-rose-500 text-white" : "bg-emerald-500/20 text-emerald-300"
-                      }`}
-                    >
-                      {isSick ? (isAr ? "مرضي" : "SICK") : isAr ? "نشط" : "OK"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 5 Hard Constraints Verification Strip */}
-          {wf && (
-            <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-3">
-              {wf.constraints_verified.map((c) => (
-                <span
-                  key={c.id}
-                  title={whcLabels[c.id] ?? c.name}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
-                    c.passed
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                      : "border-rose-500/40 bg-rose-500/15 text-rose-200"
-                  }`}
-                >
-                  {c.passed ? <Check className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-                  <span>{c.id}</span>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* No solved workforce yet notice */}
-      {!wf && workers.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-5 py-4">
-          <p className="text-xs text-cyan-100">
-            {isAr
-              ? "اضغط إعادة تحسين الورديات لبناء جدول الورديات الحتمي بناءً على مخطط المكابس."
-              : "Press Re-Optimize Shifts (or Run CP-SAT) to generate the press-coupled 7-day shift roster."}
-          </p>
-          <button
-            type="button"
-            onClick={() => void (result ? handleReOptimize() : runSolve())}
-            className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
-          >
-            {isAr ? "تشغيل الجدولة الآن" : "Generate Shift Roster"}
-          </button>
-        </div>
-      )}
-
-      {/* 3. Sub-Panel A — Weekly Shift Roster Matrix */}
-      {wf && activePlan && (
-        <div
-          data-testid="workforce-roster-matrix"
-          className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0f1629]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
-            <div>
-              <div className="flex items-center gap-2">
-                <CalendarDays className="h-4 w-4 text-cyan-400" />
-                <h3 className="text-sm font-bold text-white">
-                  {isAr
-                    ? "أ. مصفوفة ورديات الأسبوع (العامل × الأيام)"
-                    : "A. Weekly Shift Roster Matrix (Worker × Sun–Sat)"}
-                </h3>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                {wf.shift_names.map((sn) => (
-                  <span
-                    key={sn}
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${shiftCellStyle(sn)}`}
-                  >
-                    <span>{shiftLabels[sn] ?? sn}</span>
-                    <span dir="ltr" className="font-mono opacity-80">
-                      {wf.shift_windows[sn]}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Optimized vs Baseline switcher */}
-              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setRosterPlanMode("optimized")}
-                  className={`rounded-md px-2.5 py-1 transition ${
-                    rosterPlanMode === "optimized"
-                      ? "bg-cyan-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {isAr ? "محسّن CP-SAT" : "CP-SAT Optimized"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRosterPlanMode("baseline")}
-                  className={`rounded-md px-2.5 py-1 transition ${
-                    rosterPlanMode === "baseline"
-                      ? "bg-slate-700 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {isAr ? "تدوير ثابت" : "Static Rotation"}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Role Filter Bar */}
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/70 bg-slate-900/40 px-5 py-2.5">
-            <button
-              type="button"
-              data-testid="roster-filter-ALL"
-              onClick={() => setRosterRoleFilter("ALL")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                rosterRoleFilter === "ALL"
-                  ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-              }`}
-            >
-              {isAr ? `الكل (${activePlan.rosters.length})` : `All (${activePlan.rosters.length})`}
-            </button>
-            {ALL_ROLES.map((r) => {
-              const cnt = activePlan.rosters.filter((row) => row.role === r).length;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  data-testid={`roster-filter-${r}`}
-                  onClick={() => setRosterRoleFilter(r)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                    rosterRoleFilter === r
-                      ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                  }`}
-                >
-                  {roleShort[r]} ({cnt})
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Matrix Table */}
-          <div className="max-h-[430px] overflow-auto touch-pan-x">
-            <table className="w-full min-w-[680px] text-start text-xs">
-              <thead className="sticky top-0 z-20 bg-slate-900 text-[11px] uppercase text-slate-400">
-                <tr>
-                  <th className="sticky start-0 z-20 bg-slate-900/95 px-4 py-2.5 text-start">{isAr ? "العامل" : "Worker"}</th>
-                  <th className="px-3 py-2.5 text-start">{isAr ? "الدور" : "Role"}</th>
-                  {dayNames.map((d) => (
-                    <th key={d} className="px-2 py-2.5 text-center">
-                      {d}
-                    </th>
-                  ))}
-                  <th className="px-3 py-2.5 text-end">{isAr ? "الساعات" : "Hrs"}</th>
-                  <th className="px-3 py-2.5 text-end">{isAr ? "إضافي" : "OT"}</th>
-                  <th className="px-4 py-2.5 text-end">{isAr ? "التكلفة" : "Cost"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {filteredRosterRows.map((row) => {
-                  const liveW = workersById.get(row.worker_id);
-                  return (
-                    <tr
-                      key={row.worker_id}
-                      data-testid={`roster-row-${row.worker_id}`}
-                      className="hover:bg-slate-900/50"
-                    >
-                      <td className="sticky start-0 z-10 whitespace-nowrap bg-[#0f1629]/95 px-4 py-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-cyan-300">
-                            {row.worker_id}
-                          </span>
-                          <span className="font-medium text-white">{row.name}</span>
-                          {liveW && liveW.status === "sick" && !row.cells.every((c) => c === "SICK") && (
-                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                              {isAr ? "مرضي (بانتظار إعادة التحسين)" : "SICK (pending)"}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2">
-                        <span
-                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ROLE_BADGE_CLASSES[row.role]}`}
-                        >
-                          {roleLabels[row.role]}
-                        </span>
-                      </td>
-                      {row.cells.map((cell, idx) => (
-                        <td key={idx} className="px-1.5 py-2 text-center">
-                          <span
-                            className={`inline-block min-w-[66px] rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${shiftCellStyle(cell)}`}
-                          >
-                            {shiftLabels[cell] ?? cell}
-                          </span>
-                        </td>
-                      ))}
-                      <td className="px-3 py-2 text-end font-mono font-bold text-slate-200" dir="ltr">
-                        {row.weekly_hours}h
-                      </td>
-                      <td className="px-3 py-2 text-end font-mono" dir="ltr">
-                        {row.overtime_hours > 0 ? (
-                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                            +{row.overtime_hours}h
-                          </span>
-                        ) : (
-                          <span className="text-slate-600">0h</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2 text-end font-mono text-slate-300" dir="ltr">
-                        {fmtMoney(row.labor_cost)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* 4. Sub-Panel B — Press-Driven Staffing Demand vs. Scheduled Coverage Chart */}
       {wf && (

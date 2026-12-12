@@ -267,7 +267,7 @@ export function PhysicsEditor() {
               {lang === "ar" ? "التقويم ومحرك الحل" : "Calendar & Solver Engine"}
             </h3>
             <p className="text-[11px] text-slate-400">
-              {lang === "ar" ? "أفق التخطيط وساعات رمضان وسقف الحل" : "Horizon bounds, Ramadan shifts & CP-SAT time cap"}
+              {lang === "ar" ? "أفق التخطيط وساعات رمضان وسقف الحل" : "Planning window, Ramadan shifts & planning time limit"}
             </p>
           </div>
         </div>
@@ -295,7 +295,7 @@ export function PhysicsEditor() {
         />
 
         <SliderNumberField
-          label={lang === "ar" ? "سقف وقت حل CP-SAT (ثانية)" : "CP-SAT Max Solve Time (sec)"}
+          label={lang === "ar" ? "أقصى وقت لإعداد الخطة (ثانية)" : "Longest time to build the plan (sec)"}
           unit="sec"
           value={ph.max_solve_seconds}
           min={1}
@@ -341,7 +341,7 @@ export function PhysicsEditor() {
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-[11px] leading-relaxed text-slate-400">
           {lang === "ar"
             ? "كل معاملات الفيزياء أعلاه تدخل مباشرة في قيود OR-Tools CP-SAT وخط الأساس FIFO وحسابات التوفير ومساعد العمليات وتصدير الإكسل."
-            : "All physics parameters above flow directly into OR-Tools CP-SAT constraints, the Naive FIFO baseline, ROI KPI cards, Operations Copilot, and Excel exports."}
+            : "Every setting above is used by the plan, by the comparison with your current way, by the savings figures, by Ask, and by the Excel exports."}
         </div>
       </div>
     </div>

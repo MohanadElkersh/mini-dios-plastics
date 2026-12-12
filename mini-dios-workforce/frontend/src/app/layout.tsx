@@ -9,9 +9,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Mini-DIOS Plastics | Deterministic CP-SAT Plastic Factory OS",
+  title: "Mini-DIOS Plastics | Production planning for plastics plants",
   description:
-    "Decision Intelligence Operating System for Plastic Manufacturing (Injection, Blow Molding & Extrusion) powered by Google OR-Tools CP-SAT.",
+    "Decision Intelligence Operating System for Plastic Manufacturing (Injection, Blow Molding & Extrusion) with plans built from the plant's own data.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

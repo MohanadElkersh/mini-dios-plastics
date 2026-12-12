@@ -310,8 +310,8 @@ export function ExecutiveBriefModal() {
                     <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs">
                       <div className="font-bold text-purple-300">
                         {isAr
-                          ? "٢. حماية نوافذ الصيانة الوقائية للقوالب (HC6)"
-                          : "2. Protected Mold Preventive Maintenance Windows (HC6)"}
+                          ? "٢. حماية فترات الصيانة الوقائية للقوالب"
+                          : "2. Protected mold maintenance stops"}
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
                         {isAr

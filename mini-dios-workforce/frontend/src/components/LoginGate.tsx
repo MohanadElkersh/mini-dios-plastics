@@ -99,7 +99,7 @@ export function LoginGate() {
           </div>
           <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            OR-Tools CP-SAT
+            Mini-DIOS
           </span>
           <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">{t.loginTitle}</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{t.loginSubtitle}</p>

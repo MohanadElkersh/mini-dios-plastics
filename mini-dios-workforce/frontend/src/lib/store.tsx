@@ -90,6 +90,29 @@ export type StudioSubTab = "presses" | "molds" | "resins" | "orders" | "physics"
 const STUDIO_STORAGE_KEY = "mini_dios_plastics_studio_v1";
 const PINNED_STORAGE_KEY = "mini_dios_plastics_pinned_v1";
 const LANG_STORAGE_KEY = "dios_lang_v1";
+const CURRENCY_PREF_STORAGE_KEY = "dios_currency_pref_v1";
+
+/** First-visit guesses from the browser: Arabic for Arabic browsers, EGP for visitors in Egypt. */
+function browserLocales(): string[] {
+  if (typeof navigator === "undefined") return [];
+  const list = navigator.languages && navigator.languages.length > 0 ? navigator.languages : [navigator.language];
+  return list.filter(Boolean).map((l) => l.toLowerCase());
+}
+
+function guessBrowserLang(): Lang | null {
+  const locales = browserLocales();
+  if (locales.length === 0) return null;
+  return locales[0].startsWith("ar") ? "ar" : null;
+}
+
+function browserLooksEgyptian(): boolean {
+  if (browserLocales().some((l) => l.endsWith("-eg"))) return true;
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone === "Africa/Cairo";
+  } catch {
+    return false;
+  }
+}
 const SOLVE_MODE_STORAGE_KEY = "mini_dios_plastics_solve_mode_v1";
 const PIN_SLOTS: PinnedSlotId[] = ["A", "B", "C"];
 
@@ -212,7 +235,7 @@ function deriveScenarioLabel(cfg: SolverConfig, lang: Lang): string {
     return isAr ? "أقل هالك وتنظيف" : "Min Purge & Scrap";
   }
   if (cfg.w_otif >= 55) {
-    return isAr ? "صفر تأخير تصدير" : "Max Export OTIF";
+    return isAr ? "صفر تأخير تصدير" : "Exports on time first";
   }
   if (cfg.w_energy_cost >= 45) {
     return isAr ? "توفير الكهرباء" : "Low Energy Cost";
@@ -417,9 +440,9 @@ function buildAppliedScenarioDelta(
       "تم الوصول للسقف الفيزيائي لمخزون الخام البكر — عزّز مخزون الصوامع أو ارفع نسبة الريجريند الصناعي لجدولة الأوامر المتبقية.";
   } else if (afterExportsAtRisk > 0 && afterCfg.w_otif >= 75 && afterExportsAtRisk >= beforeExportsAtRisk) {
     ceilingNoteEn =
-      "Max OTIF weight reached — remaining tight-buffer exports are physically constrained by single-mold exclusivity or pre-drying lead times.";
+      "On-time delivery is already at its highest priority. The remaining tight exports are physically constrained by single-mold exclusivity or pre-drying lead times.";
     ceilingNoteAr =
-      "تم الوصول لأقصى وزن تسليم OTIF — أوامر التصدير المتبقية مقيدة فيزيائياً بحصرية القالب أو ساعات تجفيف الخام.";
+      "أولوية التسليم في الموعد في أعلى مستوى بالفعل. أوامر التصدير المتبقية مقيدة فيزيائياً بحصرية القالب أو ساعات تجفيف الخام.";
   }
 
   return {
@@ -839,6 +862,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
       if (savedLang === "en" || savedLang === "ar") setLangState(savedLang);
+      else {
+        const guessed = guessBrowserLang();
+        if (guessed) setLangState(guessed);
+      }
     } catch {
       // Non-fatal
     }
@@ -991,7 +1018,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setCurrency = useCallback((nextCur: Currency) => {
     setCurrencyState(nextCur);
     setConfig((prev) => ({ ...prev, currency: nextCur }));
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(CURRENCY_PREF_STORAGE_KEY, nextCur);
+    } catch {
+      // Non-fatal
+    }
   }, []);
+
+  // First visit to the demo plant from Egypt: show money in EGP until the visitor picks a currency.
+  const currencyGuessDoneRef = useRef(false);
+  useEffect(() => {
+    if (currencyGuessDoneRef.current || !dataset || workspaceMode !== "walkthrough") return;
+    currencyGuessDoneRef.current = true;
+    if (typeof window === "undefined") return;
+    try {
+      if (window.localStorage.getItem(CURRENCY_PREF_STORAGE_KEY)) return;
+    } catch {
+      return;
+    }
+    if (currency === "SAR" && browserLooksEgyptian()) {
+      setCurrencyState("EGP");
+      setConfig((prev) => ({ ...prev, currency: "EGP" }));
+    }
+  }, [dataset, workspaceMode, currency]);
 
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -1064,7 +1114,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return res;
       } catch (err) {
         if (seq === solveSeqRef.current) {
-          setError(err instanceof Error ? err.message : "CP-SAT optimization failed");
+          setError(err instanceof Error ? err.message : "The plan could not be updated");
         }
         return null;
       } finally {

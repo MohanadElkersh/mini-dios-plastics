@@ -341,7 +341,7 @@ export function DecisionCheckpointsDrawer() {
                         dir="ltr"
                         className="rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-cyan-300"
                       >
-                        OTIF {cp.otif_pct.toFixed(0)}%
+                        {lang === "ar" ? "في الموعد" : "On time"} {cp.otif_pct.toFixed(0)}%
                       </span>
                       {cp.orders_count ? (
                         <span className="rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-slate-300">

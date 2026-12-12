@@ -437,7 +437,7 @@ export function MoldsEditor() {
             {/* Live Shot-Count Health Bar */}
             <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
               <div className="mb-1.5 text-[11px] font-semibold text-slate-300">
-                Live Shot-Count Health (HC6 PM auto-triggers at ≥ 95%)
+                {lang === "ar" ? "عمر القالب بعدد الحقنات (الصيانة تلقائياً عند 95%)" : "Shots used before maintenance (maintenance booked at 95%)"}
               </div>
               <ShotHealthBar
                 current={editing.mold.current_shots}

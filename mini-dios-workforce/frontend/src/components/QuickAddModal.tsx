@@ -738,7 +738,7 @@ export function QuickAddModal() {
                   className="rounded border-slate-700 bg-slate-950 text-cyan-500"
                 />
                 <label htmlFor="qa-export" className="text-xs text-slate-300">
-                  Priority Export Contract (Strict OTIF)
+                  {lang === "ar" ? "عقد تصدير ذو أولوية (التسليم في الموعد إلزامي)" : "Priority export contract (must ship on time)"}
                 </label>
               </div>
             </div>

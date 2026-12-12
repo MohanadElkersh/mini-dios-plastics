@@ -451,9 +451,9 @@ export function ProductionGanttView() {
                 <div data-testid="gantt-row-TOOLROOM" className="flex items-center gap-2 pt-1">
                   <div className="sticky start-0 z-20 w-32 shrink-0 rounded-xl border border-purple-500/40 bg-[#130d26]/95 px-2 py-2 shadow-md backdrop-blur-sm sm:w-44 sm:px-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-bold text-purple-300">TOOLROOM</span>
+                      <span className="font-bold text-purple-300">{lang === "ar" ? "ورشة القوالب" : "Toolroom"}</span>
                       <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[10px] text-purple-200">
-                        HC6 PM
+                        {lang === "ar" ? "صيانة القوالب" : "Mold upkeep"}
                       </span>
                     </div>
                     <div className="mt-0.5 truncate text-[10px] text-purple-200/80">

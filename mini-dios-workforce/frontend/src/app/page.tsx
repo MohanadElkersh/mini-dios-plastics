@@ -59,7 +59,7 @@ function DashboardShell() {
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
-          <span>{lang === "ar" ? "جاري تهيئة مركز القيادة..." : "Initializing Mini-DIOS Command Center..."}</span>
+          <span>{lang === "ar" ? "جارٍ فتح مصنعك..." : "Opening your plant..."}</span>
         </div>
       </div>
     );
@@ -123,27 +123,27 @@ function DashboardShell() {
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 font-sans text-xs font-bold text-emerald-200">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>{isAr ? "تم التطبيق على اللوحة" : "Applied to Dashboard"}</span>
+                  <span>{isAr ? "طُبّق التغيير على الخطة" : "Change applied to the plan"}</span>
                 </span>
-                <span dir="ltr" className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
-                  Risk Score: <span className="text-slate-400">{appliedDelta.beforeRiskScore}</span> →{" "}
+                <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
+                  {isAr ? "درجة الخطر" : "Risk score"}: <span className="text-slate-400">{appliedDelta.beforeRiskScore}</span> {isAr ? "←" : "→"}{" "}
                   <span className="text-emerald-300">{appliedDelta.afterRiskScore}</span>
                 </span>
-                <span dir="ltr" className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
-                  Exports at Risk: <span className="text-slate-400">{appliedDelta.beforeExportsAtRisk}</span> →{" "}
+                <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
+                  {isAr ? "شحنات تصدير معرّضة للتأخير" : "Exports at risk"}: <span className="text-slate-400">{appliedDelta.beforeExportsAtRisk}</span> {isAr ? "←" : "→"}{" "}
                   <span className="text-cyan-300">{appliedDelta.afterExportsAtRisk}</span>
                 </span>
-                <span dir="ltr" className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
-                  Coverage: <span className="text-slate-400">{appliedDelta.beforeCoveragePct.toFixed(1)}%</span> →{" "}
+                <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
+                  {isAr ? "تغطية الورديات" : "Shift coverage"}: <span className="text-slate-400">{appliedDelta.beforeCoveragePct.toFixed(1)}%</span> {isAr ? "←" : "→"}{" "}
                   <span className="text-teal-300">{appliedDelta.afterCoveragePct.toFixed(1)}%</span>
                 </span>
-                <span dir="ltr" className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
-                  Understaffed Slots: <span className="text-slate-400">{appliedDelta.beforeUnderstaffedSlots}</span> →{" "}
+                <span className="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-slate-200">
+                  {isAr ? "ورديات ينقصها عمال" : "Short-staffed shifts"}: <span className="text-slate-400">{appliedDelta.beforeUnderstaffedSlots}</span> {isAr ? "←" : "→"}{" "}
                   <span className="text-amber-300">{appliedDelta.afterUnderstaffedSlots}</span>
                 </span>
                 {appliedDelta.workersAdded > 0 && (
                   <span className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-cyan-200">
-                    +{appliedDelta.workersAdded} {isAr ? "كوادر إسناد" : "Relief Staff"} ({appliedDelta.beforeWorkersCount} →{" "}
+                    +{appliedDelta.workersAdded} {isAr ? "عمال احتياط" : "relief workers"} ({appliedDelta.beforeWorkersCount} {isAr ? "←" : "→"}{" "}
                     {appliedDelta.afterWorkersCount})
                   </span>
                 )}
@@ -159,7 +159,7 @@ function DashboardShell() {
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
                   }`}
                 >
-                  {isAr ? "رادار المخاطر" : "Risk Radar"}
+                  {t.navToday}
                 </button>
                 <button
                   type="button"
@@ -170,7 +170,7 @@ function DashboardShell() {
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
                   }`}
                 >
-                  {isAr ? "جانت المكابس" : "Press Gantt"}
+                  {t.navSchedule}
                 </button>
                 <button
                   type="button"
@@ -181,14 +181,14 @@ function DashboardShell() {
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-cyan-500/40 hover:text-white"
                   }`}
                 >
-                  {isAr ? "العمالة والورديات" : "Workforce"}
+                  {t.navPeople}
                 </button>
                 <button
                   type="button"
                   data-testid="btn-dismiss-applied-delta"
                   onClick={clearAppliedDelta}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
-                  aria-label="Dismiss applied delta banner"
+                  aria-label={isAr ? "إغلاق" : "Dismiss"}
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -32,6 +32,7 @@ import {
 import { convertCurrency, formatMoney, formatNumber } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { Currency } from "@/lib/types";
+import { MoneyFirstSummaryStrip } from "./MoneyFirstSummaryStrip";
 import { PinScenarioButton } from "./PinScenarioButton";
 import { RemChip } from "./RemChip";
 import { ScenarioComparisonMatrix } from "./ScenarioComparisonMatrix";
@@ -142,17 +143,17 @@ export function FinancialsView() {
     {
       name: isAr ? "الإيرادات" : "Revenue",
       [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.recognized_revenue)),
-      [isAr ? "أمثلية CP-SAT" : "CP-SAT Optimized"]: Math.round(toDisplay(opt.recognized_revenue)),
+      [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.recognized_revenue)),
     },
     {
       name: isAr ? "التكلفة الكلية" : "Total Cost",
       [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.total_operating_cost)),
-      [isAr ? "أمثلية CP-SAT" : "CP-SAT Optimized"]: Math.round(toDisplay(opt.total_operating_cost)),
+      [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.total_operating_cost)),
     },
     {
       name: isAr ? "صافي الربح" : "Net Profit",
       [isAr ? "خط الأساس FIFO" : "Naive FIFO"]: Math.round(toDisplay(base.net_operating_profit)),
-      [isAr ? "أمثلية CP-SAT" : "CP-SAT Optimized"]: Math.round(toDisplay(opt.net_operating_profit)),
+      [isAr ? "الخطة الجديدة" : "New plan"]: Math.round(toDisplay(opt.net_operating_profit)),
     },
   ];
 
@@ -340,12 +341,12 @@ export function FinancialsView() {
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f1629] px-5 py-3.5">
         <div>
           <h2 className="text-sm font-bold text-white">
-            {isAr ? "تقرير الإيرادات وصافي الربح والوفورات التنفيذي" : "Executive Revenue, Net Profit & Savings P&L"}
+            {isAr ? "التوفير هذا الأسبوع" : "This week's savings"}
           </h2>
           <p className="text-xs text-slate-400">
             {isAr
-              ? "تحليل حتمي 100% من محرك OR-Tools CP-SAT مع تحويل فوري بين الريال والجنيه"
-              : "100% deterministic OR-Tools CP-SAT P&L with instant SAR / EGP currency reconciliation"}
+              ? "مقارنة خطة هذا الأسبوع بطريقتك الحالية في الترتيب، بالريال أو الجنيه"
+              : "This week's plan compared with your current way of ordering jobs, in SAR or EGP"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -357,12 +358,14 @@ export function FinancialsView() {
           >
             <History className="h-3.5 w-3.5 text-emerald-400" />
             <span>
-              {isAr ? "اختبار تاريخي لشهر كامل (الفعلي مقابل Mini-DIOS)" : "1-Month Historical Backtest (Proof Engine)"}
+              {isAr ? "قارن بشهر سابق من بياناتك" : "Check against a past month"}
             </span>
           </button>
           <PinScenarioButton testId="btn-pin-scenario-financials" />
         </div>
       </div>
+
+      <MoneyFirstSummaryStrip />
 
       {/* v1.3 Feature 3: Working Capital & Multi-SKU Export Container WIP Holding Strip */}
       <div
@@ -599,8 +602,8 @@ export function FinancialsView() {
             <div className="min-w-0">
               <h3 className="truncate text-sm font-bold text-white">
                 {isAr
-                  ? "مقارنة الإيرادات والتكاليف والأرباح (FIFO مقابل CP-SAT)"
-                  : "Baseline vs. CP-SAT Cost & Profit Comparison"}
+                  ? "الإيرادات والتكاليف والأرباح: طريقتك الحالية مقابل الخطة الجديدة"
+                  : "Cost and profit: your current way vs. the new plan"}
               </h3>
               <p className="text-[11px] text-slate-400">
                 {isAr ? `جميع القيم بعملة ${currency}` : `All values in ${currency}`}
@@ -630,7 +633,7 @@ export function FinancialsView() {
                   radius={[6, 6, 0, 0]}
                 />
                 <Bar
-                  dataKey={isAr ? "أمثلية CP-SAT" : "CP-SAT Optimized"}
+                  dataKey={isAr ? "الخطة الجديدة" : "New plan"}
                   fill="#22d3ee"
                   radius={[6, 6, 0, 0]}
                 />
@@ -691,7 +694,7 @@ export function FinancialsView() {
         <div className="border-b border-slate-800 px-5 py-3.5">
           <h3 className="text-sm font-bold text-white">
             {isAr
-              ? "قائمة الدخل التشغيلية الأسبوعية (P&L) — مقارنة خط الأساس مع CP-SAT"
+              ? "قائمة الدخل التشغيلية الأسبوعية: طريقتك الحالية مقابل الخطة الجديدة"
               : "Side-by-Side Weekly Executive P&L Statement"}
           </h3>
         </div>
@@ -703,7 +706,7 @@ export function FinancialsView() {
                   {isAr ? "البند المالي" : "Line Item"}
                 </th>
                 <th className="px-4 py-3 text-end">{isAr ? "خط الأساس FIFO" : "Naive FIFO Baseline"}</th>
-                <th className="px-4 py-3 text-end">{isAr ? "أمثلية CP-SAT" : "CP-SAT Optimized"}</th>
+                <th className="px-4 py-3 text-end">{isAr ? "الخطة الجديدة" : "New plan"}</th>
                 <th className="px-4 py-3 text-end">{isAr ? "الفرق (الوفر / المكسب)" : "Delta (Savings / Gain)"}</th>
                 <th className="px-5 py-3 text-end">{isAr ? "التغير %" : "% Change"}</th>
               </tr>
