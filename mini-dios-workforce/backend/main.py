@@ -17,6 +17,7 @@ from api.routes import router
 from core.audit import PostgresUnavailableError
 from core.disruptions import UnknownMachineError
 from core.solver import SolverBusyError
+from core.upload_limits import UploadTooLargeError, max_request_bytes, too_large_payload
 
 app = FastAPI(
     title="Mini-DIOS Plastics API",
@@ -33,6 +34,23 @@ allow_origins = [o.strip() for o in origins_env.split(",") if o.strip()] or [
 ]
 allow_credentials = "*" not in allow_origins
 
+
+@app.middleware("http")
+async def request_size_limit(request: Request, call_next):
+    """Reject oversized uploads (plant .xlsx / CSV, backtest logs) with 413 before the body is read."""
+    if request.method in ("POST", "PUT", "PATCH"):
+        raw_len = request.headers.get("content-length")
+        if raw_len is not None:
+            try:
+                too_big = int(raw_len) > max_request_bytes()
+            except ValueError:
+                too_big = False
+            if too_big:
+                return JSONResponse(status_code=413, content=too_large_payload())
+    return await call_next(request)
+
+
+# Added after the size guard so CORS wraps it and a 413 still carries CORS headers.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
@@ -43,6 +61,7 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
 
 SOLVER_BUSY_MESSAGE_AR = "يتم حساب خطة إنتاج أخرى الآن على الخادم. يرجى إعادة المحاولة بعد ثوانٍ."
 
@@ -75,6 +94,12 @@ async def database_unavailable_handler(request: Request, exc: PostgresUnavailabl
             "retry_after_s": 5,
         },
     )
+
+
+@app.exception_handler(UploadTooLargeError)
+async def upload_too_large_handler(request: Request, exc: UploadTooLargeError) -> JSONResponse:
+    """Plant workbook / CSV / backtest file over MAX_UPLOAD_MB (default 10 MB)."""
+    return JSONResponse(status_code=413, content=too_large_payload())
 
 
 @app.exception_handler(UnknownMachineError)

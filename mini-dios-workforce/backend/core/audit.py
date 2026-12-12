@@ -4,7 +4,10 @@ Supports:
 1. `DATABASE_URL` (PostgreSQL on Neon, Supabase, or Render Postgres):
    - Automatically normalizes `postgres://` -> `postgresql://`.
    - Enforces a Render Free-Tier safe connection pool (`pool_size=3`, `max_overflow=2`, `pool_pre_ping=True`).
-   - Retries the first connection (`DATABASE_CONNECT_ATTEMPTS`, default 4) so a sleeping Neon compute can wake.
+   - Retries the first connection so a sleeping Neon compute can wake (defaults: 5 attempts, waits of
+     1.5/3/4.5/6 s between them = 15 s, each attempt capped at a 5 s connect timeout, so it gives up after
+     15-40 s). Tunable with `DATABASE_CONNECT_ATTEMPTS`, `DATABASE_CONNECT_BACKOFF_SECONDS` and
+     `DATABASE_CONNECT_TIMEOUT_SECONDS`.
    - If PostgreSQL is configured but still unreachable, raises `PostgresUnavailableError` instead of quietly
      switching to throwaway storage (opt back in with `DIOS_ALLOW_SQLITE_FALLBACK=true`).
 2. Local SQLite (`data/mini_dios.db` or `DIOS_AUDIT_DB`):
@@ -62,6 +65,26 @@ def _env_float(name: str, default: float, lo: float, hi: float) -> float:
         return max(lo, min(hi, float(os.environ.get(name, str(default)).strip())))
     except ValueError:
         return default
+
+
+# Cold-start retry defaults. A suspended Neon Free compute (eu-central-1) reached from Render (Oregon)
+# can need several seconds to wake, so the waits add up to 15 s (1.5 + 3 + 4.5 + 6) before giving up.
+DEFAULT_CONNECT_ATTEMPTS = 5
+DEFAULT_CONNECT_BACKOFF_SECONDS = 1.5
+DEFAULT_CONNECT_TIMEOUT_SECONDS = 5
+
+
+def connect_retry_plan() -> tuple[int, float, int]:
+    """Return `(attempts, backoff_seconds, connect_timeout_seconds)` from env, clamped to safe ranges."""
+    attempts = _env_int("DATABASE_CONNECT_ATTEMPTS", DEFAULT_CONNECT_ATTEMPTS, 1, 10)
+    backoff_s = _env_float("DATABASE_CONNECT_BACKOFF_SECONDS", DEFAULT_CONNECT_BACKOFF_SECONDS, 0.0, 30.0)
+    timeout_s = _env_int("DATABASE_CONNECT_TIMEOUT_SECONDS", DEFAULT_CONNECT_TIMEOUT_SECONDS, 1, 30)
+    return attempts, backoff_s, timeout_s
+
+
+def connect_retry_wait_seconds(attempts: int, backoff_s: float) -> float:
+    """Total time slept between attempts (linear backoff: backoff * 1, backoff * 2, ...)."""
+    return sum(backoff_s * n for n in range(1, attempts))
 
 
 POOL_CONFIG = {
@@ -190,8 +213,7 @@ class AuditStore:
         silently writing to an ephemeral SQLite file that is wiped on restart. Set
         `DIOS_ALLOW_SQLITE_FALLBACK=true` to restore the old fall-back behaviour.
         """
-        attempts = _env_int("DATABASE_CONNECT_ATTEMPTS", 4, 1, 10)
-        backoff_s = _env_float("DATABASE_CONNECT_BACKOFF_SECONDS", 2.0, 0.0, 30.0)
+        attempts, backoff_s, timeout_s = connect_retry_plan()
         last_exc: Optional[BaseException] = None
         for attempt in range(1, attempts + 1):
             engine = None
@@ -216,6 +238,8 @@ class AuditStore:
                     max_overflow=POOL_CONFIG["max_overflow"],
                     pool_pre_ping=POOL_CONFIG["pool_pre_ping"],
                     pool_timeout=10,
+                    # Bound each attempt so a stuck TCP/TLS handshake cannot hang the request.
+                    connect_args={} if "connect_timeout=" in sa_url else {"connect_timeout": timeout_s},
                 )
                 with engine.connect() as conn:
                     conn.execute(text("SELECT 1"))
@@ -247,7 +271,8 @@ class AuditStore:
             )
             return False
         raise PostgresUnavailableError(
-            f"DATABASE_URL is set but PostgreSQL was unreachable after {attempts} attempts "
+            f"DATABASE_URL is set but PostgreSQL was unreachable after {attempts} attempts and "
+            f"{connect_retry_wait_seconds(attempts, backoff_s):g}s of retry waits "
             f"({type(last_exc).__name__ if last_exc else 'unknown error'}). Refusing to fall back to "
             "ephemeral SQLite; set DIOS_ALLOW_SQLITE_FALLBACK=true to allow it."
         )

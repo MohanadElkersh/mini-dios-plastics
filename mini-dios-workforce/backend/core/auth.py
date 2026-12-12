@@ -9,6 +9,9 @@ Designed for shareable hosted demos of Mini-DIOS Plastics:
   to deterministic offline CP-SAT. The per-client cap (`COPILOT_MAX_LIVE_CALLS_PER_HOUR`) is counted per
   access code, not per login, so signing in again does not reset it; an app-wide cap
   (`COPILOT_MAX_LIVE_CALLS_PER_HOUR_GLOBAL`) bounds total spend across all clients.
+- Memory bound (Render Free, 512 MB): each bucket holds at most its limit of timestamps, and the number of
+  tracked keys (IPs, access codes, sessions) is capped at `RATE_LIMIT_MAX_TRACKED_KEYS` (default 2048);
+  stale keys are dropped first, then the least recently active. The app-wide bucket is never dropped.
 """
 from __future__ import annotations
 
@@ -37,6 +40,34 @@ _EPHEMERAL_FALLBACK_SECRET = secrets.token_hex(32)
 _lock = threading.Lock()
 _login_failures: dict[str, deque[float]] = defaultdict(deque)
 _copilot_calls: dict[str, deque[float]] = defaultdict(deque)
+DEFAULT_MAX_TRACKED_KEYS = 2048
+
+
+def _max_tracked_keys() -> int:
+    try:
+        return max(64, min(100_000, int(os.environ.get("RATE_LIMIT_MAX_TRACKED_KEYS", DEFAULT_MAX_TRACKED_KEYS))))
+    except ValueError:
+        return DEFAULT_MAX_TRACKED_KEYS
+
+
+def _prune_buckets(buckets: dict[str, deque[float]], window_s: float, now: float, keep: tuple[str, ...] = ()) -> None:
+    """Keep the number of tracked keys bounded. Caller must hold `_lock`."""
+    cap = _max_tracked_keys()
+    if len(buckets) <= cap:
+        return
+    for key in list(buckets):
+        if key in keep:
+            continue
+        dq = buckets[key]
+        while dq and now - dq[0] > window_s:
+            dq.popleft()
+        if not dq:
+            del buckets[key]
+    if len(buckets) <= cap:
+        return
+    by_last_seen = sorted((k for k in buckets if k not in keep), key=lambda k: buckets[k][-1] if buckets[k] else 0.0)
+    for key in by_last_seen[: len(buckets) - cap]:
+        del buckets[key]
 
 
 class AuthSession(BaseModel):
@@ -266,9 +297,14 @@ def get_client_ip(request: Request) -> str:
 def check_login_rate_limit(ip: str) -> None:
     now = time.time()
     with _lock:
-        dq = _login_failures[ip]
+        dq = _login_failures.get(ip)
+        if dq is None:
+            return
         while dq and now - dq[0] > LOGIN_WINDOW_SECONDS:
             dq.popleft()
+        if not dq:
+            del _login_failures[ip]
+            return
         if len(dq) >= LOGIN_MAX_FAILURES:
             raise HTTPException(
                 status_code=429,
@@ -279,6 +315,7 @@ def check_login_rate_limit(ip: str) -> None:
 def record_login_failure(ip: str) -> None:
     now = time.time()
     with _lock:
+        _prune_buckets(_login_failures, LOGIN_WINDOW_SECONDS, now, keep=(ip,))
         dq = _login_failures[ip]
         while dq and now - dq[0] > LOGIN_WINDOW_SECONDS:
             dq.popleft()
@@ -302,6 +339,7 @@ def consume_copilot_live_quota(quota_key: str) -> tuple[bool, int, int]:
     global_limit = get_copilot_global_hourly_limit()
     now = time.time()
     with _lock:
+        _prune_buckets(_copilot_calls, COPILOT_WINDOW_SECONDS, now, keep=(COPILOT_GLOBAL_BUCKET, quota_key))
         dq = _copilot_calls[quota_key]
         gdq = _copilot_calls[COPILOT_GLOBAL_BUCKET]
         for q in (dq, gdq):
